@@ -1,0 +1,21 @@
+{
+  "name": "ionio-o-adriatico",
+  "version": "0.0.1",
+  "private": true,
+  "description": "Dove conviene andare oggi nel Salento, in base a vento e mare.",
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "spots": "node scripts/build-spots.ts",
+    "verdict": "node scripts/verdict.ts"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
+  }
+}
