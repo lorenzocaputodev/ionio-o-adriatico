@@ -46,7 +46,7 @@ export function choosePointInSea(segs: Segment[], seed: Point, opt: ExposureOpti
     .sort((a, b) => a.d - b.d)
     .find(({ p }) => {
       const n = nearestOnCoast(local, p);
-      return n !== null && n.distKm >= MIN_COAST_KM && isSeaPoint(local, p) && reachesOpenSea(segmentsNear(segs, p, OPEN_FETCH_KM + 1));
+      return n !== null && n.distKm >= MIN_COAST_KM && isSeaPoint(local, p) && reachesOpenSea(p);
     });
   return valid?.p ?? null;
 }

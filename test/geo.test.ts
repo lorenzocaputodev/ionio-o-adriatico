@@ -99,6 +99,22 @@ describe('punto in mare', () => {
     expect(p!.y).toBeLessThanOrEqual(-0.1);
     expect(Math.hypot(p!.x, p!.y - 0.6)).toBeLessThan(0.9);
   });
+
+  it('scarta un bacino chiuso e sceglie il mare aperto', () => {
+    // Laguna chiusa 0,6 x 0,6 km a nord della costa: anello in senso orario, acqua dentro.
+    const lagoon = segmentsFromLines([
+      [
+        { x: -0.3, y: 0.3 },
+        { x: -0.3, y: 0.9 },
+        { x: 0.3, y: 0.9 },
+        { x: 0.3, y: 0.3 },
+        { x: -0.3, y: 0.3 },
+      ],
+    ]);
+    const p = choosePointInSea(segs.concat(lagoon), { x: 0, y: 0.5 }, { stepDeg: 10, maxFetchKm: 30, seaOffsetKm: 0.15 });
+    expect(p).not.toBeNull();
+    expect(p!.y).toBeLessThan(-0.1);
+  });
 });
 
 // --- Interpolazione del profilo ---
