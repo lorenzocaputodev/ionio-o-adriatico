@@ -1,0 +1,60 @@
+// --- Spiagge ---
+
+export type Side = 'adriatico' | 'ionio' | 'leuca';
+export type Bottom = 'sabbia' | 'scoglio' | 'misto';
+
+export interface Zone {
+  id: string;
+  name: string;
+  side: Side;
+}
+
+export interface SeedSpot {
+  id: string;
+  name: string;
+  zone: string;
+  lat: number;
+  lon: number;
+  bottom: Bottom;
+}
+
+export interface Spot extends SeedSpot {
+  side: Side;
+  seaLat: number;
+  seaLon: number;
+  facingDeg: number;
+  fetchKm: number[];
+  coastDistM: number;
+}
+
+export interface SpotsFile {
+  generatedAt: string;
+  source: string;
+  stepDeg: number;
+  maxFetchKm: number;
+  zones: Zone[];
+  spots: Spot[];
+}
+
+// --- Previsioni ---
+
+export interface HourForecast {
+  time: string;
+  windKmh: number;
+  gustKmh: number;
+  windFromDeg: number;
+  precipMm: number;
+  weatherCode: number;
+  tempC: number;
+  waveM: number | null;
+  waveFromDeg: number | null;
+  wavePeriodS: number | null;
+  seaTempC: number | null;
+  altWindKmh: number | null;
+  altWindFromDeg: number | null;
+}
+
+export interface SpotForecast {
+  spotId: string;
+  hours: HourForecast[];
+}
