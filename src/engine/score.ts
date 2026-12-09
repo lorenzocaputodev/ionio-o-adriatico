@@ -1,0 +1,50 @@
+import { fetchAt } from '../geo/coast.ts';
+import { angleDiff } from '../geo/projection.ts';
+import type { HourForecast, Spot } from '../types.ts';
+import { curve, PARAMS } from './params.ts';
+import { windRelation, type WindRelation } from './wind.ts';
+
+// --- Onda che arriva a riva ---
+
+export function shelterFactor(spot: Pick<Spot, 'fetchKm' | 'facingDeg'>, waveFromDeg: number, stepDeg = 10): number {
+  const open = Math.min(1, fetchAt(spot.fetchKm, stepDeg, waveFromDeg) / PARAMS.shelterFullKm);
+  const byFetch = PARAMS.shelterMinFactor + (1 - PARAMS.shelterMinFactor) * open;
+  const ang = (angleDiff(waveFromDeg, spot.facingDeg) * Math.PI) / 180;
+  const byAngle = Math.max(PARAMS.angleMinFactor, 0.5 + 0.5 * Math.cos(ang));
+  return byFetch * byAngle;
+}
+
+export function localWaveM(spot: Pick<Spot, 'fetchKm' | 'facingDeg'>, h: HourForecast): number {
+  if (h.waveM === null || h.waveFromDeg === null) return 0;
+  return h.waveM * shelterFactor(spot, h.waveFromDeg);
+}
+
+// --- Voti orari (0-100) ---
+
+export interface HourScore {
+  time: string;
+  calm: number;
+  bath: number;
+  localWaveM: number;
+  wind: WindRelation;
+  windKmh: number;
+  windFromDeg: number;
+}
+
+export function scoreHour(spot: Pick<Spot, 'fetchKm' | 'facingDeg'>, h: HourForecast): HourScore {
+  const wave = localWaveM(spot, h);
+  const calm = Math.max(0, 100 - curve(PARAMS.wavePenalty, wave) - curve(PARAMS.windPenalty, h.windKmh));
+  let bath = calm - curve(PARAMS.rainPenalty, h.precipMm) - curve(PARAMS.airTempPenalty, h.tempC);
+  if (h.seaTempC !== null) bath -= curve(PARAMS.seaTempPenalty, h.seaTempC);
+  bath = Math.max(0, bath);
+  if ((PARAMS.thunderstormCodes as readonly number[]).includes(h.weatherCode)) bath = Math.min(bath, PARAMS.thunderstormCap);
+  return {
+    time: h.time,
+    calm: Math.round(calm),
+    bath: Math.round(bath),
+    localWaveM: Math.round(wave * 100) / 100,
+    wind: windRelation(h.windFromDeg, spot.facingDeg),
+    windKmh: h.windKmh,
+    windFromDeg: h.windFromDeg,
+  };
+}
