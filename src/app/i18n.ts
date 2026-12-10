@@ -53,8 +53,8 @@ export function windText(w: WindSummary, lang: Lang): string {
 
 const ZONE_EN: Record<string, string> = {
   'adriatico-nord': 'North Adriatic',
-  'roca-otranto': 'Roca – Otranto',
-  'otranto-leuca': 'Otranto – Leuca',
+  'roca-otranto': 'Roca to Otranto',
+  'otranto-leuca': 'Otranto to Leuca',
   leuca: 'Cape Leuca',
   'ionio-sud': 'South Ionian',
   gallipoli: 'Gallipoli',
@@ -153,7 +153,7 @@ export const UI = {
     maxDrive: 'Maximum drive',
     maxDriveGroup: 'Maximum driving time',
     noLimit: 'No limit',
-    startNote: 'Your location never leaves your phone: the app only keeps the nearest place. Driving times without traffic.',
+    startNote: 'Your location never leaves your phone: the app only keeps the nearest place. Driving times assume no traffic.',
     locating: 'Looking for your location…',
     nearest: 'Nearest place:',
     outside: 'You are outside Salento: pick a place from the list.',
@@ -162,7 +162,7 @@ export const UI = {
     emergency: 'Emergencies at sea:',
     coastGuard: 'Coast Guard',
     or: 'or',
-    window: 'Based on 10:00–17:00.',
+    window: 'Based on the hours from 10:00 to 17:00.',
     staleNote: 'Update failed: this is the last data downloaded.',
     forecasts: 'Forecast:',
     models: 'ICON-2I and ECMWF models.',

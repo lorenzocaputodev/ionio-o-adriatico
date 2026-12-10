@@ -161,7 +161,7 @@ export function explain(v: Verdict, lang: Lang = 'it'): string {
     return `${note}${wind}: ${SEA_IN[v.kind]} ${light ? '' : `${how}, `}mare ${sea}.${later}`;
   }
   const how = rel === 'da terra' ? 'it blows from the land' : rel === 'di lato' ? 'it blows along the coast' : 'it blows from the sea';
-  return `${note}${wind}: on the ${SEA_NAME.en[v.kind]} ${light ? 'the sea is' : `${how}, the sea is`} ${sea}.${later}`;
+  return `${note}${wind}: on the ${SEA_NAME.en[v.kind]} ${light ? 'the sea is' : `${how} and the sea is`} ${sea}.${later}`;
 }
 
 // --- Ora per ora ---
@@ -231,7 +231,7 @@ export function warningText(w: Warning, lang: Lang = 'it'): string {
     case 'vento-da-terra':
       return it
         ? `Vento da terra a ${w.spot}: occhio a materassini e SUP, il vento spinge al largo.`
-        : `Offshore wind at ${w.spot}: careful with inflatables and SUPs, the wind pushes them out to sea.`;
+        : `Offshore wind at ${w.spot}: keep inflatables and SUPs close to shore, because the wind pushes them out to sea.`;
   }
 }
 

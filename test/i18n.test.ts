@@ -79,7 +79,7 @@ describe('frasi in inglese', () => {
     expect(verdictSentence('nessuno', 'bath', 1, 'en')).toBe('Tomorrow, no swimming.');
   });
   it('motivo: vento da terra sullo Ionio', () => {
-    expect(explain(v, 'en')).toMatch(/^Tramontana \(north wind\) at 35\u00a0km\/h: on the Ionian it blows from the land, the sea is /);
+    expect(explain(v, 'en')).toMatch(/^Tramontana \(north wind\) at 35\u00a0km\/h: on the Ionian it blows from the land and the sea is /);
   });
   it('spiaggia', () => {
     const d = { ...v.ranking[0]!, localWaveM: 0.3 };
