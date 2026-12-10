@@ -271,13 +271,13 @@ main:focus {
   left: 1rem;
 }
 .mare-dato .mare-nome {
-  font-size: 1.1rem;
+  font-size: min(1.1rem, 5.5cqi);
   font-weight: 700;
   font-stretch: 80%;
 }
 .mare-dato .mare-onda {
   margin: 0.125rem 0;
-  font-size: 3.75rem;
+  font-size: min(3.75rem, 17cqi);
   font-weight: 800;
   font-stretch: 75%;
   letter-spacing: -0.02em;
@@ -288,12 +288,12 @@ main:focus {
   letter-spacing: 0;
 }
 .mare-dato .mare-stato {
-  font-size: 1rem;
+  font-size: min(1rem, 5cqi);
   font-weight: 600;
 }
 .mare-dato.perde .mare-onda,
 .mare-dato.pari .mare-onda {
-  font-size: 2.5rem;
+  font-size: min(2.5rem, 11.5cqi);
 }
 .mare-dato.passato .valore {
   text-decoration: line-through;
@@ -593,15 +593,20 @@ i.ora-nessuno {
 
 /* --- Mappa --- */
 
+.mappa-area {
+  container-type: inline-size;
+}
 .mappa-box {
   position: relative;
   overflow: hidden;
-  aspect-ratio: 7 / 8;
+  height: min(100cqi * 8 / 7, max(18rem, 100svh - 29rem));
+  container-type: inline-size;
 }
 .mappa {
   display: block;
   width: 100%;
   height: 100%;
+  overflow: visible;
 }
 .mare-ionio.mare-vince,
 .mare-ionio.mare-pari {
@@ -726,17 +731,17 @@ i.ora-nessuno {
     font-size: 2.125rem;
   }
   .mare-dato .mare-onda {
-    font-size: 5rem;
+    font-size: min(5rem, 17cqi);
   }
   .mare-dato.perde .mare-onda,
   .mare-dato.pari .mare-onda {
-    font-size: 3.25rem;
+    font-size: min(3.25rem, 11.5cqi);
   }
   .verdetto {
     font-size: 2rem;
   }
   .mappa-box {
-    aspect-ratio: 1 / 1;
+    height: min(100cqi, max(18rem, 100svh - 29rem));
   }
 }
 
@@ -786,6 +791,7 @@ i.ora-nessuno {
   .mappa-box {
     margin: 0 auto;
     width: min(100%, calc((100dvh - 4rem) * 7 / 8));
+    height: auto;
     aspect-ratio: 7 / 8;
   }
 }

@@ -19,10 +19,11 @@ const poly = (pts: [number, number][]) =>
     .join('L')}Z`;
 
 const M = 0.1;
+const SIDE = 0.5;
 const N = VIEW.north + M;
 const S = VIEW.south - M;
-const W = VIEW.west - M;
-const E = VIEW.east + M;
+const W = VIEW.west - SIDE;
+const E = VIEW.east + SIDE;
 const RECT = poly([[N, W], [N, E], [S, E], [S, W]]);
 const IONIO_AREA = poly([[N, W], [N, 17.95], [40.17, 18.13], [39.8, 18.36], [S, 18.36], [S, W]]);
 const LECCE = xy(40.352, 18.17);
@@ -88,7 +89,7 @@ export function mapSvg(input: MapInput): string {
   const defs = [...new Set(textures)].map((t) => WAVES[t]?.(input.moving) ?? '').join('');
   const overlay = (t: number, d: string, rule = '') => (t ? `<path d="${d}" fill="url(#onde-${t})" ${rule}/>` : '');
   const pins = placePins(input.pins).reverse();
-  return `<svg class="mappa" viewBox="${VIEWBOX}" role="img" aria-label="${input.label}" preserveAspectRatio="xMidYMid slice">
+  return `<svg class="mappa" viewBox="${VIEWBOX}" role="img" aria-label="${input.label}" preserveAspectRatio="xMidYMid meet">
 <defs>${defs}</defs>
 <path class="mare mare-adriatico mare-${input.adriatico.role}" d="${RECT}"/>
 <path class="mare mare-ionio mare-${input.ionio.role}" d="${IONIO_AREA}"/>

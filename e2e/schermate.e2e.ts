@@ -75,3 +75,15 @@ test('la riga delle attività spiega quella scelta', async ({ page }) => {
   await expect(page.locator('#attivita-spiega')).toHaveText('Spiagge di sabbia con vento forte e regolare, mai da terra.');
   await expect(page).toHaveURL(/attivita=kite/);
 });
+
+// --- Telefono con la barra del browser: risposta nella prima schermata, mappa larga quanto il testo ---
+
+test('sul telefono risposta e motivo si vedono senza scorrere e la mappa è larga quanto il testo', async ({ page }) => {
+  await page.setViewportSize({ width: 432, height: 836 });
+  await openPage(page, '?giorno=domani&attivita=mare-calmo');
+  const map = await page.locator('.mappa-box').boundingBox();
+  const title = await page.locator('.verdetto').boundingBox();
+  const reason = await page.locator('.motivo').boundingBox();
+  expect(Math.abs((map?.width ?? 0) - (title?.width ?? 0))).toBeLessThan(2);
+  expect((reason?.y ?? 0) + (reason?.height ?? 0)).toBeLessThanOrEqual(836);
+});
