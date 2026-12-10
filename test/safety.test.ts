@@ -80,12 +80,12 @@ describe('temporali', () => {
 // --- Mareggiata: scala Douglas, «agitato» da 2,5 m ---
 
 describe('mareggiata', () => {
-  it('3 m al largo sull’Adriatico, Ionio calmo', () => {
+  it('3 m previsti al largo sull’Adriatico (3,7 m con la correzione delle boe), Ionio calmo', () => {
     const v = bath(summer((s, h) => {
       if (s.side === 'adriatico') Object.assign(h, { waveM: 3, waveFromDeg: 45 });
     }));
     const w = v.warnings.find((x) => x.kind === 'mareggiata');
-    expect(w && warningText(w)).toBe('Mareggiata sull’Adriatico, onde al largo di 3,0\u00a0m: stai lontano da scogli e moli.');
+    expect(w && warningText(w)).toBe('Mareggiata sull’Adriatico, onde al largo di 3,7\u00a0m: stai lontano da scogli e moli.');
   });
 
   it('2 m al largo è «molto mosso», non mareggiata', () => {

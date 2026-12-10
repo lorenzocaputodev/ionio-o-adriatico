@@ -14,9 +14,22 @@ export function shelterFactor(spot: Pick<Spot, 'fetchKm' | 'facingDeg'>, waveFro
   return byFetch * byAngle;
 }
 
-export function localWaveM(spot: Pick<Spot, 'fetchKm' | 'facingDeg'>, h: HourForecast): number {
-  if (h.waveM === null || h.waveFromDeg === null) return 0;
-  return h.waveM * shelterFactor(spot, h.waveFromDeg);
+type WaveSpot = Pick<Spot, 'fetchKm' | 'facingDeg'> & { side?: Spot['side'] };
+
+export function waveScale(spot: WaveSpot): number {
+  if (!spot.side) return 1;
+  const sea = spot.side === 'leuca' ? (spot.facingDeg < PARAMS.leucaSplitDeg ? 'adriatico' : 'ionio') : spot.side;
+  return PARAMS.waveScale[sea];
+}
+
+export function seaWaveM(spot: WaveSpot, h: HourForecast): number | null {
+  return h.waveM === null ? null : Math.round(h.waveM * waveScale(spot) * 100) / 100;
+}
+
+export function localWaveM(spot: WaveSpot, h: HourForecast): number {
+  const sea = seaWaveM(spot, h);
+  if (sea === null || h.waveFromDeg === null) return 0;
+  return sea * shelterFactor(spot, h.waveFromDeg);
 }
 
 // --- Voti orari (0-100) ---
@@ -36,7 +49,7 @@ export interface HourScore {
   storm: boolean;
 }
 
-export function scoreHour(spot: Pick<Spot, 'fetchKm' | 'facingDeg'>, h: HourForecast): HourScore {
+export function scoreHour(spot: WaveSpot, h: HourForecast): HourScore {
   const wave = localWaveM(spot, h);
   const calm = Math.max(0, 100 - curve(PARAMS.wavePenalty, wave) - curve(PARAMS.windPenalty, h.windKmh));
   let bath = calm - curve(PARAMS.rainPenalty, h.precipMm) - curve(PARAMS.airTempPenalty, h.tempC);
@@ -61,7 +74,7 @@ export function scoreHour(spot: Pick<Spot, 'fetchKm' | 'facingDeg'>, h: HourFore
     wind: windRelation(h.windFromDeg, spot.facingDeg),
     windKmh: h.windKmh,
     windFromDeg: h.windFromDeg,
-    seaWaveM: h.waveM,
+    seaWaveM: seaWaveM(spot, h),
     waveFromDeg: h.waveFromDeg,
     storm,
   };

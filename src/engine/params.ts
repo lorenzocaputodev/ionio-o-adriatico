@@ -100,6 +100,7 @@ export const PARAMS = {
   windWordKmh: { light: 12, breezy: 25, windy: 40 },
   sunSeaKm: 15,
   leucaSplitDeg: 180,
+  waveScale: { adriatico: 1.22, ionio: 1 },
   waterMaxKm: 2,
   algaeMaxKm: 5,
   waterRecentDays: 30,

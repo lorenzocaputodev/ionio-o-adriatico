@@ -105,8 +105,8 @@ describe('avvisi in inglese', () => {
     const calm = dayVerdict(file.spots, day({ windKmh: 5, gustKmh: 8, waveM: 0.2 }), DATE, 'bath');
     const storm = dayVerdict(file.spots, new Map([...day({ windKmh: 5, gustKmh: 8, waveM: 0.2 })].map(([id, hs]) => [id, file.spots.find((s) => s.id === id)?.side === 'adriatico' ? hs.map((h) => ({ ...h, waveM: 3, waveFromDeg: 45 })) : hs])), DATE, 'bath');
     const w = shownWarnings(calm, storm).find((x) => x.kind === 'mareggiata');
-    expect(w && warningText(w, 'en')).toBe('Tomorrow heavy seas on the Adriatic, offshore waves of 3.0\u00a0m: keep away from rocks and piers.');
-    expect(w && warningText(w, 'it')).toBe('Domani mareggiata sull’Adriatico, onde al largo di 3,0\u00a0m: stai lontano da scogli e moli.');
+    expect(w && warningText(w, 'en')).toBe('Tomorrow heavy seas on the Adriatic, offshore waves of 3.7\u00a0m: keep away from rocks and piers.');
+    expect(w && warningText(w, 'it')).toBe('Domani mareggiata sull’Adriatico, onde al largo di 3,7\u00a0m: stai lontano da scogli e moli.');
   });
   it('temporale', () => {
     expect(warningText({ kind: 'temporale', hours: [14, 15, 16] }, 'en')).toBe('Thunderstorms possible between 14:00 and 16:00: at the first thunder, get out of the water and leave the beach.');
