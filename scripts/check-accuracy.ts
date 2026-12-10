@@ -1,10 +1,11 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { addDays, arg, readSpots, romeToday } from './cli.ts';
 import { fetchPastRuns } from '../src/data/openmeteo.ts';
 import { agreement, agreementTable, errorStats, type ErrorStats, type Pair, type VerdictPair } from '../src/engine/accuracy.ts';
 import { PARAMS } from '../src/engine/params.ts';
 import { seaWaveM } from '../src/engine/score.ts';
 import { activitySide, dayVerdict, type Activity } from '../src/engine/verdict.ts';
-import type { HourForecast, SpotsFile } from '../src/types.ts';
+import type { HourForecast } from '../src/types.ts';
 
 // --- Verdetti fatti 1-6 giorni prima contro il verdetto del giorno stesso ---
 
@@ -12,17 +13,11 @@ const ACTIVITIES: Activity[] = ['bath', 'calm', 'waves', 'walk', 'caves'];
 const LEADS = [1, 2, 3, 4, 5, 6];
 const CHUNK_DAYS = 14;
 
-const arg = (name: string) => {
-  const i = process.argv.indexOf(name);
-  return i >= 0 ? process.argv[i + 1] : undefined;
-};
-const day = (iso: string, add: number) => new Date(Date.parse(`${iso}T12:00:00Z`) + add * 86_400_000).toISOString().slice(0, 10);
-const today = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Rome' }).format(new Date());
-const TO = arg('--to') ?? day(today, -1);
-const FROM = arg('--from') ?? day(TO, -(Number(arg('--days') ?? 60) - 1));
+const TO = arg('--to') ?? addDays(romeToday(), -1);
+const FROM = arg('--from') ?? addDays(TO, -(Number(arg('--days') ?? 60) - 1));
 const OUT = arg('--out') ?? 'data/precisione.json';
 
-const spots = (JSON.parse(readFileSync('data/spots.json', 'utf8')) as SpotsFile).spots;
+const spots = readSpots();
 const { fromHour, toHour } = PARAMS.dayWindow;
 const inDay = (h: HourForecast, date: string) => h.time.startsWith(date) && Number(h.time.slice(11, 13)) >= fromHour && Number(h.time.slice(11, 13)) <= toHour;
 const complete = (runs: Map<string, HourForecast[]>, date: string) =>
@@ -53,8 +48,8 @@ const waves: Record<string, Record<string, Pair[]>> = {};
 const days = new Set<string>();
 let skipped = 0;
 
-for (let start = FROM; start <= TO; start = day(start, CHUNK_DAYS)) {
-  const end = [day(start, CHUNK_DAYS - 1), TO].sort()[0] as string;
+for (let start = FROM; start <= TO; start = addDays(start, CHUNK_DAYS)) {
+  const end = [addDays(start, CHUNK_DAYS - 1), TO].sort()[0] as string;
   process.stdout.write(`${start} → ${end}… `);
   let runs: Map<number, Map<string, HourForecast[]>>;
   try {
@@ -65,7 +60,7 @@ for (let start = FROM; start <= TO; start = day(start, CHUNK_DAYS)) {
     process.exit(0);
   }
   const truthRuns = runs.get(0) as Map<string, HourForecast[]>;
-  for (let date = start; date <= end; date = day(date, 1)) {
+  for (let date = start; date <= end; date = addDays(date, 1)) {
     if (!complete(truthRuns, date)) {
       skipped += LEADS.length;
       continue;

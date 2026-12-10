@@ -1,6 +1,6 @@
 // --- Client Overpass con più server ---
 
-export const OVERPASS_SERVERS = [
+const OVERPASS_SERVERS = [
   'https://maps.mail.ru/osm/tools/overpass/api/interpreter',
   'https://overpass-api.de/api/interpreter',
   'https://overpass.private.coffee/api/interpreter',
@@ -18,7 +18,7 @@ export interface OverpassResponse {
   elements: OverpassWay[];
 }
 
-export async function overpassQuery(query: string, timeoutMs = 180_000): Promise<OverpassResponse> {
+export async function overpassQuery<T = OverpassResponse>(query: string, timeoutMs = 180_000): Promise<T> {
   const errors: string[] = [];
   for (const url of OVERPASS_SERVERS) {
     try {
@@ -33,7 +33,7 @@ export async function overpassQuery(query: string, timeoutMs = 180_000): Promise
         errors.push(`${url}: HTTP ${res.status} ${text.slice(0, 80).replace(/\s+/g, ' ')}`);
         continue;
       }
-      return JSON.parse(text) as OverpassResponse;
+      return JSON.parse(text) as T;
     } catch (e) {
       errors.push(`${url}: ${(e as Error).message}`);
     }

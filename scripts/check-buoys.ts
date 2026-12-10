@@ -1,4 +1,5 @@
 import { writeFileSync } from 'node:fs';
+import { arg } from './cli.ts';
 import { MARINE_URL } from '../src/data/openmeteo.ts';
 import { fetchBuoyMonth, findBuoy } from '../src/data/ron.ts';
 import { accuracy, hourlyMeans, pairUp, scaled, scaleFit, type Accuracy } from '../src/engine/accuracy.ts';
@@ -6,10 +7,6 @@ import { accuracy, hourlyMeans, pairUp, scaled, scaleFit, type Accuracy } from '
 // --- Onde previste da Open-Meteo contro onde misurate dalle boe ISPRA ---
 
 const BUOYS = ['Monopoli', 'Crotone'];
-const arg = (name: string) => {
-  const i = process.argv.indexOf(name);
-  return i >= 0 ? process.argv[i + 1] : undefined;
-};
 const FROM = arg('--from') ?? '2022-01';
 
 async function forecastAt(lat: number, lon: number, start: string, end: string): Promise<Map<string, number>> {

@@ -1,10 +1,10 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { SALENTO_BBOX } from './cli.ts';
 import { overpassQuery } from '../src/data/overpass.ts';
 import type { SeedSpot } from '../src/types.ts';
 
 // --- Parametri: npm run bottom (-- --refresh per riscaricare) ---
 
-const BBOX = [39.75, 17.75, 40.56, 18.56];
 const RAW = 'data/raw/bottom.json';
 const RADIUS_KM = 0.25;
 const SAND = new Set(['sand', 'fine_gravel']);
@@ -27,7 +27,7 @@ interface Element {
 
 if (process.argv.includes('--refresh') || !existsSync(RAW)) {
   console.log('Scarico spiagge e scogliere da OpenStreetMap...');
-  const b = BBOX.join(',');
+  const b = SALENTO_BBOX.join(',');
   const data = await overpassQuery(`[out:json][timeout:170];(nwr["natural"="beach"](${b});way["natural"="cliff"](${b});nwr["natural"="bare_rock"](${b}););out tags geom;`);
   mkdirSync('data/raw', { recursive: true });
   writeFileSync(RAW, JSON.stringify(data));

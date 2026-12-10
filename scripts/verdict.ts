@@ -1,24 +1,17 @@
-import { readFileSync } from 'node:fs';
+import { addDays, arg, readSpots, romeToday } from './cli.ts';
 import { warningText } from '../src/app/view-model.ts';
 import { fetchForecasts } from '../src/data/openmeteo.ts';
 import { dayVerdict, type Verdict } from '../src/engine/verdict.ts';
-import type { SpotsFile } from '../src/types.ts';
 
 // --- Date ---
 
-const romeDate = (d: Date) => new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Rome' }).format(d);
 const label = (iso: string) =>
   new Intl.DateTimeFormat('it-IT', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' }).format(new Date(`${iso}T12:00:00Z`));
 
-const arg = (name: string) => {
-  const i = process.argv.indexOf(name);
-  return i >= 0 ? process.argv[i + 1] : undefined;
-};
 
-const today = romeDate(new Date());
-const start = arg('--date') ?? today;
+const start = arg('--date') ?? romeToday();
 const days = Number(arg('--days') ?? (arg('--date') ? 1 : 2));
-const dates = Array.from({ length: days }, (_, k) => romeDate(new Date(Date.parse(`${start}T12:00:00Z`) + k * 86_400_000)));
+const dates = Array.from({ length: days }, (_, k) => addDays(start, k));
 
 // --- Stampa ---
 
@@ -36,13 +29,13 @@ function print(v: Verdict, title: string) {
   for (const w of v.warnings) console.log(`    ! ${warningText(w)}`);
 }
 
-const file = JSON.parse(readFileSync('data/spots.json', 'utf8')) as SpotsFile;
-const forecasts = await fetchForecasts(file.spots, { startDate: dates[0] ?? start, endDate: dates[dates.length - 1] ?? start });
+const spots = readSpots();
+const forecasts = await fetchForecasts(spots, { startDate: dates[0] ?? start, endDate: dates[dates.length - 1] ?? start });
 
 for (const date of dates) {
   console.log(`\n${label(date)} (${date}), ore 10-17`);
-  const calm = dayVerdict(file.spots, forecasts, date, 'calm');
-  const bath = dayVerdict(file.spots, forecasts, date, 'bath');
+  const calm = dayVerdict(spots, forecasts, date, 'calm');
+  const bath = dayVerdict(spots, forecasts, date, 'bath');
   print(calm, 'Mare più calmo');
   print(bath, 'Bagno');
   const top = calm.ranking

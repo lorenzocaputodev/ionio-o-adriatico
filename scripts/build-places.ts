@@ -1,14 +1,14 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { readSpots, SALENTO_BBOX } from './cli.ts';
 import { drivingMinutes } from '../src/data/osrm.ts';
 import { overpassQuery, type OverpassResponse } from '../src/data/overpass.ts';
 import { nearestOnCoast, segmentsFromLines } from '../src/geo/coast.ts';
 import { makeProjection } from '../src/geo/projection.ts';
-import type { Place, PlacesFile, SpotsFile } from '../src/types.ts';
+import type { Place, PlacesFile } from '../src/types.ts';
 import { PROJ_ORIGIN } from '../src/app/geo-view.ts';
 
 // --- Parametri ---
 
-const BBOX = [39.75, 17.75, 40.56, 18.56];
 const RAW = 'data/raw/places.json';
 const HAMLET_MAX_COAST_KM = 2;
 const NOT_A_PLACE = /^(masseria|contrada|zona|villaggio|residence|villa|super|idrovore)\b/i;
@@ -24,7 +24,7 @@ interface PlaceNode {
 
 if (process.argv.includes('--refresh') || !existsSync(RAW)) {
   console.log('Scarico le località da OpenStreetMap...');
-  const data = await overpassQuery(`[out:json][timeout:120];node["place"~"^(city|town|village|hamlet)$"](${BBOX.join(',')});out;`);
+  const data = await overpassQuery(`[out:json][timeout:120];node["place"~"^(city|town|village|hamlet)$"](${SALENTO_BBOX.join(',')});out;`);
   mkdirSync('data/raw', { recursive: true });
   writeFileSync(RAW, JSON.stringify(data));
 }
@@ -58,7 +58,7 @@ console.log(`Località: ${nodes.length} scaricate, ${unique.length} tenute.`);
 
 // --- Tempi in auto verso ogni spiaggia ---
 
-const spots = (JSON.parse(readFileSync('data/spots.json', 'utf8')) as SpotsFile).spots;
+const spots = readSpots();
 const minutes = await drivingMinutes(
   unique.map((n) => ({ lat: n.lat, lon: n.lon })),
   spots.map((s) => ({ lat: s.lat, lon: s.lon })),
