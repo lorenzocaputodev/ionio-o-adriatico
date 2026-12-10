@@ -20,7 +20,8 @@
     "assets": "node scripts/build-assets.ts",
     "verdict": "node scripts/verdict.ts",
     "buoys": "node scripts/check-buoys.ts",
-    "accuracy": "node scripts/check-accuracy.ts"
+    "accuracy": "node scripts/check-accuracy.ts",
+    "resorts": "node scripts/build-resorts.ts"
   },
   "devDependencies": {
     "@types/node": "^26.6.11",

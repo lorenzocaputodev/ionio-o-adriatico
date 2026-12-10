@@ -1,6 +1,7 @@
 import '@fontsource-variable/archivo/wdth.css';
 import './style.css';
 import accuracyFile from '../../data/precisione.json' with { type: 'json' };
+import resortsFile from '../../data/resorts.json' with { type: 'json' };
 import spotsFile from '../../data/spots.json' with { type: 'json' };
 import type { AccuracyReport } from '../engine/accuracy.ts';
 import { isPayload, romeDate, type ForecastPayload } from '../data/forecast-payload.ts';
@@ -53,6 +54,7 @@ import {
   shownWarnings,
   SKY,
   spotLine,
+  resortsText,
   spotsHeading,
   tempsLine,
   timeLabel,
@@ -312,9 +314,10 @@ function spotsList(v: Verdict): string {
       const minutes = r?.minutes.get(d.spot.id);
       const time = minutes !== undefined ? ` · <span class="spiaggia-tempo">${esc(minutesText(minutes))}</span>` : '';
       const bottom = usesBottom(v.activity) ? ` · ${esc(bottomText(d.spot.bottom, l))}` : '';
+      const lidi = v.activity === 'bath' ? resortsText((resortsFile.bySpot as Record<string, number>)[d.spot.id], l) : null;
       return `<li data-rank="${i + 1}">
 <span class="num" aria-hidden="true">${i + 1}</span>
-<div class="spiaggia-testo"><p class="spiaggia-nome">${esc(d.spot.name)}</p><p class="spiaggia-info">${esc(zoneLabel(d.spot.zone, zoneName.get(d.spot.zone) ?? '', l))}${bottom} · ${esc(spotLine(d, l, v.activity))}${time}</p>${waterLines(water[d.spot.id], algae[d.spot.id], v.date)}</div>
+<div class="spiaggia-testo"><p class="spiaggia-nome">${esc(d.spot.name)}</p><p class="spiaggia-info">${esc(zoneLabel(d.spot.zone, zoneName.get(d.spot.zone) ?? '', l))}${bottom} · ${esc(spotLine(d, l, v.activity))}${lidi ? ` · ${esc(lidi)}` : ''}${time}</p>${waterLines(water[d.spot.id], algae[d.spot.id], v.date)}</div>
 <a class="spiaggia-link" href="${directionsUrl(d.spot)}" target="_blank" rel="noopener" aria-label="${t().directionsTo} ${esc(d.spot.name)}">${t().go}<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 3l5 5-5 5"/></svg></a>
 </li>`;
     })

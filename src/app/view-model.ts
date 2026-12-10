@@ -147,6 +147,12 @@ export function waveText(m: number, lang: Lang = 'it'): string {
   return `${num1(m, lang)}\u00a0m`;
 }
 
+export function resortsText(n: number | undefined, lang: Lang = 'it'): string | null {
+  if (!n) return null;
+  if (lang === 'en') return n === 1 ? '1 beach club nearby' : `${n} beach clubs nearby`;
+  return n === 1 ? '1 lido vicino' : `${n} lidi vicini`;
+}
+
 export function spotLine(d: SpotDay, lang: Lang = 'it', activity: Activity = 'calm'): string {
   if (activity === 'walk') return `${lang === 'it' ? 'vento' : 'wind'} ${Math.round(d.windKmh)}\u00a0km/h`;
   if (activity === 'sun' && d.sun) {

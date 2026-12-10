@@ -48,6 +48,8 @@ export const PARAMS = {
   forecastDays: 7,
   preciseDays: 3,
   measuredMinDays: 20,
+  resortMaxKm: 1.5,
+  resortSameKm: 0.2,
   topSpotsPerSide: 3,
   minGoodScore: 40,
   tieMargin: 8,
