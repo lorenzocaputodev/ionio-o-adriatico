@@ -41,7 +41,7 @@ async function politely<T>(load: () => Promise<T>, tries = 4): Promise<T> {
 }
 
 const old = existsSync(OUT) ? (JSON.parse(readFileSync(OUT, 'utf8')) as { from: string; to: string }) : null;
-if (!process.argv.includes('--force') && old?.from === FROM && old.to === TO) {
+if (!process.argv.includes('--force') && !process.argv.includes('--pairs') && old?.from === FROM && old.to === TO) {
   console.log(`Precisione già aggiornata: ${FROM} → ${TO} (${OUT}).`);
   process.exit(0);
 }
@@ -80,7 +80,7 @@ for (let start = FROM; start <= TO; start = day(start, CHUNK_DAYS)) {
       days.add(date);
       for (const a of ACTIVITIES) {
         const v = dayVerdict(spots, leadRuns, date, a);
-        pairs.push({ activity: a, lead, confidence: v.confidence, forecast: v.kind, truth: (truth.get(a) as { kind: typeof v.kind }).kind });
+        pairs.push({ date, activity: a, lead, confidence: v.confidence, forecast: v.kind, truth: (truth.get(a) as { kind: typeof v.kind }).kind });
       }
       for (const s of spots) {
         const side = activitySide(s, 'calm');
@@ -108,6 +108,8 @@ const table = agreementTable(pairs);
 const byLead = Object.fromEntries(LEADS.map((l) => [String(l), agreement(pairs.filter((p) => p.lead === l))]));
 const report = { from: FROM, to: TO, days: days.size, skipped, generatedAt: new Date().toISOString(), byLead, ...table, waves: waveStats };
 writeFileSync(OUT, `${JSON.stringify(report, null, 1)}\n`);
+const PAIRS = arg('--pairs');
+if (PAIRS) writeFileSync(PAIRS, JSON.stringify(pairs));
 
 const NAMES: Record<Activity, string> = { bath: 'Bagno', calm: 'Mare calmo', waves: 'Mareggiata', walk: 'Passeggiata', caves: 'Grotte', sun: 'Alba e tramonto' };
 const cell = (a: { n: number; samePct: number; oppositePct: number } | undefined) => (a && a.n ? `${String(a.samePct).padStart(5)}% (${a.oppositePct}%)` : '      -       ');

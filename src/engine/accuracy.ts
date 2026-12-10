@@ -1,3 +1,4 @@
+import { PARAMS } from './params.ts';
 import { seaState, type Activity, type Confidence, type VerdictKind } from './verdict.ts';
 
 // --- Confronto tra onde misurate e previste ---
@@ -92,6 +93,7 @@ export function scaled(pairs: Pair[], k: number): Pair[] {
 // --- Verdetto previsto giorni prima contro verdetto del giorno stesso ---
 
 export interface VerdictPair {
+  date?: string;
   activity: Activity;
   lead: number;
   confidence: Confidence;
@@ -108,6 +110,7 @@ export interface Agreement {
 export interface AgreementTable {
   byActivity: Partial<Record<Activity, Record<string, Agreement>>>;
   byConfidence: Partial<Record<Confidence, Record<string, Agreement>>>;
+  byActivityConfidence: Partial<Record<Activity, Partial<Record<Confidence, Record<string, Agreement>>>>>;
 }
 
 const pct = (k: number, n: number) => (n ? Math.round((k / n) * 1000) / 10 : 0);
@@ -145,5 +148,35 @@ export interface AccuracyReport extends AgreementTable {
 }
 
 export function agreementTable(pairs: VerdictPair[]): AgreementTable {
-  return { byActivity: grouped(pairs, (p) => p.activity), byConfidence: grouped(pairs, (p) => p.confidence) };
+  const byActivityConfidence: AgreementTable['byActivityConfidence'] = {};
+  for (const a of new Set(pairs.map((p) => p.activity))) byActivityConfidence[a] = grouped(pairs.filter((p) => p.activity === a), (p) => p.confidence);
+  return { byActivity: grouped(pairs, (p) => p.activity), byConfidence: grouped(pairs, (p) => p.confidence), byActivityConfidence };
+}
+
+// --- Affidabilità dai numeri: quante volte previsioni come questa sono state confermate ---
+
+export interface MeasuredConfidence {
+  level: Confidence;
+  pct: number;
+  n: number;
+  sameModels: boolean;
+}
+
+export function levelOf(pct: number): Confidence {
+  const { high, medium } = PARAMS.measuredLevels;
+  return pct >= high ? 'alta' : pct >= medium ? 'media' : 'bassa';
+}
+
+export function measuredConfidence(
+  report: Pick<AgreementTable, 'byActivity' | 'byActivityConfidence'> | null,
+  activity: Activity,
+  lead: number,
+  models: Confidence,
+): MeasuredConfidence | null {
+  if (!report || lead < 1) return null;
+  const fine = report.byActivityConfidence?.[activity]?.[models]?.[String(lead)];
+  const coarse = report.byActivity[activity]?.[String(lead)];
+  const pick = fine && fine.n >= PARAMS.measuredMinDays ? { a: fine, sameModels: true } : coarse && coarse.n >= PARAMS.measuredMinDays ? { a: coarse, sameModels: false } : null;
+  if (!pick) return null;
+  return { level: levelOf(pick.a.samePct), pct: Math.round(pick.a.samePct), n: pick.a.n, sameModels: pick.sameModels };
 }

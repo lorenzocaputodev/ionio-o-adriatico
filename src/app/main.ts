@@ -39,7 +39,7 @@ import {
   algaeText,
   closedNote,
   confidenceText,
-  measuredText,
+  confidenceLine,
   dayChip,
   dayLabel,
   directionsUrl,
@@ -301,6 +301,11 @@ function waterLines(w: WaterSample | undefined, a: AlgaeSample | undefined, day:
   return quality + alga;
 }
 
+function fiducia(v: Verdict): string {
+  const c = confidenceLine(v.confidence, accuracyFile as AccuracyReport, v.activity, state.day, state.lang);
+  return `<p class="fiducia fiducia-${c.level}">${esc(c.text)}</p>`;
+}
+
 function spotsList(v: Verdict): string {
   const l = state.lang;
   const r = reach();
@@ -502,7 +507,7 @@ function render(): void {
 <p class="motivo">${esc(explain(v, l))}</p>
 ${warningsBlock(v)}
 ${temps}
-<p class="fiducia fiducia-${isRough(state.day) ? 'indicativa' : v.confidence}">${esc([confidenceText(v.confidence, l, state.day, v.activity), measuredText(accuracyFile as AccuracyReport, v.activity, state.day, l)].filter(Boolean).join(' '))}</p>
+${fiducia(v)}
 <p class="condividi-riga"><button type="button" class="condividi" id="condividi" data-share><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 10V2M4.5 5.5 8 2l3.5 3.5M3 9v4h10V9"/></svg>${u.share}</button>${state.shareMsg ? `<span class="condividi-msg" role="status">${u[state.shareMsg]}</span>` : ''}</p>
 ${hours(v)}
 ${spotsList(v)}

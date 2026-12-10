@@ -1,5 +1,5 @@
 import { PARAMS } from '../engine/params.ts';
-import type { AccuracyReport } from '../engine/accuracy.ts';
+import { measuredConfidence, type AccuracyReport } from '../engine/accuracy.ts';
 import type { Warning } from '../engine/safety.ts';
 import type { SkyWord } from '../engine/sun.ts';
 import { ACTIVITIES, type Activity, type Confidence, type HourVerdict, type NoteKind, type SpotDay, type SunMoment, type Verdict, type VerdictKind } from '../engine/verdict.ts';
@@ -211,13 +211,25 @@ export function confidenceText(c: Confidence, lang: Lang = 'it', day = 0, activi
   return 'Previsione incerta: i modelli meteo non concordano sul vento. Ricontrolla più tardi.';
 }
 
-export function measuredText(report: Pick<AccuracyReport, 'to' | 'days' | 'byActivity'> | null, activity: Activity, day: number, lang: Lang = 'it'): string | null {
-  const a = report?.byActivity[activity]?.[String(day)];
-  if (!report || day < 1 || !a || a.n < PARAMS.measuredMinDays) return null;
-  const times = Math.round(a.samePct);
+export function confidenceLine(
+  models: Confidence,
+  report: (Pick<AccuracyReport, 'to' | 'days' | 'byActivity'> & Partial<Pick<AccuracyReport, 'byActivityConfidence'>>) | null,
+  activity: Activity,
+  day: number,
+  lang: Lang = 'it',
+): { level: Confidence | 'indicativa'; text: string } {
+  const m = activity === 'sun' ? null : measuredConfidence(report ? { byActivityConfidence: {}, ...report } : null, activity, day, models);
+  if (!m || !report) return { level: isRough(day) ? 'indicativa' : models, text: confidenceText(models, lang, day, activity) };
   const to = shortDate(report.to, lang);
-  if (lang === 'en') return `In the ${report.days} days to ${to}, the verdict given ${day === 1 ? 'a day' : `${day}\u00a0days`} ahead matched the one given on the day ${times} times out of 100.`;
-  return `Nei ${report.days} giorni fino al${/^(1|8|11)\s/.test(to) ? 'l’' : ' '}${to}, il verdetto dato ${day === 1 ? 'un giorno' : `${day}\u00a0giorni`} prima è stato confermato il giorno stesso ${times} volte su 100.`;
+  if (lang === 'en') {
+    const head = m.level === 'alta' ? 'Reliable forecast' : m.level === 'media' ? 'Fairly reliable forecast' : 'Uncertain forecast';
+    const tail = m.level === 'bassa' ? (day === 1 ? ' Check again later.' : ' Check again the day before.') : '';
+    return { level: m.level, text: `${head}: in the ${report.days} days to ${to}, forecasts like this one matched the same-day forecast ${m.pct} times out of 100.${tail}` };
+  }
+  const head = m.level === 'alta' ? 'Previsione affidabile' : m.level === 'media' ? 'Previsione abbastanza affidabile' : 'Previsione incerta';
+  const tail = m.level === 'bassa' ? (day === 1 ? ' Ricontrolla più tardi.' : ' Ricontrolla il giorno prima.') : '';
+  const al = /^(1|8|11)\s/.test(to) ? 'all’' : 'al ';
+  return { level: m.level, text: `${head}: nei ${report.days} giorni fino ${al}${to}, previsioni come questa sono state confermate il giorno stesso ${m.pct} volte su 100.${tail}` };
 }
 
 const HEADING: Record<Lang, Record<Activity, [string, string]>> = {

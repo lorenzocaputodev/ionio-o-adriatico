@@ -1,8 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { measuredText } from '../src/app/view-model.ts';
+import { confidenceLine } from '../src/app/view-model.ts';
 import { ALT_MODEL, fetchPastRuns, MAIN_MODEL } from '../src/data/openmeteo.ts';
-import { agreement, agreementTable, type VerdictPair } from '../src/engine/accuracy.ts';
+import { agreement, agreementTable, levelOf, type VerdictPair } from '../src/engine/accuracy.ts';
 import type { SpotsFile } from '../src/types.ts';
 
 // --- Verdetto di giorni prima contro verdetto del giorno stesso ---
@@ -30,31 +30,64 @@ describe('quante volte il verdetto è confermato', () => {
     expect(t.byActivity.bath).toEqual({ '1': { n: 1, samePct: 100, oppositePct: 0 }, '2': { n: 2, samePct: 50, oppositePct: 50 } });
     expect(t.byActivity.calm).toEqual({ '1': { n: 1, samePct: 100, oppositePct: 0 } });
     expect(t.byConfidence.alta?.['2']).toEqual({ n: 2, samePct: 50, oppositePct: 50 });
+    expect(t.byActivityConfidence.bath?.alta).toEqual({ '1': { n: 1, samePct: 100, oppositePct: 0 }, '2': { n: 2, samePct: 50, oppositePct: 50 } });
+    expect(t.byActivityConfidence.calm?.alta).toEqual({ '1': { n: 1, samePct: 100, oppositePct: 0 } });
   });
 });
 
-// --- Frase nell'app ---
+// --- Etichetta di affidabilità dai numeri misurati ---
 
-const REPORT = { to: '2026-12-08', days: 60, byActivity: { bath: { '1': { n: 60, samePct: 95, oppositePct: 0 }, '2': { n: 60, samePct: 84.3, oppositePct: 0 }, '3': { n: 19, samePct: 70, oppositePct: 0 } } } };
+const A = (n: number, samePct: number) => ({ n, samePct, oppositePct: 0 });
+const REPORT = {
+  to: '2026-12-08',
+  days: 60,
+  byActivity: { bath: { '1': A(60, 95), '2': A(60, 84.3), '3': A(60, 70), '4': A(19, 99) } },
+  byActivityConfidence: { bath: { alta: { '1': A(30, 96) }, bassa: { '1': A(5, 40) } } },
+};
+
+describe('soglie', () => {
+  it('90 è alta, 89,9 media, 75 media, 74,9 bassa', () => {
+    expect([90, 89.9, 75, 74.9].map(levelOf)).toEqual(['alta', 'media', 'media', 'bassa']);
+  });
+});
 
 describe('affidabilità misurata', () => {
-  it('bagno a 2 giorni, rapporto fino all’8 dicembre', () => {
-    expect(measuredText(REPORT, 'bath', 2)).toBe('Nei 60 giorni fino all’8 dicembre, il verdetto dato 2\u00a0giorni prima è stato confermato il giorno stesso 84 volte su 100.');
+  it('domani, modelli d\u2019accordo: usa i 30 casi con modelli d\u2019accordo (96%)', () => {
+    expect(confidenceLine('alta', REPORT, 'bath', 1)).toEqual({
+      level: 'alta',
+      text: 'Previsione affidabile: nei 60 giorni fino all\u20198 dicembre, previsioni come questa sono state confermate il giorno stesso 96 volte su 100.',
+    });
   });
 
-  it('domani, in inglese', () => {
-    expect(measuredText(REPORT, 'bath', 1, 'en')).toBe('In the 60 days to 8 December, the verdict given a day ahead matched the one given on the day 95 times out of 100.');
+  it('domani, modelli in disaccordo ma solo 5 casi: vale il dato dell\u2019attività (95%), alta', () => {
+    expect(confidenceLine('bassa', REPORT, 'bath', 1).level).toBe('alta');
+    expect(confidenceLine('bassa', REPORT, 'bath', 1).text).toContain('95 volte su 100');
   });
 
-  it('fino al 9 dicembre: «al», non «all’»', () => {
-    expect(measuredText({ ...REPORT, to: '2026-12-09' }, 'bath', 1)).toMatch(/^Nei 60 giorni fino al 9 dicembre,/);
+  it('a 2 giorni 84%: abbastanza affidabile', () => {
+    expect(confidenceLine('media', REPORT, 'bath', 2).text).toBe('Previsione abbastanza affidabile: nei 60 giorni fino all\u20198 dicembre, previsioni come questa sono state confermate il giorno stesso 84 volte su 100.');
   });
 
-  it('niente frase oggi, con meno di 20 giorni, per un’attività non misurata o senza rapporto', () => {
-    expect(measuredText(REPORT, 'bath', 0)).toBeNull();
-    expect(measuredText(REPORT, 'bath', 3)).toBeNull();
-    expect(measuredText(REPORT, 'sun', 1)).toBeNull();
-    expect(measuredText(null, 'bath', 1)).toBeNull();
+  it('a 3 giorni 70%: incerta, ricontrolla il giorno prima', () => {
+    expect(confidenceLine('media', REPORT, 'bath', 3)).toEqual({
+      level: 'bassa',
+      text: 'Previsione incerta: nei 60 giorni fino all\u20198 dicembre, previsioni come questa sono state confermate il giorno stesso 70 volte su 100. Ricontrolla il giorno prima.',
+    });
+  });
+
+  it('in inglese', () => {
+    expect(confidenceLine('alta', REPORT, 'bath', 1, 'en').text).toBe('Reliable forecast: in the 60 days to 8 December, forecasts like this one matched the same-day forecast 96 times out of 100.');
+  });
+
+  it('fino al 9 dicembre: «al», non «all\u2019»', () => {
+    expect(confidenceLine('alta', { ...REPORT, to: '2026-12-09' }, 'bath', 1).text).toContain('fino al 9 dicembre,');
+  });
+
+  it('senza numeri resta l\u2019etichetta dei modelli: oggi, 19 casi soli, alba e tramonto, nessun rapporto', () => {
+    expect(confidenceLine('alta', REPORT, 'bath', 0)).toEqual({ level: 'alta', text: 'Previsione affidabile: due modelli meteo dicono la stessa cosa.' });
+    expect(confidenceLine('media', REPORT, 'bath', 4)).toEqual({ level: 'indicativa', text: 'Previsione indicativa: a più di 3\u00a0giorni può cambiare. Ricontrolla il giorno prima.' });
+    expect(confidenceLine('alta', REPORT, 'sun', 1).text).toBe('Le nuvole sono difficili da prevedere: ricontrolla il giorno stesso.');
+    expect(confidenceLine('alta', null, 'bath', 1).level).toBe('alta');
   });
 });
 
