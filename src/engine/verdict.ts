@@ -41,6 +41,7 @@ export interface Verdict {
   confidence: Confidence;
   reason: string;
   warnings: string[];
+  temps: { airC: number; seaC: number | null };
 }
 
 // --- Utilità ---
@@ -94,6 +95,18 @@ export function compareModels(a: WindSummary, b: WindSummary | null): Confidence
   return 'alta';
 }
 
+// --- Spiagge da consigliare: prima la migliore di ogni zona, poi le altre buone ---
+
+export function pickSpots(days: SpotDay[], n: number = PARAMS.topSpotsPerSide): SpotDay[] {
+  const sorted = [...days].sort((a, b) => b.score - a.score);
+  const good = sorted.filter((d) => d.score >= PARAMS.minGoodScore);
+  if (!good.length) return sorted.slice(0, n);
+  const seen = new Set<string>();
+  const firsts = good.filter((d) => !seen.has(d.spot.zone) && seen.add(d.spot.zone));
+  const rest = good.filter((d) => !firsts.includes(d));
+  return [...firsts, ...rest].slice(0, n);
+}
+
 // --- Verdetto del giorno ---
 
 export function dayVerdict(spots: Spot[], forecasts: Map<string, HourForecast[]>, date: string, activity: Activity): Verdict {
@@ -135,7 +148,7 @@ export function dayVerdict(spots: Spot[], forecasts: Map<string, HourForecast[]>
     return {
       score: Math.round(mean(zones.map((z) => median(z.map((d) => d.score))))),
       typicalWaveM: mean(zones.map((z) => median(z.map((d) => d.localWaveM)))),
-      best: own.slice(0, PARAMS.topSpotsPerSide),
+      best: pickSpots(own),
     };
   };
   const sides = { adriatico: side('adriatico'), ionio: side('ionio') };
@@ -157,14 +170,16 @@ export function dayVerdict(spots: Spot[], forecasts: Map<string, HourForecast[]>
     warnings.push(`Vento da terra a ${top.spot.name}: occhio a materassini e SUP, il vento spinge al largo.`);
   }
 
+  const airC = mean(temps.air);
+  const seaC = temps.sea.length ? mean(temps.sea) : null;
   const reason = buildReason(activity, kind, sides, wind, windLater, {
-    air: mean(temps.air),
-    sea: temps.sea.length ? mean(temps.sea) : null,
+    air: airC,
+    sea: seaC,
     rain: Math.max(0, ...temps.rain),
     bestCalm: Math.max(...days.map((d) => mean(d.hours.map((h) => h.calm)))),
   });
 
-  return { date, activity, kind, sides, ranking, wind, windLater, confidence, reason, warnings };
+  return { date, activity, kind, sides, ranking, wind, windLater, confidence, reason, warnings, temps: { airC, seaC } };
 }
 
 // --- Motivo in poche parole ---
@@ -178,10 +193,10 @@ function buildReason(
   t: { air: number; sea: number | null; rain: number; bestCalm: number },
 ): string {
   const parts: string[] = [];
-  const windText = wind.kmh < 8 ? 'Vento debole' : `${wind.name[0]?.toUpperCase()}${wind.name.slice(1)} a ${wind.kmh} km/h`;
+  const windText = wind.kmh < 8 ? 'Vento debole' : `${wind.name[0]?.toUpperCase()}${wind.name.slice(1)} a ${wind.kmh} km/h`;
   const a = sides.adriatico.typicalWaveM;
   const i = sides.ionio.typicalWaveM;
-  parts.push(`${windText}: Adriatico ${seaState(a)} (${formatM(a)} m), Ionio ${seaState(i)} (${formatM(i)} m).`);
+  parts.push(`${windText}: Adriatico ${seaState(a)} (${formatM(a)} m), Ionio ${seaState(i)} (${formatM(i)} m).`);
   if (windLater) parts.push(`Nel pomeriggio gira a ${windLater.name}.`);
   if (activity === 'bath' && kind === 'nessuno' && t.bestCalm >= PARAMS.minGoodScore + 20) {
     if (curve(PARAMS.rainPenalty, t.rain) >= 35) parts.push('Pioggia prevista.');

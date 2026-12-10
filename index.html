@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="it">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Ionio o Adriatico?</title>
+    <meta name="description" content="Dove conviene andare oggi nel Salento: Ionio o Adriatico, in base a vento e mare." />
+    <meta name="theme-color" content="#46525C" />
+    <meta name="color-scheme" content="dark" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Ionio o Adriatico" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="icon" href="/icons/icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+  </head>
+  <body>
+    <div class="app" data-scene="attesa">
+      <a class="salta" href="#contenuto">Vai al verdetto</a>
+      <p id="annuncio" class="solo-lettori" aria-live="polite"></p>
+      <header class="testata">
+        <h1 class="titolo">Ionio o Adriatico?</h1>
+        <p class="data" id="data"></p>
+        <div class="comandi">
+          <div class="scelta" role="group" aria-label="Giorno">
+            <button type="button" data-day="0" aria-pressed="true">Oggi</button>
+            <button type="button" data-day="1" aria-pressed="false">Domani</button>
+          </div>
+          <div class="scelta" role="group" aria-label="Cosa vuoi fare">
+            <button type="button" data-activity="bath" aria-pressed="false">Bagno</button>
+            <button type="button" data-activity="calm" aria-pressed="true">Mare calmo</button>
+          </div>
+        </div>
+      </header>
+      <main id="contenuto" tabindex="-1"></main>
+    </div>
+    <noscript>Per vedere il verdetto serve JavaScript attivo.</noscript>
+    <script type="module" src="/src/app/main.ts"></script>
+  </body>
+</html>

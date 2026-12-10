@@ -1,0 +1,53 @@
+import { PARAMS } from '../engine/params.ts';
+import type { HourForecast, Spot } from '../types.ts';
+import { fetchForecasts } from './openmeteo.ts';
+
+// --- Dati inviati al telefono: oggi e domani, solo le ore che servono ---
+
+export interface ForecastPayload {
+  fetchedAt: string;
+  days: string[];
+  spots: Record<string, HourForecast[]>;
+}
+
+export function romeDate(now: Date, addDays = 0): string {
+  const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Rome', year: 'numeric', month: '2-digit', day: '2-digit' }).format(now);
+  if (!addDays) return today;
+  const [y, m, d] = today.split('-').map(Number) as [number, number, number];
+  return new Date(Date.UTC(y, m - 1, d + addDays)).toISOString().slice(0, 10);
+}
+
+const r = (v: number, digits: number) => Math.round(v * 10 ** digits) / 10 ** digits;
+const rn = (v: number | null, digits: number) => (v === null ? null : r(v, digits));
+
+export function compactHours(hours: HourForecast[]): HourForecast[] {
+  const { fromHour, toHour } = PARAMS.dayWindow;
+  return hours
+    .filter((h) => {
+      const hour = Number(h.time.slice(11, 13));
+      return hour >= fromHour && hour <= toHour;
+    })
+    .map((h) => ({
+      time: h.time,
+      windKmh: r(h.windKmh, 1),
+      gustKmh: r(h.gustKmh, 1),
+      windFromDeg: Math.round(h.windFromDeg),
+      precipMm: r(h.precipMm, 1),
+      weatherCode: h.weatherCode,
+      tempC: r(h.tempC, 1),
+      waveM: rn(h.waveM, 2),
+      waveFromDeg: rn(h.waveFromDeg, 0),
+      wavePeriodS: rn(h.wavePeriodS, 1),
+      seaTempC: rn(h.seaTempC, 1),
+      altWindKmh: rn(h.altWindKmh, 1),
+      altWindFromDeg: rn(h.altWindFromDeg, 0),
+    }));
+}
+
+export async function buildPayload(spots: Spot[], now: Date): Promise<ForecastPayload> {
+  const days = [romeDate(now), romeDate(now, 1)];
+  const forecasts = await fetchForecasts(spots, { startDate: days[0] as string, endDate: days[1] as string });
+  const out: Record<string, HourForecast[]> = {};
+  for (const [id, hours] of forecasts) out[id] = compactHours(hours);
+  return { fetchedAt: now.toISOString(), days, spots: out };
+}

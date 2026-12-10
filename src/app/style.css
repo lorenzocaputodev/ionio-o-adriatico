@@ -1,0 +1,440 @@
+/* --- Colori e caratteri --- */
+
+:root {
+  --ionio: #0a6560;
+  --adriatico: #183e8c;
+  --entrambi: #135670;
+  --burrasca: #46525c;
+  --pietra: #f2e4c4;
+  --tufo: #3b2f24;
+  --serif: 'Bodoni Moda Variable', 'Bodoni 72', Didot, serif;
+  --sans: 'Atkinson Hyperlegible Next Variable', system-ui, sans-serif;
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  color-scheme: dark;
+}
+
+/* --- Scene: lo sfondo è il mare consigliato --- */
+
+.app {
+  --pagina: var(--burrasca);
+  --mare-ionio: var(--burrasca);
+  --mare-adriatico: var(--burrasca);
+}
+.app[data-scene='ionio'] {
+  --pagina: var(--ionio);
+  --mare-ionio: var(--ionio);
+}
+.app[data-scene='adriatico'] {
+  --pagina: var(--adriatico);
+  --mare-adriatico: var(--adriatico);
+}
+.app[data-scene='entrambi'] {
+  --pagina: var(--entrambi);
+  --mare-ionio: var(--ionio);
+  --mare-adriatico: var(--adriatico);
+}
+
+/* --- Base da telefono --- */
+
+html {
+  -webkit-tap-highlight-color: transparent;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--burrasca);
+  color: var(--pietra);
+  font-family: var(--sans);
+  font-size: 1.0625rem;
+  line-height: 1.45;
+}
+
+button,
+a {
+  touch-action: manipulation;
+}
+
+button {
+  user-select: none;
+  -webkit-user-select: none;
+  font: inherit;
+  color: inherit;
+}
+
+a {
+  color: inherit;
+  text-underline-offset: 0.18em;
+}
+
+@media (pointer: fine) {
+  html {
+    overscroll-behavior: none;
+  }
+}
+
+.solo-lettori {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.salta {
+  position: absolute;
+  left: 1rem;
+  top: -4rem;
+  padding: 0.5rem 1rem;
+  background: var(--pietra);
+  color: var(--tufo);
+  border-radius: 6px;
+  z-index: 1;
+}
+.salta:focus-visible {
+  top: calc(env(safe-area-inset-top, 0px) + 0.5rem);
+}
+
+#contenuto:focus {
+  outline: none;
+}
+
+:focus-visible {
+  outline: 3px solid var(--pietra);
+  outline-offset: 3px;
+}
+
+/* --- Impaginazione --- */
+
+.app {
+  min-height: 100dvh;
+  background: var(--pagina);
+  transition: background-color 700ms var(--ease);
+  padding: calc(env(safe-area-inset-top, 0px) + 1.25rem) max(1.25rem, env(safe-area-inset-right, 0px))
+    calc(env(safe-area-inset-bottom, 0px) + 2rem) max(1.25rem, env(safe-area-inset-left, 0px));
+}
+
+.testata,
+#contenuto {
+  max-width: 34rem;
+  margin-inline: auto;
+}
+
+.titolo {
+  margin: 0;
+  font-family: var(--serif);
+  font-size: 1.375rem;
+  font-weight: 500;
+  line-height: 1.2;
+}
+
+.data {
+  margin: 0.15rem 0 0;
+  min-height: 1.45em;
+}
+
+.comandi {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 1rem;
+}
+
+.scelta {
+  display: inline-flex;
+  border: 1.5px solid var(--pietra);
+  border-radius: 999px;
+  padding: 3px;
+}
+
+.scelta button {
+  min-height: 44px;
+  padding: 0 1rem;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  cursor: pointer;
+  transition: transform 120ms var(--ease), background-color 120ms;
+}
+
+.scelta button[aria-pressed='true'] {
+  background: var(--pietra);
+  color: var(--pagina);
+  font-weight: 700;
+}
+
+.scelta button:active {
+  transform: scale(0.96);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .scelta button[aria-pressed='false']:hover {
+    background: color-mix(in srgb, var(--pietra) 16%, transparent);
+  }
+  a:hover {
+    text-decoration-thickness: 2px;
+  }
+}
+
+/* --- Verdetto --- */
+
+.verdetto {
+  margin-top: 2rem;
+}
+
+.risposta {
+  margin: 0;
+  text-wrap: balance;
+  font-family: var(--serif);
+  font-size: clamp(3.5rem, 17vw, 6.5rem);
+  font-weight: 600;
+  font-variation-settings: 'opsz' 96;
+  line-height: 0.95;
+  letter-spacing: -0.01em;
+}
+
+.risposta-piccola {
+  font-size: clamp(2.5rem, 11vw, 3.5rem);
+}
+
+.motivo {
+  margin: 1rem 0 0;
+  text-wrap: pretty;
+  font-size: 1.1875rem;
+  line-height: 1.4;
+  max-width: 34ch;
+}
+
+.dettaglio {
+  margin: 0.75rem 0 0;
+  max-width: 40ch;
+}
+
+.avviso {
+  margin: 1rem 0 0;
+  padding: 0.75rem 1rem;
+  background: var(--pietra);
+  color: var(--tufo);
+  border-radius: 6px;
+  font-weight: 600;
+}
+
+.riprova {
+  margin-top: 1.25rem;
+  min-height: 44px;
+  padding: 0 1.25rem;
+  border: 0;
+  border-radius: 999px;
+  background: var(--pietra);
+  color: var(--pagina);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+/* --- Mappa --- */
+
+.mappa-box {
+  margin: 2rem -1.25rem 0;
+}
+
+.mappa {
+  display: block;
+  width: 100%;
+  height: auto;
+  mask-image: linear-gradient(to bottom, transparent, #000 14%);
+}
+
+.mare {
+  transition: fill 700ms var(--ease);
+}
+.mare-ionio {
+  fill: var(--mare-ionio);
+}
+.mare-adriatico {
+  fill: var(--mare-adriatico);
+}
+
+.terra {
+  fill: var(--pietra);
+}
+
+.onda {
+  fill: none;
+  stroke: var(--pietra);
+  stroke-opacity: 0.4;
+  stroke-width: 0.22;
+}
+.onda-forte {
+  stroke-opacity: 0.5;
+  stroke-width: 0.28;
+}
+
+.mare-nome,
+.mare-stato {
+  fill: var(--pietra);
+  text-anchor: middle;
+}
+.mare-nome {
+  font-family: var(--serif);
+  font-size: 3.6px;
+  font-weight: 600;
+}
+.mare-stato {
+  font-family: var(--sans);
+  font-size: 2.5px;
+}
+
+.punto {
+  fill: var(--tufo);
+  stroke: var(--pietra);
+  stroke-width: 0.3;
+}
+.punto-ok {
+  fill: var(--pietra);
+  stroke: var(--tufo);
+  stroke-width: 0.35;
+}
+.punto-bad {
+  stroke: none;
+  opacity: 0.55;
+}
+
+.filo {
+  stroke: var(--tufo);
+  stroke-width: 0.25;
+}
+
+.numero {
+  fill: var(--pietra);
+  stroke: var(--tufo);
+  stroke-width: 0.3;
+}
+
+.numero-testo {
+  fill: var(--tufo);
+  font-family: var(--sans);
+  font-size: 2.5px;
+  font-weight: 800;
+  text-anchor: middle;
+}
+
+.legenda {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1.25rem;
+  margin: 0.75rem 1.25rem 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.9375rem;
+}
+
+.legenda li {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.legenda svg {
+  width: 1.1em;
+  height: 1.1em;
+  overflow: visible;
+}
+
+/* --- Spiagge --- */
+
+.spiagge {
+  margin-top: 2.25rem;
+}
+
+.spiagge h2 {
+  margin: 0;
+  text-wrap: balance;
+  font-family: var(--serif);
+  font-size: 1.75rem;
+  font-weight: 600;
+  line-height: 1.15;
+}
+
+.spiagge ol {
+  margin: 1rem 0 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: spiaggia;
+}
+
+.spiagge li {
+  counter-increment: spiaggia;
+  display: grid;
+  grid-template-columns: 2.25rem 1fr auto;
+  column-gap: 0.5rem;
+  align-items: baseline;
+  padding: 0.85rem 0;
+  border-top: 1px solid color-mix(in srgb, var(--pietra) 35%, transparent);
+}
+
+.spiagge li::before {
+  content: counter(spiaggia);
+  grid-row: span 2;
+  font-family: var(--serif);
+  font-size: 1.75rem;
+  font-weight: 600;
+  line-height: 1;
+}
+
+.spiaggia-nome {
+  margin: 0;
+  overflow-wrap: anywhere;
+  font-size: 1.125rem;
+  font-weight: 700;
+}
+
+.spiaggia-info {
+  grid-column: 2;
+  margin: 0.1rem 0 0;
+}
+
+.spiaggia-link {
+  grid-column: 3;
+  grid-row: 1 / span 2;
+  align-self: center;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding-inline: 0.25rem;
+}
+
+/* --- Piede --- */
+
+.piede {
+  margin-top: 2.5rem;
+  font-size: 0.875rem;
+}
+
+.piede p {
+  margin: 0 0 0.5rem;
+  max-width: 52ch;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app,
+  .mare,
+  .scelta button {
+    transition: none;
+  }
+}
+
+@media (min-width: 40rem) {
+  .mappa {
+    mask-image: linear-gradient(to bottom, transparent, #000 14%), linear-gradient(to right, transparent, #000 12%, #000 88%, transparent);
+    mask-composite: intersect;
+  }
+}
