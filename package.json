@@ -23,7 +23,8 @@
     "verdict": "node scripts/verdict.ts",
     "buoys": "node scripts/check-buoys.ts",
     "accuracy": "node scripts/check-accuracy.ts",
-    "resorts": "node scripts/build-resorts.ts"
+    "resorts": "node scripts/build-resorts.ts",
+    "event": "node scripts/record-event.ts"
   },
   "devDependencies": {
     "@types/node": "^26.6.11",

@@ -20,7 +20,7 @@ export interface CardData {
   credit: string;
 }
 
-export const CARD = { w: 1080, h: 1920, side: 80 };
+const CARD = { w: 1080, h: 1920, side: 80 };
 const FONT = '"Archivo Variable", system-ui, sans-serif';
 const INK = '#0f2433';
 const MUTE = '#526370';

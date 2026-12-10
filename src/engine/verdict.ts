@@ -31,7 +31,7 @@ export interface SunMoment {
   past: boolean;
 }
 
-export interface SideSummary {
+interface SideSummary {
   score: number;
   typicalWaveM: number;
   typicalWindKmh: number;
@@ -78,7 +78,7 @@ function formatWave(m: number): string {
   return m < 0.05 ? 'sotto 0,1\u00a0m' : `${formatM(m)}\u00a0m`;
 }
 
-export function decideKind(adriatico: number, ionio: number): VerdictKind {
+function decideKind(adriatico: number, ionio: number): VerdictKind {
   if (Math.max(adriatico, ionio) < PARAMS.minGoodScore) return 'nessuno';
   if (Math.abs(adriatico - ionio) < PARAMS.tieMargin) return 'entrambi';
   return adriatico > ionio ? 'adriatico' : 'ionio';

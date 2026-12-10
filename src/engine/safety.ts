@@ -13,8 +13,6 @@ export type Warning =
   | { kind: 'vento-da-terra'; spot: string }
   | { kind: 'da-lontano' };
 
-export type WarningKind = Warning['kind'];
-
 const hourOf = (time: string) => Number(time.slice(11, 13));
 
 export function median(xs: number[]): number {
@@ -36,7 +34,7 @@ export function stormHours(days: SpotDay[]): number[] {
 
 // --- Mareggiata: onda al largo da «agitato» in su (mediana delle spiagge del lato) ---
 
-export function roughSides(days: SpotDay[]): { side: MainSide; waveM: number }[] {
+function roughSides(days: SpotDay[]): { side: MainSide; waveM: number }[] {
   const out: { side: MainSide; waveM: number }[] = [];
   for (const side of ['ionio', 'adriatico'] as const) {
     const peaks = days

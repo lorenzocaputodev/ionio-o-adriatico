@@ -3,7 +3,7 @@ import type { AlgaeSample, Spot, WaterSample } from '../types.ts';
 
 // --- Punti di prelievo ARPA ---
 
-export interface SamplePoint {
+interface SamplePoint {
   name: string;
   lat: number;
   lon: number;
@@ -23,7 +23,7 @@ export function kmBetween(lat1: number, lon1: number, lat2: number, lon2: number
   return Math.hypot((lon2 - lon1) * kmX, (lat2 - lat1) * 110.574);
 }
 
-export function nearestPoint<T extends SamplePoint>(spot: Spot, points: T[], maxKm: number): { point: T; km: number } | null {
+function nearestPoint<T extends SamplePoint>(spot: Spot, points: T[], maxKm: number): { point: T; km: number } | null {
   let best: { point: T; km: number } | null = null;
   for (const p of points) {
     const km = kmBetween(spot.lat, spot.lon, p.lat, p.lon);

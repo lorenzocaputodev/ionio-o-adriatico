@@ -2,8 +2,8 @@ import type { AlgaePoint, BathingPoint } from '../engine/water.ts';
 
 // --- ARPA Puglia: ultime analisi di balneazione e alga tossica (CSV, CC BY 4.0) ---
 
-export const ARPA_BATHING_URL = 'https://cloud.arpa.puglia.it/Balneazione';
-export const ARPA_ALGAE_URL = 'https://cloud.arpa.puglia.it/AlgaTossica';
+const ARPA_BATHING_URL = 'https://cloud.arpa.puglia.it/Balneazione';
+const ARPA_ALGAE_URL = 'https://cloud.arpa.puglia.it/AlgaTossica';
 const ABUNDANT = new Set(['abbondante', 'molto_abbondante']);
 
 export function parseCsv(text: string): Record<string, string>[] {

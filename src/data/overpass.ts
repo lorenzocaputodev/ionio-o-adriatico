@@ -8,7 +8,7 @@ export const OVERPASS_SERVERS = [
 
 const USER_AGENT = 'ionio-o-adriatico/0.0 (sviluppo)';
 
-export interface OverpassWay {
+interface OverpassWay {
   type: 'way';
   id: number;
   geometry: { lat: number; lon: number }[];

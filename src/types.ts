@@ -62,11 +62,6 @@ export interface SkyHour {
   precipMm: number;
 }
 
-export interface SpotForecast {
-  spotId: string;
-  hours: HourForecast[];
-}
-
 // --- Punti di partenza ---
 
 export interface Place {

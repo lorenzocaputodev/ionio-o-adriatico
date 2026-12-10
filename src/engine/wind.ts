@@ -20,7 +20,7 @@ export function cardinalName(deg: number): string {
 
 // --- Vento rispetto alla spiaggia: 1 dal mare verso riva, -1 da terra verso il largo, 0 parallelo ---
 
-export function onshoreComponent(windFromDeg: number, facingDeg: number): number {
+function onshoreComponent(windFromDeg: number, facingDeg: number): number {
   return Math.cos((angleDiff(windFromDeg, facingDeg) * Math.PI) / 180);
 }
 

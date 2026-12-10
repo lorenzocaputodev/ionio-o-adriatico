@@ -9,8 +9,8 @@ import { cap, num1, SEA_NAME, seaWord, windName, windText, type Lang, type Sea }
 
 // --- Scelte iniziali ---
 
-export const BATH_MONTHS = [6, 7, 8, 9];
-export const EVENING_HOUR = 18;
+const BATH_MONTHS = [6, 7, 8, 9];
+const EVENING_HOUR = 18;
 
 function romeParts(now: Date): { month: number; hour: number; minute: number } {
   const parts = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Rome', month: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(now);
@@ -35,7 +35,7 @@ function dayOf(g: string | null, now: Date): number {
   return i >= 0 ? i : defaultDay(now);
 }
 
-export const ACTIVITY_SLUG: Record<Activity, string> = {
+const ACTIVITY_SLUG: Record<Activity, string> = {
   bath: 'bagno',
   calm: 'mare-calmo',
   waves: 'mareggiata',
@@ -44,7 +44,7 @@ export const ACTIVITY_SLUG: Record<Activity, string> = {
   sun: 'alba-tramonto',
 };
 
-export function readActivity(slug: string | null): Activity | null {
+function readActivity(slug: string | null): Activity | null {
   return ACTIVITIES.find((a) => ACTIVITY_SLUG[a] === slug) ?? null;
 }
 
@@ -73,7 +73,7 @@ function weekday(date: string, lang: Lang, style: 'long' | 'short'): string {
   return new Intl.DateTimeFormat(lang === 'it' ? 'it-IT' : 'en-GB', { weekday: style, timeZone: 'UTC' }).format(new Date(Date.UTC(y, m - 1, d)));
 }
 
-export function dayWord(day: number, lang: Lang = 'it', now: Date = new Date()): string {
+function dayWord(day: number, lang: Lang = 'it', now: Date = new Date()): string {
   if (day === 0) return lang === 'it' ? 'Oggi' : 'Today';
   if (day === 1) return lang === 'it' ? 'Domani' : 'Tomorrow';
   const w = cap(weekday(romeDate(now, day), lang, 'long'));
@@ -188,7 +188,7 @@ export function tempsLine(v: Verdict, lang: Lang = 'it'): string {
   return `${air}, ${lang === 'it' ? 'acqua' : 'water'} ${Math.round(v.temps.seaC)}°.`;
 }
 
-export function isRough(day: number): boolean {
+function isRough(day: number): boolean {
   return day >= PARAMS.preciseDays;
 }
 

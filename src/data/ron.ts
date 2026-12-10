@@ -1,8 +1,8 @@
 // --- ISPRA, Rete Ondametrica Nazionale: archivio delle boe (Linked Open Data, CC BY 4.0) ---
 
-export const RON_SPARQL = 'https://dati.isprambiente.it/sparql';
+const RON_SPARQL = 'https://dati.isprambiente.it/sparql';
 
-export interface BuoyMonth {
+interface BuoyMonth {
   month: string;
   url: string;
 }

@@ -40,7 +40,7 @@ const WAVES = [
 
 export type SeaRole = 'vince' | 'perde' | 'pari' | 'attesa';
 
-export interface MapPin {
+interface MapPin {
   lat: number;
   lon: number;
   facingDeg: number;

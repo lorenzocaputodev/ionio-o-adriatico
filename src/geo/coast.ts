@@ -60,12 +60,12 @@ export function seaPointFrom(nearest: Nearest, offsetKm: number): Point {
 
 // --- Raggi: km di mare aperto in una direzione ---
 
-export interface Hit {
+interface Hit {
   km: number;
   fromSea: boolean;
 }
 
-export function firstHit(segs: Segment[], origin: Point, bearingDeg: number, maxKm: number): Hit | null {
+function firstHit(segs: Segment[], origin: Point, bearingDeg: number, maxKm: number): Hit | null {
   const r = bearingVector(bearingDeg);
   let best: Hit | null = null;
   for (const s of segs) {

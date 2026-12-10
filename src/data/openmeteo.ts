@@ -4,8 +4,8 @@ import type { HourForecast, Spot } from '../types.ts';
 
 // --- Indirizzi e modelli ---
 
-export const FORECAST_URL = 'https://api.open-meteo.com/v1/forecast';
-export const HISTORICAL_URL = 'https://historical-forecast-api.open-meteo.com/v1/forecast';
+const FORECAST_URL = 'https://api.open-meteo.com/v1/forecast';
+const HISTORICAL_URL = 'https://historical-forecast-api.open-meteo.com/v1/forecast';
 export const MARINE_URL = 'https://marine-api.open-meteo.com/v1/marine';
 export const MAIN_MODEL = 'italia_meteo_arpae_icon_2i';
 export const ALT_MODEL = 'ecmwf_ifs025';
@@ -24,7 +24,7 @@ interface Located {
 
 // --- Punto in mare aperto per le onde ---
 
-export function marinePoint(spot: Spot, km: number = PARAMS.marineOffshoreKm): { lat: number; lon: number } {
+function marinePoint(spot: Spot, km: number = PARAMS.marineOffshoreKm): { lat: number; lon: number } {
   const ahead = fetchAt(spot.fetchKm, 10, spot.facingDeg);
   const d = Math.max(0.5, Math.min(km, ahead * 0.8));
   const r = (spot.facingDeg * Math.PI) / 180;
@@ -135,7 +135,7 @@ function mergeHours(spots: Spot[], weather: (Located | undefined)[], marine: (Lo
 
 // --- Previsioni archiviate: come le vedeva l'app 1-6 giorni prima ---
 
-export const PREVIOUS_RUNS_URL = 'https://previous-runs-api.open-meteo.com/v1/forecast';
+const PREVIOUS_RUNS_URL = 'https://previous-runs-api.open-meteo.com/v1/forecast';
 const PAST_WEATHER_VARS = ['wind_speed_10m', 'wind_direction_10m', 'precipitation', 'temperature_2m'];
 const PAST_MARINE_VARS = ['wave_height', 'wave_direction', 'wave_period'];
 
