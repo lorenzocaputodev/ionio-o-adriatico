@@ -170,6 +170,9 @@ a {
   .attivita button:hover {
     border-color: var(--ink);
   }
+  .spiaggia-link:hover {
+    background: #edf3fd;
+  }
 }
 
 /* --- I due mari --- */
@@ -211,6 +214,12 @@ main:focus {
 }
 .mare-box.mosso {
   background-image: var(--onde);
+  animation: onde-scorrono 6s linear infinite;
+}
+@keyframes onde-scorrono {
+  to {
+    background-position: 24px 0;
+  }
 }
 .mare-box.attesa {
   background: #dfe7ec;
@@ -483,6 +492,9 @@ i.ora-nessuno {
 .mare.mare-perde {
   fill: var(--grigio-mappa);
 }
+.mare.mare-attesa {
+  fill: #dfe7ec;
+}
 .onda {
   fill: none;
   stroke: #fff;
@@ -522,6 +534,19 @@ i.ora-nessuno {
   font-weight: 800;
   font-family: inherit;
   text-anchor: middle;
+}
+.pin {
+  transform-box: fill-box;
+}
+.pin .numero,
+.pin .numero-testo {
+  transition: fill 0.2s;
+}
+.pin.acceso .numero {
+  fill: var(--ink);
+}
+.pin.acceso .numero-testo {
+  fill: #fff;
 }
 .etichetta {
   position: absolute;
@@ -563,4 +588,91 @@ i.ora-nessuno {
 }
 .piede a {
   color: inherit;
+}
+
+/* --- Movimento ridotto --- */
+
+@media (prefers-reduced-motion: reduce) {
+  .mare-box.mosso {
+    animation: none;
+  }
+  .pin .numero,
+  .pin .numero-testo {
+    transition: none;
+  }
+}
+
+/* --- Tablet: una colonna più larga --- */
+
+@media (min-width: 600px) {
+  .app {
+    max-width: 40rem;
+    padding-top: max(1.75rem, env(safe-area-inset-top));
+  }
+  .titolo {
+    font-size: 1.4rem;
+  }
+  .mari {
+    height: 14rem;
+  }
+  .mare-nome {
+    font-size: 2.75rem;
+  }
+  .mare-onda {
+    font-size: 4rem;
+  }
+  .mari-ionio .mare-box.perde .mare-nome,
+  .mari-adriatico .mare-box.perde .mare-nome {
+    font-size: 1.5rem;
+  }
+  .mari-ionio .mare-box.perde .mare-onda,
+  .mari-adriatico .mare-box.perde .mare-onda {
+    font-size: 2.5rem;
+  }
+  .verdetto {
+    font-size: 2rem;
+  }
+  .mappa-box {
+    aspect-ratio: 1 / 1;
+  }
+}
+
+/* --- PC: verdetto a sinistra, mappa ferma a destra --- */
+
+@media (min-width: 900px) {
+  .app {
+    display: grid;
+    grid-template-columns: minmax(24rem, 30rem) minmax(0, 1fr);
+    grid-template-areas:
+      'testata mappa'
+      'contenuto mappa'
+      'piede mappa';
+    grid-template-rows: auto auto 1fr;
+    column-gap: clamp(2rem, 4vw, 3.5rem);
+    max-width: 78rem;
+    padding: 2rem clamp(1.5rem, 4vw, 3rem);
+  }
+  .testata {
+    grid-area: testata;
+  }
+  #contenuto {
+    grid-area: contenuto;
+  }
+  .piede {
+    grid-area: piede;
+  }
+  .mappa-area {
+    grid-area: mappa;
+    position: sticky;
+    top: 2rem;
+    align-self: start;
+  }
+  .mappa-box {
+    margin: 0 auto;
+    width: min(100%, calc((100dvh - 4rem) * 7 / 8));
+    aspect-ratio: 7 / 8;
+  }
+  .mari {
+    height: 13rem;
+  }
 }

@@ -55,7 +55,7 @@ export function waveTexture(m: number): 0 | 1 | 2 {
 
 export function spotLine(d: SpotDay): string {
   if (d.localWaveM < 0.1) return `mare ${seaState(d.localWaveM)}`;
-  return `mare ${seaState(d.localWaveM)}, onda ${formatM(d.localWaveM)} m`;
+  return `mare ${seaState(d.localWaveM)}, onda ${formatM(d.localWaveM)}\u00a0m`;
 }
 
 export function tempsLine(v: Verdict): string {

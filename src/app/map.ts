@@ -30,13 +30,15 @@ const [vx, vy, vw, vh] = COAST_VIEWBOX.split(' ').map(Number) as [number, number
 const PAD = 5;
 const VIEWBOX = `${f(vx - PAD)} ${f(vy - PAD)} ${f(vw + 2 * PAD)} ${f(vh + 2 * PAD)}`;
 
+const drift = (w: number, s: number, on: boolean) =>
+  on ? `<animateTransform attributeName="patternTransform" type="translate" from="0 0" to="${w} 0" dur="${s}s" repeatCount="indefinite"/>` : '';
 const WAVES = [
-  '',
-  '<pattern id="onde-1" width="6" height="3.2" patternUnits="userSpaceOnUse"><path d="M0 1.6q1.5-1 3 0t3 0" class="onda"/></pattern>',
-  '<pattern id="onde-2" width="4" height="1.9" patternUnits="userSpaceOnUse"><path d="M0 1q1-.9 2 0t2 0" class="onda onda-forte"/></pattern>',
+  () => '',
+  (on: boolean) => `<pattern id="onde-1" width="6" height="3.2" patternUnits="userSpaceOnUse">${drift(6, 7, on)}<path d="M0 1.6q1.5-1 3 0t3 0" class="onda"/></pattern>`,
+  (on: boolean) => `<pattern id="onde-2" width="4" height="1.9" patternUnits="userSpaceOnUse">${drift(4, 3.5, on)}<path d="M0 1q1-.9 2 0t2 0" class="onda onda-forte"/></pattern>`,
 ];
 
-export type SeaRole = 'vince' | 'perde' | 'pari';
+export type SeaRole = 'vince' | 'perde' | 'pari' | 'attesa';
 
 export interface MapPin {
   lat: number;
@@ -50,6 +52,7 @@ export interface MapInput {
   ionio: { role: SeaRole; texture: 0 | 1 | 2 };
   adriatico: { role: SeaRole; texture: 0 | 1 | 2 };
   pins: MapPin[];
+  moving: boolean;
 }
 
 const PIN_TRIES = [
@@ -77,12 +80,12 @@ function placePins(pins: MapPin[]): { pin: MapPin; q: { x: number; y: number } }
 
 function pin(d: MapPin, q: { x: number; y: number }): string {
   const p = xy(d.lat, d.lon);
-  return `<line class="filo" x1="${f(p.x)}" y1="${f(p.y)}" x2="${f(q.x)}" y2="${f(q.y)}"/><circle class="punto" cx="${f(p.x)}" cy="${f(p.y)}" r="0.7"/><circle class="numero" cx="${f(q.x)}" cy="${f(q.y)}" r="2.6"/><text class="numero-testo" x="${f(q.x)}" y="${f(q.y + 1.1)}">${d.rank}</text>`;
+  return `<g class="pin" data-rank="${d.rank}"><line class="filo" x1="${f(p.x)}" y1="${f(p.y)}" x2="${f(q.x)}" y2="${f(q.y)}"/><circle class="punto" cx="${f(p.x)}" cy="${f(p.y)}" r="0.7"/><circle class="numero" cx="${f(q.x)}" cy="${f(q.y)}" r="2.6"/><text class="numero-testo" x="${f(q.x)}" y="${f(q.y + 1.1)}">${d.rank}</text></g>`;
 }
 
 export function mapSvg(input: MapInput): string {
   const textures = [input.ionio.texture, input.adriatico.texture];
-  const defs = [...new Set(textures)].map((t) => WAVES[t]).join('');
+  const defs = [...new Set(textures)].map((t) => WAVES[t]?.(input.moving) ?? '').join('');
   const overlay = (t: number, d: string, rule = '') => (t ? `<path d="${d}" fill="url(#onde-${t})" ${rule}/>` : '');
   const pins = placePins(input.pins).reverse();
   return `<svg class="mappa" viewBox="${VIEWBOX}" role="img" aria-label="${input.label}" preserveAspectRatio="xMidYMid slice">

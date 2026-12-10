@@ -66,7 +66,7 @@ export function formatM(m: number): string {
 }
 
 export function formatWave(m: number): string {
-  return m < 0.05 ? 'sotto 0,1 m' : `${formatM(m)} m`;
+  return m < 0.05 ? 'sotto 0,1\u00a0m' : `${formatM(m)}\u00a0m`;
 }
 
 export function decideKind(adriatico: number, ionio: number): VerdictKind {
@@ -220,7 +220,7 @@ function buildReason(
 ): { reason: string; note: string | null } {
   const parts: string[] = [];
   let note: string | null = null;
-  const windText = wind.kmh < 8 ? 'Vento debole' : `${wind.name[0]?.toUpperCase()}${wind.name.slice(1)} a ${wind.kmh} km/h`;
+  const windText = wind.kmh < 8 ? 'Vento debole' : `${wind.name[0]?.toUpperCase()}${wind.name.slice(1)} a ${wind.kmh}\u00a0km/h`;
   const a = sides.adriatico.typicalWaveM;
   const i = sides.ionio.typicalWaveM;
   parts.push(`${windText}: Adriatico ${seaState(a)} (${formatWave(a)}), Ionio ${seaState(i)} (${formatWave(i)}).`);

@@ -23,7 +23,7 @@ describe('spiagge da consigliare', () => {
 
   it('onda sotto 10 cm: solo «mare piatto», senza «0,0 m»', () => {
     expect(spotLine(day('x', 'A', 90, 0.04))).toBe('mare piatto');
-    expect(spotLine(day('x', 'A', 90, 0.32))).toBe('mare poco mosso, onda 0,3 m');
+    expect(spotLine(day('x', 'A', 90, 0.32))).toBe('mare poco mosso, onda 0,3\u00a0m');
   });
 });
 

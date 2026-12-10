@@ -5,6 +5,7 @@ import { romeDate, type ForecastPayload } from '../data/forecast-payload.ts';
 import { dayVerdict, formatWave, seaState, type Activity, type Verdict, type VerdictKind } from '../engine/verdict.ts';
 import type { SpotsFile } from '../types.ts';
 import { mapSvg, type SeaRole } from './map.ts';
+import { dropPins, onMotionChange, playAfterRender, reducedMotion, snapshot } from './motion.ts';
 import {
   choiceQuery,
   confidenceText,
@@ -82,10 +83,10 @@ function duel(v: Verdict): string {
     const m = v.sides[sea].typicalWaveM;
     const st = seaState(m);
     const rough = waveTexture(m) > 0 ? ' mosso' : '';
-    return `<div class="mare-box mare-${sea} ${roleOf(sea, v.kind)}${rough}">
+    return `<div class="mare-box mare-${sea} ${roleOf(sea, v.kind)}${rough}" data-sea="${sea}">
 <p class="solo-lettori">${SEA_NAME[sea]}: onda ${esc(formatWave(m))}, mare ${st}.</p>
 <p class="mare-nome" aria-hidden="true">${SEA_NAME[sea]}</p>
-<p class="mare-onda" aria-hidden="true">${esc(duelWave(m))}<small> m</small></p>
+<p class="mare-onda" aria-hidden="true"><span class="valore">${esc(duelWave(m))}</span><small>\u00a0m</small></p>
 <p class="mare-stato" aria-hidden="true">${st}</p>
 </div>`;
   }).join('');
@@ -93,7 +94,7 @@ function duel(v: Verdict): string {
 }
 
 function duelWaiting(text: string): string {
-  const boxes = SEAS.map((sea) => `<div class="mare-box mare-${sea} attesa" aria-hidden="true"><p class="mare-nome">${SEA_NAME[sea]}</p><p class="mare-onda">${text}</p></div>`).join('');
+  const boxes = SEAS.map((sea) => `<div class="mare-box mare-${sea} attesa" data-sea="${sea}" aria-hidden="true"><p class="mare-nome">${SEA_NAME[sea]}</p><p class="mare-onda"><span class="valore">${text}</span></p></div>`).join('');
   return `<section class="mari mari-attesa">${boxes}</section>`;
 }
 
@@ -117,7 +118,7 @@ const cap = (s: string) => `${s[0]?.toUpperCase() ?? ''}${s.slice(1)}`;
 function spotsList(v: Verdict): string {
   const items = suggestedSpots(v)
     .map(
-      (d, i) => `<li>
+      (d, i) => `<li data-rank="${i + 1}">
 <span class="num" aria-hidden="true">${i + 1}</span>
 <div class="spiaggia-testo"><p class="spiaggia-nome">${esc(d.spot.name)}</p><p class="spiaggia-info">${esc(zoneName.get(d.spot.zone) ?? '')}, ${esc(spotLine(d))}</p></div>
 <a class="spiaggia-link" href="${directionsUrl(d.spot)}" target="_blank" rel="noopener" aria-label="Indicazioni per ${esc(d.spot.name)}">Vai<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 3l5 5-5 5"/></svg></a>
@@ -125,6 +126,11 @@ function spotsList(v: Verdict): string {
     )
     .join('');
   return `<section class="scheda spiagge" aria-labelledby="spiagge-titolo"><h2 id="spiagge-titolo">${esc(spotsHeading(v.kind, v.activity))}</h2><ol>${items}</ol></section>`;
+}
+
+function mapWaiting(): string {
+  const svg = mapSvg({ label: 'Mappa del Salento', ionio: { role: 'attesa', texture: 0 }, adriatico: { role: 'attesa', texture: 0 }, pins: [], moving: false });
+  return `<figure class="scheda mappa-box">${svg}</figure>`;
 }
 
 function mapCard(v: Verdict): string {
@@ -137,6 +143,7 @@ function mapCard(v: Verdict): string {
     ionio: { role: roleOf('ionio', v.kind), texture: waveTexture(v.sides.ionio.typicalWaveM) },
     adriatico: { role: roleOf('adriatico', v.kind), texture: waveTexture(v.sides.adriatico.typicalWaveM) },
     pins: top.map((d, i) => ({ lat: d.spot.lat, lon: d.spot.lon, facingDeg: d.spot.facingDeg, rank: i + 1 })),
+    moving: !reducedMotion(),
   });
   return `<figure class="scheda mappa-box">${svg}
 <span class="etichetta etichetta-ionio ${roleOf('ionio', v.kind)}" aria-hidden="true">Ionio ${io}</span>
@@ -148,18 +155,20 @@ function footer(): string {
   const p = state.payload;
   const updated = p ? `Aggiornato alle ${timeLabel(p.fetchedAt)}.` : '';
   const stale = state.status === 'stale' ? ' Aggiornamento non riuscito: questi sono gli ultimi dati scaricati.' : '';
-  return `<footer class="piede">
-<p class="sicurezza">È una previsione: guarda sempre il mare prima di entrare in acqua e segui la bandiera del bagnino.</p>
+  return `<p class="sicurezza">È una previsione: guarda sempre il mare prima di entrare in acqua e segui la bandiera del bagnino.</p>
 <p>Calcolato sulle ore 10-17. ${updated}${stale}</p>
-<p>Previsioni: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a> (CC BY 4.0), modelli ICON-2I ed ECMWF. Costa: © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>.</p>
-</footer>`;
+<p>Previsioni: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a> (CC BY 4.0), modelli ICON-2I ed ECMWF. Costa: © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>.</p>`;
 }
 
 // --- Disegno ---
 
+let shownKey = '';
+
 function render(): void {
   const content = document.getElementById('contenuto');
-  if (!content) return;
+  const mapArea = document.getElementById('mappa-area');
+  const foot = document.getElementById('piede');
+  if (!content || !mapArea || !foot) return;
   for (const b of document.querySelectorAll<HTMLButtonElement>('[data-day]')) b.setAttribute('aria-pressed', String(Number(b.dataset.day) === state.day));
   for (const b of document.querySelectorAll<HTMLButtonElement>('[data-activity]')) b.setAttribute('aria-pressed', String(b.dataset.activity === state.activity));
   const dateEl = document.getElementById('data');
@@ -174,13 +183,19 @@ function render(): void {
       state.status === 'error'
         ? `${duelWaiting('?')}<h2 class="verdetto">Niente dati.</h2><p class="motivo">Previsioni non scaricate. Controlla la connessione e riprova.</p><button class="riprova" type="button" data-retry>Riprova</button>`
         : `${duelWaiting('…')}<h2 class="verdetto">Un momento…</h2><p class="motivo">Previsioni di vento e mare in arrivo…</p>`;
-    content.innerHTML = `${msg}${footer()}`;
+    const prev = snapshot(content);
+    content.innerHTML = msg;
+    playAfterRender(content, prev);
+    if (shownKey !== 'attesa') mapArea.innerHTML = mapWaiting();
+    shownKey = 'attesa';
+    foot.innerHTML = footer();
     return;
   }
 
   const sentence = esc(verdictSentence(v.kind, v.activity, state.day)).replace(/(lo Ionio|l’Adriatico)/, '<b>$1</b>');
   const temps = v.activity === 'bath' ? `<p class="temperature">${esc(tempsLine(v))}</p>` : '';
   const warnings = v.warnings.map((w) => `<p class="avviso">${esc(w)}</p>`).join('');
+  const prev = snapshot(content);
   content.innerHTML = `${duel(v)}
 <h2 class="verdetto verdetto-${v.kind}">${sentence}</h2>
 <p class="motivo">${esc(explain(v))}</p>
@@ -188,9 +203,15 @@ ${temps}
 <p class="fiducia fiducia-${v.confidence}">${esc(confidenceText(v.confidence))}</p>
 ${warnings}
 ${hours(v)}
-${spotsList(v)}
-${mapCard(v)}
-${footer()}`;
+${spotsList(v)}`;
+  const { pins } = playAfterRender(content, prev);
+  const map = mapCard(v);
+  if (map !== shownKey) {
+    mapArea.innerHTML = map;
+    if (pins || shownKey === 'attesa' || shownKey === '') dropPins(mapArea);
+    shownKey = map;
+  }
+  foot.innerHTML = footer();
 }
 
 // --- Dati ---
@@ -225,6 +246,20 @@ document.addEventListener('click', (e) => {
     return;
   }
   history.replaceState(null, '', choiceQuery(state.day, state.activity));
+  render();
+});
+
+function lightPin(e: Event, on: boolean): void {
+  const li = (e.target as HTMLElement).closest<HTMLElement>('.spiagge li[data-rank]');
+  if (!li) return;
+  document.querySelector(`.pin[data-rank="${li.dataset.rank}"]`)?.classList.toggle('acceso', on);
+}
+for (const [type, on] of [['pointerover', true], ['pointerout', false], ['focusin', true], ['focusout', false]] as const) {
+  document.addEventListener(type, (e) => lightPin(e, on));
+}
+
+onMotionChange(() => {
+  shownKey = '';
   render();
 });
 
