@@ -25,6 +25,8 @@ export interface HourScore {
   time: string;
   calm: number;
   bath: number;
+  show: number;
+  walk: number;
   localWaveM: number;
   wind: WindRelation;
   windKmh: number;
@@ -41,11 +43,20 @@ export function scoreHour(spot: Pick<Spot, 'fetchKm' | 'facingDeg'>, h: HourFore
   if (h.seaTempC !== null) bath -= curve(PARAMS.seaTempPenalty, h.seaTempC);
   bath = Math.max(0, bath);
   const storm = (PARAMS.thunderstormCodes as readonly number[]).includes(h.weatherCode);
-  if (storm) bath = Math.min(bath, PARAMS.thunderstormCap);
+  const rain = curve(PARAMS.rainPenalty, h.precipMm);
+  let show = Math.max(0, curve(PARAMS.showWave, wave) - rain);
+  let walk = Math.max(0, 100 - curve(PARAMS.walkWindPenalty, h.windKmh) - curve(PARAMS.walkRainPenalty, h.precipMm));
+  if (storm) {
+    bath = Math.min(bath, PARAMS.thunderstormCap);
+    show = Math.min(show, PARAMS.thunderstormCap);
+    walk = Math.min(walk, PARAMS.thunderstormCap);
+  }
   return {
     time: h.time,
     calm: Math.round(calm),
     bath: Math.round(bath),
+    show: Math.round(show),
+    walk: Math.round(walk),
     localWaveM: Math.round(wave * 100) / 100,
     wind: windRelation(h.windFromDeg, spot.facingDeg),
     windKmh: h.windKmh,

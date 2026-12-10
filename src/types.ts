@@ -16,6 +16,7 @@ export interface SeedSpot {
   lat: number;
   lon: number;
   bottom: Bottom;
+  caves?: boolean;
 }
 
 export interface Spot extends SeedSpot {
@@ -52,6 +53,13 @@ export interface HourForecast {
   seaTempC: number | null;
   altWindKmh: number | null;
   altWindFromDeg: number | null;
+  cloudPct?: [number, number, number];
+}
+
+export interface SkyHour {
+  time: string;
+  cloudPct: [number, number, number];
+  precipMm: number;
 }
 
 export interface SpotForecast {

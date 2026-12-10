@@ -1,13 +1,15 @@
 import { angleDiff, bearingVector, vectorBearing } from '../geo/projection.ts';
-import type { HourForecast, Spot } from '../types.ts';
+import type { HourForecast, Side, SkyHour, Spot } from '../types.ts';
 import { curve, PARAMS } from './params.ts';
 import { median, safetyWarnings, stormHours, type Warning } from './safety.ts';
 import { scoreHour, type HourScore } from './score.ts';
+import { romeHour, seesSun, skyScore, skyWord, sunEvents, type SkyWord } from './sun.ts';
 import { windName } from './wind.ts';
 
 // --- Tipi ---
 
-export type Activity = 'calm' | 'bath';
+export type Activity = 'calm' | 'bath' | 'waves' | 'walk' | 'caves' | 'sun';
+export const ACTIVITIES: Activity[] = ['bath', 'calm', 'waves', 'walk', 'caves', 'sun'];
 export type VerdictKind = 'adriatico' | 'ionio' | 'entrambi' | 'nessuno';
 export type Confidence = 'alta' | 'media' | 'bassa';
 export type NoteKind = 'pioggia' | 'freddo' | 'temporali';
@@ -15,14 +17,23 @@ type MainSide = 'adriatico' | 'ionio';
 
 export interface SpotDay {
   spot: Spot;
+  side: Side;
   score: number;
   localWaveM: number;
+  windKmh: number;
   hours: HourScore[];
+  sun?: SunMoment;
+}
+
+export interface SunMoment {
+  ms: number;
+  sky: SkyWord;
 }
 
 export interface SideSummary {
   score: number;
   typicalWaveM: number;
+  typicalWindKmh: number;
   best: SpotDay[];
 }
 
@@ -46,6 +57,7 @@ export interface Verdict {
   warnings: Warning[];
   temps: { airC: number; seaC: number | null };
   hourly: HourVerdict[];
+  sun: { rise: SunMoment | null; set: SunMoment | null } | null;
 }
 
 export interface HourVerdict {
@@ -131,9 +143,44 @@ export function pickSpots(days: SpotDay[], n: number = PARAMS.topSpotsPerSide): 
   return [...firsts, ...rest].slice(0, n);
 }
 
+// --- Lato che conta per l'attività: per grotte e sole Leuca si divide tra levante e ponente ---
+
+export function activitySide(spot: Spot, activity: Activity): Side {
+  if (spot.side !== 'leuca' || (activity !== 'caves' && activity !== 'sun')) return spot.side;
+  return spot.facingDeg < 180 ? 'adriatico' : 'ionio';
+}
+
+function hourValue(h: HourScore, activity: Activity): number {
+  if (activity === 'bath') return h.bath;
+  if (activity === 'waves') return h.show;
+  if (activity === 'walk') return h.walk;
+  return h.calm;
+}
+
+function tieBreak(a: SpotDay, b: SpotDay, activity: Activity): number {
+  if (activity === 'waves') return b.localWaveM - a.localWaveM;
+  if (activity === 'walk') return a.windKmh - b.windKmh;
+  return 0;
+}
+
+const SIDE_WARNINGS: Record<Activity, Warning['kind'][]> = {
+  bath: ['temporale', 'mareggiata', 'risacca', 'vento-da-terra'],
+  calm: ['temporale', 'mareggiata', 'risacca', 'vento-da-terra'],
+  waves: ['da-lontano', 'temporale', 'mareggiata'],
+  walk: ['temporale', 'mareggiata'],
+  caves: ['temporale', 'mareggiata'],
+  sun: ['mareggiata'],
+};
+
 // --- Verdetto del giorno ---
 
-export function dayVerdict(spots: Spot[], forecasts: Map<string, HourForecast[]>, date: string, activity: Activity): Verdict {
+export function dayVerdict(
+  spots: Spot[],
+  forecasts: Map<string, HourForecast[]>,
+  date: string,
+  activity: Activity,
+  sky: Map<string, SkyHour[]> | null = null,
+): Verdict {
   const { fromHour, toHour } = PARAMS.dayWindow;
   const days: SpotDay[] = [];
   const windNow: { kmh: number; fromDeg: number }[] = [];
@@ -141,15 +188,18 @@ export function dayVerdict(spots: Spot[], forecasts: Map<string, HourForecast[]>
   const windLate: { kmh: number; fromDeg: number }[] = [];
   const windEarly: { kmh: number; fromDeg: number }[] = [];
   const temps: { air: number[]; sea: number[]; rain: number[] } = { air: [], sea: [], rain: [] };
+  const used = activity === 'caves' ? spots.filter((s) => s.caves) : spots;
 
-  for (const spot of spots) {
+  for (const spot of used) {
     const hours = (forecasts.get(spot.id) ?? []).filter((h) => inWindow(h.time, date, fromHour, toHour));
     if (!hours.length) continue;
     const scored = hours.map((h) => scoreHour(spot, h));
     days.push({
       spot,
-      score: Math.round(mean(scored.map((s) => (activity === 'bath' ? s.bath : s.calm)))),
+      side: activitySide(spot, activity),
+      score: Math.round(mean(scored.map((s) => hourValue(s, activity)))),
       localWaveM: mean(scored.map((s) => s.localWaveM)),
+      windKmh: mean(scored.map((s) => s.windKmh)),
       hours: scored,
     });
     for (const h of hours) {
@@ -165,23 +215,26 @@ export function dayVerdict(spots: Spot[], forecasts: Map<string, HourForecast[]>
   }
   if (!days.length) throw new Error(`Nessuna previsione per ${date}`);
 
-  const ranking = [...days].sort((a, b) => b.score - a.score);
-  const own = (s: MainSide) => ranking.filter((d) => d.spot.side === s);
+  const sunDays = activity === 'sun' ? sunSpots(days, date, sky) : null;
+  const pool = sunDays ?? days;
+  const ranking = [...pool].sort((a, b) => b.score - a.score || tieBreak(a, b, activity));
+  const own = (s: MainSide) => ranking.filter((d) => d.side === s);
   const side = (s: MainSide): SideSummary => ({
     score: Math.round(sideScore(own(s), (d) => d.score)),
     typicalWaveM: sideScore(own(s), (d) => d.localWaveM),
+    typicalWindKmh: sideScore(own(s), (d) => d.windKmh),
     best: pickSpots(own(s)),
   });
   const sides = { adriatico: side('adriatico'), ionio: side('ionio') };
   const storms = stormHours(days);
-  const stormDay = activity === 'bath' && storms.length >= PARAMS.stormBathHours;
-  const kind = stormDay ? 'nessuno' : decideKind(sides.adriatico.score, sides.ionio.score);
+  const stormDay = storms.length >= PARAMS.stormBathHours;
+  const kind = activity === 'bath' && stormDay ? 'nessuno' : decideKind(sides.adriatico.score, sides.ionio.score);
 
   const hourly: HourVerdict[] = [];
-  for (let hour = fromHour; hour <= toHour; hour++) {
+  for (let hour = fromHour; hour <= toHour && !sunDays; hour++) {
     const at = (d: SpotDay) => {
       const h = d.hours.find((x) => Number(x.time.slice(11, 13)) === hour);
-      return h ? (activity === 'bath' ? h.bath : h.calm) : undefined;
+      return h ? hourValue(h, activity) : undefined;
     };
     if (!days.some((d) => at(d) !== undefined)) continue;
     hourly.push({ hour, kind: decideKind(sideScore(own('adriatico'), at), sideScore(own('ionio'), at)) });
@@ -194,7 +247,9 @@ export function dayVerdict(spots: Spot[], forecasts: Map<string, HourForecast[]>
   const confidence = compareModels(wind, windAlt.length ? dominantWind(windAlt) : null);
 
   const top = kind === 'adriatico' || kind === 'ionio' ? sides[kind].best[0] : ranking[0];
-  const warnings = safetyWarnings(days, top);
+  const allowed = SIDE_WARNINGS[activity];
+  const base = safetyWarnings(days, sunDays ? undefined : top);
+  const warnings: Warning[] = [...(allowed.includes('da-lontano') ? [{ kind: 'da-lontano' } as const] : []), ...base].filter((w) => allowed.includes(w.kind));
 
   const airC = mean(temps.air);
   const seaC = temps.sea.length ? mean(temps.sea) : null;
@@ -205,8 +260,27 @@ export function dayVerdict(spots: Spot[], forecasts: Map<string, HourForecast[]>
     storm: stormDay,
     bestCalm: Math.max(...days.map((d) => mean(d.hours.map((h) => h.calm)))),
   });
+  const sun = sunDays ? { rise: sides.adriatico.best[0]?.sun ?? null, set: sides.ionio.best[0]?.sun ?? null } : null;
 
-  return { date, activity, kind, sides, ranking, wind, windLater, confidence, reason, note, warnings, temps: { airC, seaC }, hourly };
+  return { date, activity, kind, sides, ranking, wind, windLater, confidence, reason, note, warnings, temps: { airC, seaC }, hourly, sun };
+}
+
+// --- Alba sull'Adriatico, tramonto sullo Ionio: voto al cielo dell'ora giusta ---
+
+function sunSpots(days: SpotDay[], date: string, sky: Map<string, SkyHour[]> | null): SpotDay[] {
+  if (!sky) throw new Error(`Nessun dato sul cielo per ${date}`);
+  const out: SpotDay[] = [];
+  for (const d of days) {
+    if (d.side !== 'adriatico' && d.side !== 'ionio') continue;
+    const ev = sunEvents(date, d.spot.lat, d.spot.lon);
+    const moment = ev ? (d.side === 'adriatico' ? ev.rise : ev.set) : null;
+    if (!moment || !seesSun(d.spot, moment.azDeg)) continue;
+    const h = sky.get(d.spot.id)?.find((x) => x.time === romeHour(moment.ms));
+    if (!h) continue;
+    out.push({ ...d, score: skyScore(h), sun: { ms: moment.ms, sky: skyWord(h) } });
+  }
+  if (!out.length) throw new Error(`Nessun dato sul cielo per ${date}`);
+  return out;
 }
 
 // --- Motivo in poche parole ---
@@ -226,9 +300,12 @@ function buildReason(
   const i = sides.ionio.typicalWaveM;
   parts.push(`${windText}: Adriatico ${seaState(a)} (${formatWave(a)}), Ionio ${seaState(i)} (${formatWave(i)}).`);
   if (windLater) parts.push(`Nel pomeriggio gira a ${windLater.name}.`);
-  if (t.storm) {
+  if (t.storm && activity !== 'calm' && activity !== 'caves') {
     note = 'temporali';
     parts.push('Temporali previsti.');
+  } else if ((activity === 'walk' || activity === 'waves') && kind === 'nessuno' && curve(PARAMS.rainPenalty, t.rain) >= PARAMS.rainNotePenalty) {
+    note = 'pioggia';
+    parts.push('Pioggia prevista.');
   } else if (activity === 'bath' && kind === 'nessuno' && t.bestCalm >= PARAMS.veryGoodScore) {
     if (curve(PARAMS.rainPenalty, t.rain) >= PARAMS.rainNotePenalty) {
       note = 'pioggia';

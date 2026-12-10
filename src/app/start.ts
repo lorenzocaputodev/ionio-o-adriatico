@@ -69,7 +69,7 @@ export function bottomOk(b: Bottom, f: BottomFilter): boolean {
 // --- Spiagge consigliate entro il tempo scelto ---
 
 function candidates(v: Verdict, bottom: BottomFilter): SpotDay[] {
-  const side = v.kind === 'ionio' || v.kind === 'adriatico' ? v.ranking.filter((d) => d.spot.side === v.kind) : v.ranking;
+  const side = v.kind === 'ionio' || v.kind === 'adriatico' ? v.ranking.filter((d) => d.side === v.kind) : v.ranking;
   return side.filter((d) => bottomOk(d.spot.bottom, bottom));
 }
 

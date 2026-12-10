@@ -1,0 +1,224 @@
+import { readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+import { choiceQuery, explain, readChoice, spotLine, verdictSentence } from '../src/app/view-model.ts';
+import { handleVote, readVote, type VoteDb } from '../src/data/votes.ts';
+import { romeHour, seesSun, skyHours, skyScore, skyWord, sunEvents } from '../src/engine/sun.ts';
+import { activitySide, dayVerdict } from '../src/engine/verdict.ts';
+import type { HourForecast, SkyHour, SpotsFile } from '../src/types.ts';
+
+// --- Alba e tramonto: orari attesi da Open-Meteo (API daily sunrise/sunset, stessi punti) ---
+
+const MIN = 60_000;
+
+describe('alba e tramonto', () => {
+  it('21 giugno 2026 vicino a Lecce: alba 05:17, tramonto 20:21 (ora legale)', () => {
+    const e = sunEvents('2026-06-21', 40.386642, 18.12676);
+    expect(Math.abs((e?.rise.ms ?? 0) - Date.parse('2026-06-21T03:17:00Z'))).toBeLessThan(2 * MIN);
+    expect(Math.abs((e?.set.ms ?? 0) - Date.parse('2026-06-21T18:21:00Z'))).toBeLessThan(2 * MIN);
+  });
+  it('14 dicembre 2026 vicino a Lecce: alba 07:02, tramonto 16:21', () => {
+    const e = sunEvents('2026-12-14', 40.33695, 18.13623);
+    expect(Math.abs((e?.rise.ms ?? 0) - Date.parse('2026-12-14T06:02:00Z'))).toBeLessThan(2 * MIN);
+    expect(Math.abs((e?.set.ms ?? 0) - Date.parse('2026-12-14T15:21:00Z'))).toBeLessThan(2 * MIN);
+  });
+  it('al solstizio d’estate a 40° nord il sole sorge circa 30° a nord dell’est', () => {
+    const e = sunEvents('2026-06-21', 40.35, 18.17);
+    expect(e?.rise.azDeg).toBeGreaterThan(57);
+    expect(e?.rise.azDeg).toBeLessThan(61);
+    expect(e?.set.azDeg).toBeGreaterThan(299);
+    expect(e?.set.azDeg).toBeLessThan(303);
+  });
+  it('ora intera più vicina nel fuso di Roma, con ora legale e solare', () => {
+    expect(romeHour(Date.parse('2026-12-14T15:21:00Z'))).toBe('2026-12-14T16:00');
+    expect(romeHour(Date.parse('2026-06-21T18:21:00Z'))).toBe('2026-06-21T20:00');
+    expect(romeHour(Date.parse('2026-06-21T03:31:00Z'))).toBe('2026-06-21T06:00');
+  });
+});
+
+// --- Dove si vede il sole sul mare ---
+
+const file = JSON.parse(readFileSync('data/spots.json', 'utf8')) as SpotsFile;
+const spot = (id: string) => file.spots.find((s) => s.id === id) ?? file.spots[0]!;
+
+describe('sole sul mare', () => {
+  it('a dicembre l’alba si vede da Castro, il tramonto da Porto Selvaggio', () => {
+    const c = spot('castro');
+    const p = spot('porto-selvaggio');
+    expect(seesSun(c, sunEvents('2026-12-14', c.lat, c.lon)!.rise.azDeg)).toBe(true);
+    expect(seesSun(p, sunEvents('2026-12-14', p.lat, p.lon)!.set.azDeg)).toBe(true);
+  });
+  it('d’estate a Pescoluse, costa rivolta a sud, il sole tramonta dietro la terra', () => {
+    const s = spot('pescoluse');
+    expect(seesSun(s, sunEvents('2026-06-21', s.lat, s.lon)!.set.azDeg)).toBe(false);
+  });
+});
+
+// --- Cielo ---
+
+const sky = (low: number, mid: number, high = 0, precipMm = 0): SkyHour => ({ time: 'x', cloudPct: [low, mid, high], precipMm });
+
+describe('cielo', () => {
+  it('le nuvole alte non tolgono il sole, quelle basse sì', () => {
+    expect(skyScore(sky(0, 0, 100))).toBe(100);
+    expect(skyWord(sky(0, 0, 100))).toBe('sereno');
+    expect(skyScore(sky(100, 0))).toBe(15);
+    expect(skyWord(sky(100, 0))).toBe('coperto');
+    expect(skyWord(sky(35, 10))).toBe('poche-nuvole');
+    expect(skyWord(sky(0, 0, 0, 1))).toBe('pioggia');
+  });
+});
+
+// --- Giornata di prova: dicembre, vento debole, per tutte le spiagge ---
+
+const DATE = '2026-12-14';
+const hours = (patch: (id: string) => Partial<HourForecast> = () => ({})) =>
+  new Map<string, HourForecast[]>(
+    file.spots.map((s) => [
+      s.id,
+      Array.from({ length: 8 }, (_, i) => ({
+        time: `${DATE}T${String(10 + i).padStart(2, '0')}:00`,
+        windKmh: 8,
+        gustKmh: 12,
+        windFromDeg: 0,
+        precipMm: 0,
+        weatherCode: 1,
+        tempC: 14,
+        waveM: 0.2,
+        waveFromDeg: 0,
+        wavePeriodS: 4,
+        seaTempC: 17,
+        altWindKmh: null,
+        altWindFromDeg: null,
+        ...patch(s.id),
+      })),
+    ]),
+  );
+const side = (id: string) => spot(id).side;
+
+describe('alba e tramonto: verdetto', () => {
+  const allDay = (low: (id: string) => number) =>
+    new Map<string, HourForecast[]>(
+      file.spots.map((s) => [
+        s.id,
+        Array.from({ length: 24 }, (_, h) => ({ ...hours().get(s.id)![0]!, time: `${DATE}T${String(h).padStart(2, '0')}:00`, cloudPct: [low(s.id), 0, 0] as [number, number, number] })),
+      ]),
+    );
+  const clearAdriatic = skyHours(file.spots, allDay((id) => (activitySide(spot(id), 'sun') === 'ionio' ? 100 : 0)), [DATE]);
+
+  it('tiene solo le ore di alba e tramonto: 07 e 16 il 14 dicembre', () => {
+    expect(clearAdriatic.castro?.map((h) => h.time)).toEqual([`${DATE}T07:00`, `${DATE}T16:00`]);
+  });
+
+  it('cielo sereno all’alba e coperto al tramonto: vince l’alba sull’Adriatico', () => {
+    const v = dayVerdict(file.spots, hours(), DATE, 'sun', new Map(Object.entries(clearAdriatic)));
+    expect(v.kind).toBe('adriatico');
+    expect(v.sun?.rise?.sky).toBe('sereno');
+    expect(v.sun?.set?.sky).toBe('coperto');
+    expect(v.hourly).toEqual([]);
+    expect(verdictSentence(v.kind, v.activity, 0, 'it', new Date(`${DATE}T09:00:00Z`), v.sun)).toMatch(/^Oggi meglio l’alba sull’Adriatico, alle 0[67]:\d\d\.$/);
+    expect(explain(v, 'en')).toMatch(/^Sunrise at 0[67]:\d\d over the Adriatic: clear sky\. Sunset at 16:\d\d over the Ionian: overcast\.$/);
+    expect(v.ranking.every((d) => d.side === 'adriatico' || d.side === 'ionio')).toBe(true);
+    expect(spotLine(v.sides.adriatico.best[0]!, 'it', 'sun')).toMatch(/^alba 0[67]:\d\d, cielo sereno$/);
+  });
+
+  it('senza dati sul cielo non dà un verdetto', () => {
+    expect(() => dayVerdict(file.spots, hours(), DATE, 'sun', null)).toThrow();
+  });
+});
+
+// --- Mareggiata, passeggiata, grotte ---
+
+describe('mareggiata da guardare', () => {
+  it('onde grandi da nord-est sull’Adriatico: si guardano lì, sempre da lontano', () => {
+    const v = dayVerdict(file.spots, hours((id) => (side(id) === 'ionio' ? {} : { waveM: 2.5, waveFromDeg: 60 })), DATE, 'waves');
+    expect(v.kind).toBe('adriatico');
+    expect(v.warnings[0]).toEqual({ kind: 'da-lontano' });
+    expect(verdictSentence(v.kind, v.activity, 0, 'it', new Date(`${DATE}T09:00:00Z`))).toBe('Oggi le onde più grandi sono sull’Adriatico.');
+  });
+  it('mare calmo ovunque: niente mareggiata, e in cima il mare più mosso', () => {
+    const v = dayVerdict(file.spots, hours(), DATE, 'waves');
+    expect(v.kind).toBe('nessuno');
+    const waves = v.ranking.map((d) => d.localWaveM);
+    expect(waves).toEqual([...waves].sort((a, b) => b - a));
+  });
+});
+
+describe('passeggiata', () => {
+  it('vento forte sullo Ionio e debole sull’Adriatico: meglio l’Adriatico', () => {
+    const v = dayVerdict(file.spots, hours((id) => (side(id) === 'ionio' ? { windKmh: 45, gustKmh: 60 } : {})), DATE, 'walk');
+    expect(v.kind).toBe('adriatico');
+    expect(spotLine(v.sides.adriatico.best[0]!, 'it', 'walk')).toBe('vento 8\u00a0km/h');
+    expect(spotLine(v.sides.adriatico.best[0]!, 'en', 'walk')).toBe('wind 8\u00a0km/h');
+  });
+  it('a parità di voto prima i posti con meno vento', () => {
+    const v = dayVerdict(file.spots, hours((id) => ({ windKmh: 3 + (id.length % 9) })), DATE, 'walk');
+    const winds = v.ranking.map((d) => d.windKmh);
+    expect(winds).toEqual([...winds].sort((a, b) => a - b));
+  });
+  it('un po’ di pioggia in una giornata buona non porta l’avviso «pioggia»', () => {
+    const v = dayVerdict(file.spots, hours(() => ({ precipMm: 0.6 })), DATE, 'walk');
+    expect(v.kind).not.toBe('nessuno');
+    expect(v.note).toBeNull();
+  });
+  it('pioggia ovunque: brutta giornata, e lo dice', () => {
+    const v = dayVerdict(file.spots, hours(() => ({ precipMm: 3 })), DATE, 'walk');
+    expect(v.kind).toBe('nessuno');
+    expect(explain(v)).toMatch(/^Pioggia prevista\./);
+  });
+});
+
+describe('grotte in barca', () => {
+  it('solo i porti delle gite; Leuca va col levante, Felloniche col ponente', () => {
+    const v = dayVerdict(file.spots, hours(), DATE, 'caves');
+    expect(v.ranking.map((d) => d.spot.id).sort()).toEqual(['castro', 'felloniche', 'leuca', 'porto-badisco', 'santa-cesarea', 'torre-vado']);
+    expect(v.ranking.find((d) => d.spot.id === 'leuca')?.side).toBe('adriatico');
+    expect(v.ranking.find((d) => d.spot.id === 'felloniche')?.side).toBe('ionio');
+    expect(explain(v)).toMatch(/Il percorso lo decide lo skipper in base al mare\.$/);
+  });
+});
+
+// --- Indirizzo ---
+
+describe('attività nell’indirizzo', () => {
+  const now = new Date(`${DATE}T09:00:00Z`);
+  it('legge e scrive le nuove attività', () => {
+    expect(readChoice('?attivita=alba-tramonto', now).activity).toBe('sun');
+    expect(readChoice('?attivita=grotte', now).activity).toBe('caves');
+    expect(readChoice('?attivita=boh', now).activity).toBe('calm');
+    expect(choiceQuery(0, 'walk')).toBe('?giorno=oggi&attivita=passeggiata');
+    expect(choiceQuery(1, 'waves')).toBe('?giorno=domani&attivita=mareggiata');
+  });
+});
+
+// --- Voti ---
+
+function fakeDb(): VoteDb & { calls: unknown[][] } {
+  const calls: unknown[][] = [];
+  return { calls, prepare: () => ({ bind: (...v: unknown[]) => ({ run: async () => calls.push(v) }) }) };
+}
+const post = (body: string) => new Request('https://x/api/voto', { method: 'POST', body });
+
+describe('voti', () => {
+  it('accetta solo le attività in arrivo', () => {
+    expect(readVote({ attivita: 'surf' })).toBe('surf');
+    expect(readVote({ attivita: 'bagno' })).toBeNull();
+    expect(readVote('surf')).toBeNull();
+  });
+  it('un voto valido aumenta il conteggio di quell’attività', async () => {
+    const db = fakeDb();
+    const res = await handleVote(post('{"attivita":"pesca"}'), db);
+    expect(res.status).toBe(204);
+    expect(db.calls).toEqual([['pesca']]);
+  });
+  it('rifiuta richieste sbagliate senza toccare il conteggio', async () => {
+    const db = fakeDb();
+    expect((await handleVote(post('{"attivita":"golf"}'), db)).status).toBe(400);
+    expect((await handleVote(post('non json'), db)).status).toBe(400);
+    expect((await handleVote(new Request('https://x/api/voto'), db)).status).toBe(405);
+    expect((await handleVote(post(`{"attivita":"surf","x":"${'a'.repeat(300)}"}`), db)).status).toBe(413);
+    expect(db.calls).toEqual([]);
+  });
+  it('senza database risponde che i voti non sono disponibili', async () => {
+    expect((await handleVote(post('{"attivita":"kite"}'), undefined)).status).toBe(503);
+  });
+});

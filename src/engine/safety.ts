@@ -10,7 +10,8 @@ export type Warning =
   | { kind: 'temporale'; hours: number[] }
   | { kind: 'mareggiata'; sides: MainSide[]; waveM: number; tomorrow: boolean }
   | { kind: 'risacca'; spot: string; waveM: number }
-  | { kind: 'vento-da-terra'; spot: string };
+  | { kind: 'vento-da-terra'; spot: string }
+  | { kind: 'da-lontano' };
 
 export type WarningKind = Warning['kind'];
 

@@ -9,7 +9,7 @@ export const HISTORICAL_URL = 'https://historical-forecast-api.open-meteo.com/v1
 export const MARINE_URL = 'https://marine-api.open-meteo.com/v1/marine';
 export const MAIN_MODEL = 'italia_meteo_arpae_icon_2i';
 export const ALT_MODEL = 'ecmwf_ifs025';
-const WEATHER_VARS = ['wind_speed_10m', 'wind_direction_10m', 'wind_gusts_10m', 'precipitation', 'weather_code', 'temperature_2m'];
+const WEATHER_VARS = ['wind_speed_10m', 'wind_direction_10m', 'wind_gusts_10m', 'precipitation', 'weather_code', 'temperature_2m', 'cloud_cover_low', 'cloud_cover_mid', 'cloud_cover_high'];
 const MARINE_VARS = ['wave_height', 'wave_direction', 'wave_period', 'sea_surface_temperature'];
 
 export interface Range {
@@ -101,6 +101,7 @@ export async function fetchForecasts(spots: Spot[], range: Range, opt: { histori
       if (windKmh === null || windFromDeg === null) return;
       const mk = mIndex.get(time);
       const mv = (name: string) => (m && mk !== undefined ? num(m[name]?.[mk]) : null);
+      const clouds = ['cloud_cover_low', 'cloud_cover_mid', 'cloud_cover_high'].map((n) => pick(n, k));
       hours.push({
         time,
         windKmh,
@@ -115,6 +116,7 @@ export async function fetchForecasts(spots: Spot[], range: Range, opt: { histori
         seaTempC: mv('sea_surface_temperature'),
         altWindKmh: alt('wind_speed_10m', k),
         altWindFromDeg: alt('wind_direction_10m', k),
+        ...(clouds.every((c) => c !== null) ? { cloudPct: clouds as [number, number, number] } : {}),
       });
     });
     out.set(spot.id, hours);

@@ -65,6 +65,41 @@ export const PARAMS = {
   stormSpotShare: 0.2,
   stormBathHours: 3,
 
+  showWave: [
+    [0.5, 0],
+    [1, 35],
+    [1.5, 60],
+    [2.5, 90],
+    [3.5, 100],
+  ] as Curve,
+  walkWindPenalty: [
+    [15, 0],
+    [25, 15],
+    [35, 35],
+    [50, 65],
+  ] as Curve,
+  walkRainPenalty: [
+    [0, 0],
+    [0.1, 15],
+    [0.5, 45],
+    [2, 80],
+  ] as Curve,
+  lowCloudPenalty: [
+    [20, 0],
+    [50, 30],
+    [80, 65],
+    [100, 85],
+  ] as Curve,
+  midCloudPenalty: [
+    [30, 0],
+    [70, 20],
+    [100, 40],
+  ] as Curve,
+  skyCoverPct: { clear: 20, few: 50, cloudy: 80 },
+  skyRainMm: 0.2,
+  windWordKmh: { light: 12, breezy: 25, windy: 40 },
+  sunSeaKm: 15,
+
   confidence: { lowDirDeg: 45, midDirDeg: 25, lowSpeedRatio: 1.6, midSpeedRatio: 1.3, minKmh: 15 },
 } as const;
 

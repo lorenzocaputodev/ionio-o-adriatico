@@ -112,8 +112,10 @@ describe('correnti di risacca', () => {
   const spot = { id: 'x', name: 'Spiaggia di prova', zone: 'z', side: 'ionio', facingDeg: 180, fetchKm } as Spot;
   const day = (waveM: number, waveFromDeg: number, hours = 3): SpotDay => ({
     spot,
+    side: 'ionio',
     score: 50,
     localWaveM: waveM,
+    windKmh: 10,
     hours: Array.from({ length: hours }, (_, i) => scoreHour(spot, { ...calmHour(10 + i), waveM, waveFromDeg, windFromDeg: waveFromDeg })),
   });
 

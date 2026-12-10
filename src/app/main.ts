@@ -3,8 +3,9 @@ import './style.css';
 import placesData from '../../data/places.json' with { type: 'json' };
 import spotsFile from '../../data/spots.json' with { type: 'json' };
 import { isPayload, romeDate, type ForecastPayload } from '../data/forecast-payload.ts';
+import { FUTURE_ACTIVITIES, type FutureActivity } from '../data/votes.ts';
 import { PARAMS } from '../engine/params.ts';
-import { dayVerdict, type Activity, type SpotDay, type Verdict, type VerdictKind } from '../engine/verdict.ts';
+import { ACTIVITIES, dayVerdict, type Activity, type SpotDay, type Verdict, type VerdictKind } from '../engine/verdict.ts';
 import type { PlacesFile, SpotsFile } from '../types.ts';
 import { cap, SEA_NAME, seaWord, UI, zoneLabel, type Lang, type Sea } from './i18n.ts';
 import { readLang } from './lang.ts';
@@ -43,14 +44,17 @@ import {
   OFFICIAL_ALERTS_URL,
   readChoice,
   shownWarnings,
+  SKY,
   spotLine,
   spotsHeading,
   tempsLine,
+  timeLabel,
   updatedLabel,
   verdictSentence,
   warningText,
   waveText,
   waveTexture,
+  windWord,
 } from './view-model.ts';
 
 // --- Stato ---
@@ -62,6 +66,8 @@ const STORE_KEY = 'previsioni-v1';
 const START_KEY = 'partenza-v1';
 const LANG_KEY = 'lingua-v1';
 const BOTTOM_KEY = 'fondo-v1';
+const VOTES_KEY = 'voti-v1';
+const FUTURE = FUTURE_ACTIVITIES;
 const SEAS: Sea[] = ['ionio', 'adriatico'];
 
 interface State {
@@ -75,6 +81,8 @@ interface State {
   bottom: BottomFilter;
   startOpen: boolean;
   startMsg: string;
+  voted: FutureActivity[];
+  voteMsg: 'voteThanks' | 'voteError' | null;
 }
 
 function safeGet(key: string): string | null {
@@ -89,6 +97,15 @@ function safeSet(key: string, value: string): void {
   try {
     localStorage.setItem(key, value);
   } catch {}
+}
+
+function readVotes(): FutureActivity[] {
+  try {
+    const x: unknown = JSON.parse(safeGet(VOTES_KEY) ?? '[]');
+    return Array.isArray(x) ? FUTURE.filter((a) => x.includes(a)) : [];
+  } catch {
+    return [];
+  }
 }
 
 function readStored(): ForecastPayload | null {
@@ -112,6 +129,8 @@ const state: State = {
   bottom: readBottom(safeGet(BOTTOM_KEY)),
   startOpen: false,
   startMsg: '',
+  voted: readVotes(),
+  voteMsg: null,
 };
 
 const t = () => UI[state.lang];
@@ -129,7 +148,7 @@ function currentVerdict(day: number = state.day): Verdict | null {
   const date = romeDate(new Date(), day);
   if (!p.days.includes(date)) return null;
   try {
-    return dayVerdict(file.spots, new Map(Object.entries(p.spots)), date, state.activity);
+    return dayVerdict(file.spots, new Map(Object.entries(p.spots)), date, state.activity, p.sky ? new Map(Object.entries(p.sky)) : null);
   } catch {
     return null;
   }
@@ -142,17 +161,35 @@ function roleOf(sea: Sea, kind: VerdictKind): SeaRole {
 
 // --- Pezzi della schermata ---
 
+function duelBox(v: Verdict, sea: Sea): { reader: string; value: string; unit: string; word: string; rough: boolean } {
+  const l = state.lang;
+  const u = t();
+  if (v.activity === 'sun') {
+    const m = sea === 'adriatico' ? v.sun?.rise : v.sun?.set;
+    const what = sea === 'adriatico' ? u.sunrise : u.sunset;
+    if (!m) return { reader: `${SEA_NAME[l][sea]}: ${what} –.`, value: '–', unit: '', word: what, rough: false };
+    const time = timeLabel(new Date(m.ms).toISOString());
+    return { reader: `${SEA_NAME[l][sea]}: ${what} ${time}, ${SKY[l][m.sky]}.`, value: time, unit: '', word: `${what} · ${SKY[l][m.sky]}`, rough: false };
+  }
+  if (v.activity === 'walk') {
+    const kmh = Math.round(v.sides[sea].typicalWindKmh);
+    const word = windWord(kmh, l);
+    return { reader: `${SEA_NAME[l][sea]}: ${u.wind} ${kmh}\u00a0km/h, ${word}.`, value: String(kmh), unit: '\u00a0km/h', word, rough: false };
+  }
+  const m = v.sides[sea].typicalWaveM;
+  const st = seaWord(m, l);
+  return { reader: `${SEA_NAME[l][sea]}: ${u.wave} ${waveText(m, l)}, ${u.sea} ${st}.`, value: duelWave(m, l), unit: '\u00a0m', word: st, rough: waveTexture(m) > 0 };
+}
+
 function duel(v: Verdict): string {
   const l = state.lang;
   const boxes = SEAS.map((sea) => {
-    const m = v.sides[sea].typicalWaveM;
-    const st = seaWord(m, l);
-    const rough = waveTexture(m) > 0 ? ' mosso' : '';
-    return `<div class="mare-box mare-${sea} ${roleOf(sea, v.kind)}${rough}" data-sea="${sea}">
-<p class="solo-lettori">${SEA_NAME[l][sea]}: ${t().wave} ${esc(waveText(m, l))}, ${t().sea} ${st}.</p>
+    const b = duelBox(v, sea);
+    return `<div class="mare-box mare-${sea} ${roleOf(sea, v.kind)}${b.rough ? ' mosso' : ''}" data-sea="${sea}">
+<p class="solo-lettori">${esc(b.reader)}</p>
 <p class="mare-nome" aria-hidden="true">${SEA_NAME[l][sea]}</p>
-<p class="mare-onda" aria-hidden="true"><span class="valore">${esc(duelWave(m, l))}</span><small>\u00a0m</small></p>
-<p class="mare-stato" aria-hidden="true">${st}</p>
+<p class="mare-onda" aria-hidden="true"><span class="valore">${esc(b.value)}</span>${b.unit ? `<small>${b.unit}</small>` : ''}</p>
+<p class="mare-stato" aria-hidden="true">${esc(b.word)}</p>
 </div>`;
   }).join('');
   return `<section class="mari mari-${v.kind}" aria-label="${t().duelLabel}">${boxes}</section>`;
@@ -187,12 +224,15 @@ function warningsBlock(v: Verdict): string {
   return `<div class="avvisi" role="note" aria-label="${t().warningsLabel}">${items}${official}</div>`;
 }
 
+const usesBottom = (a: Activity) => a === 'bath' || a === 'calm';
+
 function shownSpots(v: Verdict, r: Reach | null): { spots: SpotDay[]; note: string } {
-  const spots = suggestedSpots(v, r, state.bottom);
+  const bottom = usesBottom(v.activity) ? state.bottom : null;
+  const spots = suggestedSpots(v, r, bottom);
   if (spots.length) return { spots, note: '' };
-  const closest = r ? closestSpot(v, r, state.bottom) : null;
-  if (r && closest) return { spots: [closest], note: noneInReach(v, r, closest, state.lang, state.bottom) };
-  return { spots: [], note: noneOfBottom(v, state.bottom, state.lang) };
+  const closest = r ? closestSpot(v, r, bottom) : null;
+  if (r && closest) return { spots: [closest], note: noneInReach(v, r, closest, state.lang, bottom) };
+  return { spots: [], note: noneOfBottom(v, bottom, state.lang) };
 }
 
 function startPanel(r: Reach | null): string {
@@ -234,9 +274,10 @@ function spotsList(v: Verdict): string {
     .map((d, i) => {
       const minutes = r?.minutes.get(d.spot.id);
       const time = minutes !== undefined ? ` · <span class="spiaggia-tempo">${esc(minutesText(minutes))}</span>` : '';
+      const bottom = usesBottom(v.activity) ? ` · ${esc(bottomText(d.spot.bottom, l))}` : '';
       return `<li data-rank="${i + 1}">
 <span class="num" aria-hidden="true">${i + 1}</span>
-<div class="spiaggia-testo"><p class="spiaggia-nome">${esc(d.spot.name)}</p><p class="spiaggia-info">${esc(zoneLabel(d.spot.zone, zoneName.get(d.spot.zone) ?? '', l))} · ${esc(bottomText(d.spot.bottom, l))} · ${esc(spotLine(d, l))}${time}</p></div>
+<div class="spiaggia-testo"><p class="spiaggia-nome">${esc(d.spot.name)}</p><p class="spiaggia-info">${esc(zoneLabel(d.spot.zone, zoneName.get(d.spot.zone) ?? '', l))}${bottom} · ${esc(spotLine(d, l, v.activity))}${time}</p></div>
 <a class="spiaggia-link" href="${directionsUrl(d.spot)}" target="_blank" rel="noopener" aria-label="${t().directionsTo} ${esc(d.spot.name)}">${t().go}<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 3l5 5-5 5"/></svg></a>
 </li>`;
     })
@@ -244,8 +285,23 @@ function spotsList(v: Verdict): string {
   const toggle = `<button type="button" class="partenza-btn" id="partenza-btn" data-start-toggle aria-expanded="${state.startOpen}" aria-controls="partenza">${esc(startLabel(r, l))}</button>`;
   return `<section class="scheda spiagge" aria-labelledby="spiagge-titolo"><div class="spiagge-testa"><h2 id="spiagge-titolo">${esc(spotsHeading(v.kind, v.activity, l))}</h2>${toggle}</div>
 ${state.startOpen ? startPanel(r) : ''}
-${bottomRow()}
+${usesBottom(v.activity) ? bottomRow() : ''}
 ${note ? `<p class="spiagge-nota">${esc(note)}</p>` : ''}<ol>${items}</ol></section>`;
+}
+
+// --- Attività in arrivo: voto anonimo, un conteggio per attività sul server ---
+
+function votesCard(): string {
+  const u = t();
+  const names: Record<FutureActivity, string> = { surf: u.voteSurf, kite: u.voteKite, pesca: u.voteFish };
+  const buttons = FUTURE.map((a) => {
+    const done = state.voted.includes(a);
+    return `<button type="button" id="voto-${a}" data-vote="${a}" aria-pressed="${done}"${done ? ' disabled' : ''}>${esc(names[a])}</button>`;
+  }).join('');
+  return `<section class="scheda voti" aria-labelledby="voti-titolo"><h2 id="voti-titolo">${u.votesTitle}</h2>
+<p class="voti-testo">${u.votesText}</p>
+<div class="partenza-tempo" role="group" aria-label="${u.votesTitle}">${buttons}</div>
+<p class="partenza-msg" role="status">${state.voteMsg ? u[state.voteMsg] : ''}</p></section>`;
 }
 
 function mapWaiting(): string {
@@ -253,22 +309,33 @@ function mapWaiting(): string {
   return `<figure class="scheda mappa-box">${svg}</figure>`;
 }
 
+function seaLabel(v: Verdict, sea: Sea): string {
+  const l = state.lang;
+  if (v.activity === 'sun') {
+    const m = sea === 'adriatico' ? v.sun?.rise : v.sun?.set;
+    return `${sea === 'adriatico' ? t().sunrise : t().sunset}${m ? ` ${timeLabel(new Date(m.ms).toISOString())}` : ''}`;
+  }
+  if (v.activity === 'walk') return windWord(v.sides[sea].typicalWindKmh, l);
+  return seaWord(v.sides[sea].typicalWaveM, l);
+}
+
 function mapCard(v: Verdict): string {
   const l = state.lang;
   const top = shownSpots(v, reach()).spots;
-  const io = seaWord(v.sides.ionio.typicalWaveM, l);
-  const ad = seaWord(v.sides.adriatico.typicalWaveM, l);
+  const io = seaLabel(v, 'ionio');
+  const ad = seaLabel(v, 'adriatico');
+  const texture = (sea: Sea) => (v.activity === 'sun' ? 0 : waveTexture(v.sides[sea].typicalWaveM));
   const names = top.map((d, i) => `${i + 1} ${d.spot.name}`).join(', ');
   const svg = mapSvg({
     label: `${t().map}. ${SEA_NAME[l].ionio} ${io}, ${SEA_NAME[l].adriatico} ${ad}. ${t().mapSpots} ${esc(names)}.`,
-    ionio: { role: roleOf('ionio', v.kind), texture: waveTexture(v.sides.ionio.typicalWaveM) },
-    adriatico: { role: roleOf('adriatico', v.kind), texture: waveTexture(v.sides.adriatico.typicalWaveM) },
+    ionio: { role: roleOf('ionio', v.kind), texture: texture('ionio') },
+    adriatico: { role: roleOf('adriatico', v.kind), texture: texture('adriatico') },
     pins: top.map((d, i) => ({ lat: d.spot.lat, lon: d.spot.lon, facingDeg: d.spot.facingDeg, rank: i + 1 })),
     moving: !reducedMotion(),
   });
   return `<figure class="scheda mappa-box">${svg}
-<span class="etichetta etichetta-ionio ${roleOf('ionio', v.kind)}" aria-hidden="true">${SEA_NAME[l].ionio} ${io}</span>
-<span class="etichetta etichetta-adriatico ${roleOf('adriatico', v.kind)}" aria-hidden="true">${SEA_NAME[l].adriatico} ${ad}</span>
+<span class="etichetta etichetta-ionio ${roleOf('ionio', v.kind)}" aria-hidden="true">${SEA_NAME[l].ionio} ${esc(io)}</span>
+<span class="etichetta etichetta-adriatico ${roleOf('adriatico', v.kind)}" aria-hidden="true">${SEA_NAME[l].adriatico} ${esc(ad)}</span>
 </figure>`;
 }
 
@@ -279,7 +346,7 @@ function footer(): string {
   const stale = state.status === 'stale' ? ` ${u.staleNote}` : '';
   const ext = 'target="_blank" rel="noopener"';
   return `<p class="sicurezza">${u.safety} ${u.emergency} <a href="tel:1530">1530</a> (${u.coastGuard}) ${u.or} <a href="tel:112">112</a>.</p>
-<p>${u.window} ${updated}${stale}</p>
+<p>${state.activity === 'sun' ? u.windowSun : u.window} ${updated}${stale}</p>
 <p>${u.forecasts} <a href="https://open-meteo.com/" ${ext}>Open-Meteo.com</a> (CC BY 4.0), ${u.models} ${u.mapData} © <a href="https://www.openstreetmap.org/copyright" ${ext}>OpenStreetMap</a>; ${u.driveTimes} <a href="https://project-osrm.org/" ${ext}>OSRM</a>.</p>
 <p><a href="/privacy.html?lingua=${state.lang}">${u.privacy}</a></p>`;
 }
@@ -297,20 +364,28 @@ function dayRow(): void {
   }).join('');
 }
 
-function revealDay(): void {
-  const row = document.querySelector<HTMLElement>('.giorni');
-  const btn = document.getElementById(`giorno-${state.day}`);
+function activityRow(): void {
+  const row = document.querySelector<HTMLElement>('.attivita');
+  if (!row || row.dataset.key === state.lang) return;
+  row.dataset.key = state.lang;
+  row.innerHTML = ACTIVITIES.map((a) => `<button type="button" id="attivita-${a}" data-activity="${a}" aria-pressed="false">${esc(t()[a])}</button>`).join('');
+}
+
+function reveal(rowSel: string, btnId: string): void {
+  const row = document.querySelector<HTMLElement>(rowSel);
+  const btn = document.getElementById(btnId);
   if (!row || !btn) return;
   const r = row.getBoundingClientRect();
   const b = btn.getBoundingClientRect();
   if (b.right > r.right) row.scrollLeft += b.right - r.right + 32;
   else if (b.left < r.left) row.scrollLeft -= r.left - b.left + 32;
-  fadeRow();
+  fadeRows();
 }
 
-function fadeRow(): void {
-  const row = document.querySelector<HTMLElement>('.giorni');
-  row?.classList.toggle('scorre', row.scrollLeft + row.clientWidth < row.scrollWidth - 2);
+function fadeRows(): void {
+  for (const row of document.querySelectorAll<HTMLElement>('.giorni, .attivita')) {
+    row.classList.toggle('scorre', Math.ceil(row.scrollLeft) + row.clientWidth < row.scrollWidth - 4);
+  }
 }
 
 function header(): void {
@@ -322,8 +397,7 @@ function header(): void {
   };
   set('.salta', u.skip);
   dayRow();
-  set('[data-activity="bath"]', u.bath);
-  set('[data-activity="calm"]', u.calm);
+  activityRow();
   set('[data-lang]', u.langButton);
   document.querySelector('[data-lang]')?.setAttribute('aria-label', u.langLabel);
   document.querySelector('[data-lang]')?.setAttribute('lang', state.lang === 'it' ? 'en' : 'it');
@@ -332,7 +406,8 @@ function header(): void {
   for (const b of document.querySelectorAll<HTMLButtonElement>('[data-day]')) b.setAttribute('aria-pressed', String(Number(b.dataset.day) === state.day));
   for (const b of document.querySelectorAll<HTMLButtonElement>('[data-activity]')) b.setAttribute('aria-pressed', String(b.dataset.activity === state.activity));
   set('#data', dayLabel(romeDate(new Date(), state.day), state.lang));
-  revealDay();
+  reveal('.giorni', `giorno-${state.day}`);
+  reveal('.attivita', `attivita-${state.activity}`);
 }
 
 // --- Disegno ---
@@ -350,7 +425,7 @@ function render(): void {
 
   const v = currentVerdict();
   const announce = document.getElementById('annuncio');
-  if (announce) announce.textContent = v ? `${verdictSentence(v.kind, v.activity, state.day, l)} ${explain(v, l)}` : state.status === 'loading' ? '' : u.notDownloaded;
+  if (announce) announce.textContent = v ? `${verdictSentence(v.kind, v.activity, state.day, l, new Date(), v.sun)} ${explain(v, l)}` : state.status === 'loading' ? '' : u.notDownloaded;
 
   if (!v) {
     const msg =
@@ -367,7 +442,7 @@ function render(): void {
     return;
   }
 
-  const sentence = esc(verdictSentence(v.kind, v.activity, state.day, l)).replace(/(Ionio|Adriatico|Ionian|Adriatic)/, '<b>$1</b>');
+  const sentence = esc(verdictSentence(v.kind, v.activity, state.day, l, new Date(), v.sun)).replace(/(Ionio|Adriatico|Ionian|Adriatic)/, '<b>$1</b>');
   const temps = v.activity === 'bath' ? `<p class="temperature">${esc(tempsLine(v, l))}</p>` : '';
   const prev = snapshot(content);
   const focused = document.activeElement?.id;
@@ -376,9 +451,10 @@ function render(): void {
 <p class="motivo">${esc(explain(v, l))}</p>
 ${warningsBlock(v)}
 ${temps}
-<p class="fiducia fiducia-${isRough(state.day) ? 'indicativa' : v.confidence}">${esc(confidenceText(v.confidence, l, state.day))}</p>
+<p class="fiducia fiducia-${isRough(state.day) ? 'indicativa' : v.confidence}">${esc(confidenceText(v.confidence, l, state.day, v.activity))}</p>
 ${hours(v)}
-${spotsList(v)}`;
+${spotsList(v)}
+${votesCard()}`;
   if (focused) document.getElementById(focused)?.focus();
   const { pins } = playAfterRender(content, prev);
   const map = mapCard(v);
@@ -415,7 +491,7 @@ document.addEventListener('click', (e) => {
   const el = (e.target as HTMLElement).closest<HTMLElement>('[data-day],[data-activity],[data-retry],[data-lang]');
   if (!el) return;
   if (el.dataset.day) state.day = Math.min(PARAMS.forecastDays - 1, Math.max(0, Number(el.dataset.day) || 0));
-  else if (el.dataset.activity) state.activity = el.dataset.activity === 'bath' ? 'bath' : 'calm';
+  else if (el.dataset.activity) state.activity = ACTIVITIES.find((a) => a === el.dataset.activity) ?? 'calm';
   else if (el.hasAttribute('data-lang')) {
     state.lang = state.lang === 'it' ? 'en' : 'it';
     state.langExplicit = true;
@@ -488,8 +564,30 @@ document.addEventListener('change', (e) => {
   }
 });
 
-document.querySelector('.giorni')?.addEventListener('scroll', fadeRow, { passive: true });
-addEventListener('resize', fadeRow);
+for (const row of document.querySelectorAll('.giorni, .attivita')) row.addEventListener('scroll', fadeRows, { passive: true });
+addEventListener('resize', fadeRows);
+
+// --- Voti ---
+
+async function vote(a: FutureActivity): Promise<void> {
+  try {
+    const res = await fetch('/api/voto', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ attivita: a }) });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    state.voted = [...state.voted, a];
+    safeSet(VOTES_KEY, JSON.stringify(state.voted));
+    state.voteMsg = 'voteThanks';
+  } catch {
+    state.voteMsg = 'voteError';
+  }
+  render();
+}
+
+document.addEventListener('click', (e) => {
+  const el = (e.target as HTMLElement).closest<HTMLElement>('[data-vote]');
+  const a = FUTURE.find((x) => x === el?.dataset.vote);
+  if (!a || state.voted.includes(a)) return;
+  void vote(a);
+});
 
 // --- Spiaggia evidenziata sulla mappa ---
 

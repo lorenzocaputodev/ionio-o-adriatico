@@ -144,19 +144,25 @@ a {
   -webkit-user-select: none;
 }
 
-.giorni {
-  gap: 1.25rem;
-  margin-top: 0.75rem;
-  border-bottom: 1px solid var(--linea);
+.giorni,
+.attivita {
   overflow-x: auto;
   overscroll-behavior-x: contain;
   scrollbar-width: none;
 }
-.giorni::-webkit-scrollbar {
+.giorni::-webkit-scrollbar,
+.attivita::-webkit-scrollbar {
   display: none;
 }
-.giorni.scorre {
+.giorni.scorre,
+.attivita.scorre {
   mask-image: linear-gradient(to right, #000 calc(100% - 2.5rem), transparent);
+}
+
+.giorni {
+  gap: 1.25rem;
+  margin-top: 0.75rem;
+  border-bottom: 1px solid var(--linea);
 }
 .giorni button {
   flex-shrink: 0;
@@ -182,6 +188,8 @@ a {
   margin-top: 0.75rem;
 }
 .attivita button {
+  flex-shrink: 0;
+  white-space: nowrap;
   min-height: 44px;
   padding: 0 1rem;
   border: 1px solid #c9d5dc;
@@ -473,6 +481,14 @@ i.ora-nessuno {
 
 .spiagge {
   padding: 0.875rem 1rem 0.25rem;
+}
+.voti {
+  padding: 0.875rem 1rem 0.5rem;
+}
+.voti-testo {
+  margin: 0.25rem 0 0.625rem;
+  color: var(--ink-2);
+  font-size: 0.9rem;
 }
 .spiagge ol {
   margin-top: 0.25rem;

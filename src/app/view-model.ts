@@ -1,6 +1,7 @@
 import { PARAMS } from '../engine/params.ts';
 import type { Warning } from '../engine/safety.ts';
-import type { Activity, Confidence, HourVerdict, NoteKind, SpotDay, Verdict, VerdictKind } from '../engine/verdict.ts';
+import type { SkyWord } from '../engine/sun.ts';
+import { ACTIVITIES, type Activity, type Confidence, type HourVerdict, type NoteKind, type SpotDay, type SunMoment, type Verdict, type VerdictKind } from '../engine/verdict.ts';
 import { payloadDays, romeDate } from '../data/forecast-payload.ts';
 import type { Spot } from '../types.ts';
 import { cap, num1, SEA_NAME, seaWord, windName, windText, type Lang, type Sea } from './i18n.ts';
@@ -33,18 +34,30 @@ function dayOf(g: string | null, now: Date): number {
   return i >= 0 ? i : defaultDay(now);
 }
 
+export const ACTIVITY_SLUG: Record<Activity, string> = {
+  bath: 'bagno',
+  calm: 'mare-calmo',
+  waves: 'mareggiata',
+  walk: 'passeggiata',
+  caves: 'grotte',
+  sun: 'alba-tramonto',
+};
+
+export function readActivity(slug: string | null): Activity | null {
+  return ACTIVITIES.find((a) => ACTIVITY_SLUG[a] === slug) ?? null;
+}
+
 export function readChoice(search: string, now: Date): { day: number; activity: Activity } {
   const p = new URLSearchParams(search);
-  const a = p.get('attivita');
   return {
     day: dayOf(p.get('giorno'), now),
-    activity: a === 'bagno' ? 'bath' : a === 'mare-calmo' ? 'calm' : defaultActivity(now),
+    activity: readActivity(p.get('attivita')) ?? defaultActivity(now),
   };
 }
 
 export function choiceQuery(day: number, activity: Activity, lang: Lang | null = null, now: Date = new Date()): string {
   const g = day === 0 ? 'oggi' : day === 1 ? 'domani' : romeDate(now, day);
-  return `?giorno=${g}&attivita=${activity === 'bath' ? 'bagno' : 'mare-calmo'}${lang ? `&lingua=${lang}` : ''}`;
+  return `?giorno=${g}&attivita=${ACTIVITY_SLUG[activity]}${lang ? `&lingua=${lang}` : ''}`;
 }
 
 // --- Date e link ---
@@ -107,10 +120,31 @@ export function waveText(m: number, lang: Lang = 'it'): string {
   return `${num1(m, lang)}\u00a0m`;
 }
 
-export function spotLine(d: SpotDay, lang: Lang = 'it'): string {
+export function spotLine(d: SpotDay, lang: Lang = 'it', activity: Activity = 'calm'): string {
+  if (activity === 'walk') return `${lang === 'it' ? 'vento' : 'wind'} ${Math.round(d.windKmh)}\u00a0km/h`;
+  if (activity === 'sun' && d.sun) {
+    const what = d.side === 'adriatico' ? (lang === 'it' ? 'alba' : 'sunrise') : lang === 'it' ? 'tramonto' : 'sunset';
+    return `${what} ${timeLabel(new Date(d.sun.ms).toISOString())}, ${SKY[lang][d.sun.sky]}`;
+  }
   const word = seaWord(d.localWaveM, lang);
   if (lang === 'en') return d.localWaveM < 0.1 ? `${word} sea` : `${word} sea, ${num1(d.localWaveM, lang)}\u00a0m waves`;
   return d.localWaveM < 0.1 ? `mare ${word}` : `mare ${word}, onda ${num1(d.localWaveM, lang)}\u00a0m`;
+}
+
+// --- Cielo e vento in parole ---
+
+export const SKY: Record<Lang, Record<SkyWord, string>> = {
+  it: { sereno: 'cielo sereno', 'poche-nuvole': 'poche nuvole', nuvoloso: 'nuvoloso', coperto: 'cielo coperto', pioggia: 'pioggia' },
+  en: { sereno: 'clear sky', 'poche-nuvole': 'a few clouds', nuvoloso: 'cloudy', coperto: 'overcast', pioggia: 'rain' },
+};
+
+export function windWord(kmh: number, lang: Lang = 'it'): string {
+  const w = PARAMS.windWordKmh;
+  const it = lang === 'it';
+  if (kmh < w.light) return it ? 'poco vento' : 'light wind';
+  if (kmh < w.breezy) return it ? 'ventilato' : 'breezy';
+  if (kmh < w.windy) return it ? 'ventoso' : 'windy';
+  return it ? 'vento forte' : 'strong wind';
 }
 
 export function tempsLine(v: Verdict, lang: Lang = 'it'): string {
@@ -123,11 +157,14 @@ export function isRough(day: number): boolean {
   return day >= PARAMS.preciseDays;
 }
 
-export function confidenceText(c: Confidence, lang: Lang = 'it', day = 0): string {
+export function confidenceText(c: Confidence, lang: Lang = 'it', day = 0, activity: Activity = 'calm'): string {
   if (isRough(day)) {
     return lang === 'it'
       ? `Previsione indicativa: a più di ${PARAMS.preciseDays} giorni può cambiare. Ricontrolla il giorno prima.`
       : `Rough forecast: more than ${PARAMS.preciseDays} days ahead it can change. Check again the day before.`;
+  }
+  if (activity === 'sun') {
+    return lang === 'it' ? 'Le nuvole sono difficili da prevedere: ricontrolla il giorno stesso.' : 'Clouds are hard to forecast: check again on the day.';
   }
   if (lang === 'en') {
     if (c === 'alta') return 'Reliable forecast: two weather models agree.';
@@ -139,13 +176,27 @@ export function confidenceText(c: Confidence, lang: Lang = 'it', day = 0): strin
   return 'Previsione incerta: i modelli meteo non concordano sul vento. Ricontrolla più tardi.';
 }
 
+const HEADING: Record<Lang, Record<Activity, [string, string]>> = {
+  it: {
+    bath: ['Dove andare', 'Il mare più calmo, per una passeggiata'],
+    calm: ['Dove andare', 'Le spiagge più riparate'],
+    waves: ['Dove guardarle, da lontano', 'Il mare più mosso'],
+    walk: ['Dove passeggiare', 'I posti meno ventosi'],
+    caves: ['Da dove partono le barche', 'Il mare meno mosso'],
+    sun: ['Dove guardarlo', 'Dove guardarlo'],
+  },
+  en: {
+    bath: ['Where to go', 'The calmest sea, for a walk'],
+    calm: ['Where to go', 'The most sheltered beaches'],
+    waves: ['Where to watch, from a distance', 'The roughest sea'],
+    walk: ['Where to walk', 'The least windy places'],
+    caves: ['Where the boats leave from', 'The calmest sea'],
+    sun: ['Where to watch it', 'Where to watch it'],
+  },
+};
+
 export function spotsHeading(kind: VerdictKind, activity: Activity, lang: Lang = 'it'): string {
-  if (lang === 'en') {
-    if (kind !== 'nessuno') return 'Where to go';
-    return activity === 'bath' ? 'The calmest sea, for a walk' : 'The most sheltered beaches';
-  }
-  if (kind !== 'nessuno') return 'Dove andare';
-  return activity === 'bath' ? 'Il mare più calmo, per una passeggiata' : 'Le spiagge più riparate';
+  return HEADING[lang][activity][kind === 'nessuno' ? 1 : 0];
 }
 
 // --- Frase del verdetto e motivo ---
@@ -153,20 +204,42 @@ export function spotsHeading(kind: VerdictKind, activity: Activity, lang: Lang =
 const SEA_IN: Record<Sea, string> = { ionio: 'sullo Ionio', adriatico: 'sull’Adriatico' };
 const SEA_THE: Record<Sea, string> = { ionio: 'lo Ionio', adriatico: 'l’Adriatico' };
 
-export function verdictSentence(kind: VerdictKind, activity: Activity, day: number, lang: Lang = 'it', now: Date = new Date()): string {
+type Sentences = Record<VerdictKind, (d: string, sea: string, time: string) => string>;
+
+const SENTENCE: Record<Lang, Record<Activity, Sentences>> = {
+  it: {
+    bath: { ionio: (d, s) => `${d} vai ${s}.`, adriatico: (d, s) => `${d} vai ${s}.`, entrambi: (d) => `${d} vanno bene tutti e due i mari.`, nessuno: (d) => `${d} niente bagno.` },
+    calm: { ionio: (d, s) => `${d} il mare più calmo è ${s}.`, adriatico: (d, s) => `${d} il mare più calmo è ${s}.`, entrambi: (d) => `${d} i due mari sono simili.`, nessuno: (d) => `${d} mare mosso su tutti e due i lati.` },
+    waves: { ionio: (d, s) => `${d} le onde più grandi sono ${s}.`, adriatico: (d, s) => `${d} le onde più grandi sono ${s}.`, entrambi: (d) => `${d} onde grandi su tutti e due i mari.`, nessuno: (d) => `${d} niente mareggiata: il mare è tranquillo.` },
+    walk: { ionio: (d, s) => `${d} per passeggiare meglio ${s}.`, adriatico: (d, s) => `${d} per passeggiare meglio ${s}.`, entrambi: (d) => `${d} si passeggia bene su tutte e due le coste.`, nessuno: (d) => `${d} vento o pioggia: brutta giornata per passeggiare.` },
+    caves: { ionio: (d, s) => `${d} per le grotte vai ${s}.`, adriatico: (d, s) => `${d} per le grotte vai ${s}.`, entrambi: (d) => `${d} mare buono per le grotte su tutti e due i lati.`, nessuno: (d) => `${d} mare mosso: le gite alle grotte potrebbero non partire.` },
+    sun: { ionio: (d, _s, t) => `${d} meglio il tramonto sullo Ionio, alle ${t}.`, adriatico: (d, _s, t) => `${d} meglio l’alba sull’Adriatico, alle ${t}.`, entrambi: (d) => `${d} cielo libero all’alba e al tramonto.`, nessuno: (d) => `${d} nuvole all’alba e al tramonto.` },
+  },
+  en: {
+    bath: { ionio: (d, s) => `${d}, go to the ${s}.`, adriatico: (d, s) => `${d}, go to the ${s}.`, entrambi: (d) => `${d} both seas are fine.`, nessuno: (d) => `${d}, no swimming.` },
+    calm: { ionio: (d, s) => `${d} the calmest sea is the ${s}.`, adriatico: (d, s) => `${d} the calmest sea is the ${s}.`, entrambi: (d) => `${d} the two seas are much the same.`, nessuno: (d) => `${d} the sea is rough on both sides.` },
+    waves: { ionio: (d, s) => `${d} the biggest waves are on the ${s}.`, adriatico: (d, s) => `${d} the biggest waves are on the ${s}.`, entrambi: (d) => `${d} big waves on both seas.`, nessuno: (d) => `${d} no big waves: the sea is quiet.` },
+    walk: { ionio: (d, s) => `${d} the ${s} coast is better for a walk.`, adriatico: (d, s) => `${d} the ${s} coast is better for a walk.`, entrambi: (d) => `${d} both coasts are good for a walk.`, nessuno: (d) => `${d} wind or rain: not a good day for a walk.` },
+    caves: { ionio: (d, s) => `${d}, for the caves go to the ${s} side.`, adriatico: (d, s) => `${d}, for the caves go to the ${s} side.`, entrambi: (d) => `${d} the sea is fine for the caves on both sides.`, nessuno: (d) => `${d} the sea is rough: cave boat trips may not run.` },
+    sun: { ionio: (d, _s, t) => `${d} the sunset over the Ionian looks better, at ${t}.`, adriatico: (d, _s, t) => `${d} the sunrise over the Adriatic looks better, at ${t}.`, entrambi: (d) => `${d} clear skies at both sunrise and sunset.`, nessuno: (d) => `${d} clouds at both sunrise and sunset.` },
+  },
+};
+
+const SEA_FOR: Record<Activity, Record<Sea, string>> = {
+  bath: SEA_IN,
+  calm: SEA_THE,
+  waves: SEA_IN,
+  walk: SEA_THE,
+  caves: SEA_IN,
+  sun: SEA_IN,
+};
+
+export function verdictSentence(kind: VerdictKind, activity: Activity, day: number, lang: Lang = 'it', now: Date = new Date(), sun: Verdict['sun'] = null): string {
   const d = dayWord(day, lang, now);
-  if (lang === 'en') {
-    if (kind === 'ionio' || kind === 'adriatico') {
-      return activity === 'bath' ? `${d}, go to the ${SEA_NAME.en[kind]}.` : `${d} the calmest sea is the ${SEA_NAME.en[kind]}.`;
-    }
-    if (kind === 'entrambi') return activity === 'bath' ? `${d} both seas are fine.` : `${d} the two seas are much the same.`;
-    return activity === 'bath' ? `${d}, no swimming.` : `${d} the sea is rough on both sides.`;
-  }
-  if (kind === 'ionio' || kind === 'adriatico') {
-    return activity === 'bath' ? `${d} vai ${SEA_IN[kind]}.` : `${d} il mare più calmo è ${SEA_THE[kind]}.`;
-  }
-  if (kind === 'entrambi') return activity === 'bath' ? `${d} vanno bene tutti e due i mari.` : `${d} i due mari sono simili.`;
-  return activity === 'bath' ? `${d} niente bagno.` : `${d} mare mosso su tutti e due i lati.`;
+  const sea = kind === 'ionio' || kind === 'adriatico' ? (lang === 'it' ? SEA_FOR[activity][kind] : SEA_NAME.en[kind]) : '';
+  const moment = kind === 'ionio' ? sun?.set : kind === 'adriatico' ? sun?.rise : null;
+  const time = moment ? timeLabel(new Date(moment.ms).toISOString()) : '';
+  return SENTENCE[lang][activity][kind](d, sea, time);
 }
 
 const NOTE: Record<Lang, Record<NoteKind, string>> = {
@@ -176,13 +249,16 @@ const NOTE: Record<Lang, Record<NoteKind, string>> = {
 
 export function explain(v: Verdict, lang: Lang = 'it'): string {
   const it = lang === 'it';
+  if (v.activity === 'sun') return sunText(v, lang);
   const wind = windText(v.wind, lang);
   const later = v.windLater ? (it ? ` Nel pomeriggio gira a ${v.windLater.name}.` : ` In the afternoon it turns to ${windName(v.windLater.name, lang)}.`) : '';
   const note = v.note ? `${NOTE[lang][v.note]} ` : '';
+  if (v.activity === 'walk') return `${note}${wind}.${later}`;
+  const skipper = v.activity === 'caves' ? (it ? ' Il percorso lo decide lo skipper in base al mare.' : ' The skipper chooses the route depending on the sea.') : '';
   const io = seaWord(v.sides.ionio.typicalWaveM, lang);
   const ad = seaWord(v.sides.adriatico.typicalWaveM, lang);
   if (v.kind !== 'ionio' && v.kind !== 'adriatico') {
-    return `${note}${wind}: ${SEA_NAME[lang].ionio} ${io}, ${SEA_NAME[lang].adriatico} ${ad}.${later}`;
+    return `${note}${wind}: ${SEA_NAME[lang].ionio} ${io}, ${SEA_NAME[lang].adriatico} ${ad}.${later}${skipper}`;
   }
   const counts = new Map<string, number>();
   for (const d of v.sides[v.kind].best) for (const h of d.hours) counts.set(h.wind, (counts.get(h.wind) ?? 0) + 1);
@@ -191,26 +267,38 @@ export function explain(v: Verdict, lang: Lang = 'it'): string {
   const light = v.wind.kmh < PARAMS.lightWindKmh;
   if (it) {
     const how = rel === 'da terra' ? 'arriva da terra' : rel === 'di lato' ? 'soffia di lato' : 'arriva dal mare';
-    return `${note}${wind}: ${SEA_IN[v.kind]} ${light ? '' : `${how}, `}mare ${sea}.${later}`;
+    return `${note}${wind}: ${SEA_IN[v.kind]} ${light ? '' : `${how}, `}mare ${sea}.${later}${skipper}`;
   }
   const how = rel === 'da terra' ? 'it blows from the land' : rel === 'di lato' ? 'it blows along the coast' : 'it blows from the sea';
-  return `${note}${wind}: on the ${SEA_NAME.en[v.kind]} ${light ? 'the sea is' : `${how} and the sea is`} ${sea}.${later}`;
+  return `${note}${wind}: on the ${SEA_NAME.en[v.kind]} ${light ? 'the sea is' : `${how} and the sea is`} ${sea}.${later}${skipper}`;
+}
+
+function sunText(v: Verdict, lang: Lang): string {
+  const it = lang === 'it';
+  const part = (m: SunMoment | null | undefined, rise: boolean) => {
+    if (!m) return '';
+    const t = timeLabel(new Date(m.ms).toISOString());
+    const sky = SKY[lang][m.sky];
+    if (it) return rise ? `Alba alle ${t} sull’Adriatico: ${sky}.` : `Tramonto alle ${t} sullo Ionio: ${sky}.`;
+    return rise ? `Sunrise at ${t} over the Adriatic: ${sky}.` : `Sunset at ${t} over the Ionian: ${sky}.`;
+  };
+  return [part(v.sun?.rise, true), part(v.sun?.set, false)].filter(Boolean).join(' ');
 }
 
 // --- Ora per ora ---
 
 const HOUR_PHRASE: Record<Lang, Record<VerdictKind, (a: Activity) => string>> = {
   it: {
-    ionio: () => 'meglio lo Ionio',
-    adriatico: () => 'meglio l’Adriatico',
-    entrambi: () => 'vanno bene tutti e due',
-    nessuno: (a) => (a === 'bath' ? 'niente bagno' : 'mosso ovunque'),
+    ionio: (a) => (a === 'waves' ? 'onde più grandi sullo Ionio' : 'meglio lo Ionio'),
+    adriatico: (a) => (a === 'waves' ? 'onde più grandi sull’Adriatico' : 'meglio l’Adriatico'),
+    entrambi: (a) => (a === 'waves' ? 'onde su tutti e due' : 'vanno bene tutti e due'),
+    nessuno: (a) => (a === 'bath' ? 'niente bagno' : a === 'waves' ? 'mare tranquillo' : a === 'walk' ? 'vento o pioggia' : 'mosso ovunque'),
   },
   en: {
-    ionio: () => 'Ionian is better',
-    adriatico: () => 'Adriatic is better',
-    entrambi: () => 'both are fine',
-    nessuno: (a) => (a === 'bath' ? 'no swimming' : 'rough everywhere'),
+    ionio: (a) => (a === 'waves' ? 'bigger waves on the Ionian' : 'Ionian is better'),
+    adriatico: (a) => (a === 'waves' ? 'bigger waves on the Adriatic' : 'Adriatic is better'),
+    entrambi: (a) => (a === 'waves' ? 'waves on both' : 'both are fine'),
+    nessuno: (a) => (a === 'bath' ? 'no swimming' : a === 'waves' ? 'quiet sea' : a === 'walk' ? 'wind or rain' : 'rough everywhere'),
   },
 };
 
@@ -261,6 +349,10 @@ export function warningText(w: Warning, lang: Lang = 'it'): string {
       return it
         ? `A ${w.spot} onda di ${num1(w.waveM, lang)}\u00a0m dritta verso riva: sulla sabbia possono formarsi correnti che tirano al largo. Fai il bagno vicino al bagnino.`
         : `At ${w.spot}, ${num1(w.waveM, lang)}\u00a0m waves hit the shore head-on: on sandy beaches rip currents can pull you out to sea. Swim near a lifeguard.`;
+    case 'da-lontano':
+      return it
+        ? 'Guarda le onde da lontano, da una strada o da un belvedere: mai sugli scogli o sui moli, le onde grandi arrivano all’improvviso.'
+        : 'Watch the waves from a distance, from a road or a lookout: never on rocks or piers, because big waves arrive without warning.';
     case 'vento-da-terra':
       return it
         ? `Vento da terra a ${w.spot}: occhio a materassini e SUP, il vento spinge al largo.`
