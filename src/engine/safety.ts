@@ -67,7 +67,7 @@ export function safetyWarnings(days: SpotDay[], top: SpotDay | undefined): Warni
   if (rough.length) out.push({ kind: 'mareggiata', sides: rough.map((r) => r.side), waveM: Math.max(...rough.map((r) => r.waveM)), tomorrow: false });
   if (top) {
     const rip = ripWaveM(top);
-    if (rip !== null) out.push({ kind: 'risacca', spot: top.spot.name, waveM: rip });
+    if (rip !== null && top.spot.bottom !== 'scoglio') out.push({ kind: 'risacca', spot: top.spot.name, waveM: rip });
     if (top.hours.some((h) => h.wind === 'da terra' && h.windKmh > PARAMS.offshoreWarnKmh)) out.push({ kind: 'vento-da-terra', spot: top.spot.name });
   }
   return out;

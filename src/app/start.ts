@@ -1,6 +1,6 @@
 import { PARAMS } from '../engine/params.ts';
 import { pickSpots, type SpotDay, type Verdict } from '../engine/verdict.ts';
-import type { Place, PlacesFile } from '../types.ts';
+import type { Bottom, Place, PlacesFile } from '../types.ts';
 import type { Lang } from './i18n.ts';
 
 // --- Punto di partenza: tempi in auto da una tabella pronta, posizione mai inviata ---
@@ -53,22 +53,36 @@ export function nearestPlace(places: Place[], lat: number, lon: number): Place |
   return best && best.km <= PARAMS.nearestPlaceMaxKm ? best.p : null;
 }
 
-// --- Spiagge consigliate entro il tempo scelto ---
+// --- Tipo di spiaggia: le miste valgono per tutti e due i filtri ---
 
-function candidates(v: Verdict): SpotDay[] {
-  return v.kind === 'ionio' || v.kind === 'adriatico' ? v.ranking.filter((d) => d.spot.side === v.kind) : v.ranking;
+export type BottomFilter = 'sabbia' | 'scogli' | null;
+
+export function readBottom(raw: string | null): BottomFilter {
+  return raw === 'sabbia' || raw === 'scogli' ? raw : null;
 }
 
-export function suggestedSpots(v: Verdict, reach: Reach | null = null): SpotDay[] {
-  if (!reach || reach.maxMin === null) return v.kind === 'ionio' || v.kind === 'adriatico' ? v.sides[v.kind].best : pickSpots(v.ranking);
-  const max = reach.maxMin;
-  const near = candidates(v).filter((d) => (reach.minutes.get(d.spot.id) ?? Infinity) <= max);
+export function bottomOk(b: Bottom, f: BottomFilter): boolean {
+  if (f === null || b === 'misto') return true;
+  return f === 'sabbia' ? b === 'sabbia' : b === 'scoglio';
+}
+
+// --- Spiagge consigliate entro il tempo scelto ---
+
+function candidates(v: Verdict, bottom: BottomFilter): SpotDay[] {
+  const side = v.kind === 'ionio' || v.kind === 'adriatico' ? v.ranking.filter((d) => d.spot.side === v.kind) : v.ranking;
+  return side.filter((d) => bottomOk(d.spot.bottom, bottom));
+}
+
+export function suggestedSpots(v: Verdict, reach: Reach | null = null, bottom: BottomFilter = null): SpotDay[] {
+  const max = reach?.maxMin ?? null;
+  if (max === null && bottom === null) return v.kind === 'ionio' || v.kind === 'adriatico' ? v.sides[v.kind].best : pickSpots(v.ranking);
+  const near = candidates(v, bottom).filter((d) => max === null || (reach?.minutes.get(d.spot.id) ?? Infinity) <= max);
   return near.length ? pickSpots(near) : [];
 }
 
-export function closestSpot(v: Verdict, reach: Reach): SpotDay | null {
+export function closestSpot(v: Verdict, reach: Reach, bottom: BottomFilter = null): SpotDay | null {
   let best: SpotDay | null = null;
-  for (const d of candidates(v)) {
+  for (const d of candidates(v, bottom)) {
     const m = reach.minutes.get(d.spot.id);
     if (m !== undefined && (!best || m < (reach.minutes.get(best.spot.id) ?? Infinity))) best = d;
   }
@@ -90,15 +104,35 @@ export function startLabel(reach: Reach | null, lang: Lang = 'it'): string {
   return reach.maxMin === null ? `${from} ${reach.place.name}` : `${from} ${reach.place.name}, ${within} ${minutesText(reach.maxMin)}`;
 }
 
-export function noneInReach(v: Verdict, reach: Reach, closest: SpotDay, lang: Lang = 'it'): string {
+const BOTTOM_TEXT: Record<Lang, Record<Bottom, string>> = {
+  it: { sabbia: 'sabbia', scoglio: 'scogli', misto: 'sabbia e scogli' },
+  en: { sabbia: 'sand', scoglio: 'rocks', misto: 'sand and rocks' },
+};
+
+export function bottomText(b: Bottom, lang: Lang = 'it'): string {
+  return BOTTOM_TEXT[lang][b];
+}
+
+function whatBeach(v: Verdict, bottom: BottomFilter, lang: Lang): string {
+  if (lang === 'en') {
+    const kind = bottom === 'sabbia' ? 'sandy ' : bottom === 'scogli' ? 'rocky ' : '';
+    const sea = v.kind === 'ionio' ? 'Ionian ' : v.kind === 'adriatico' ? 'Adriatic ' : '';
+    return `No ${kind}${sea}beach`;
+  }
+  const kind = bottom === 'sabbia' ? ' di sabbia' : bottom === 'scogli' ? ' con gli scogli' : '';
+  const sea = v.kind === 'ionio' ? ' dello Ionio' : v.kind === 'adriatico' ? ' dell’Adriatico' : '';
+  return `Nessuna spiaggia${kind}${sea}`;
+}
+
+export function noneInReach(v: Verdict, reach: Reach, closest: SpotDay, lang: Lang = 'it', bottom: BottomFilter = null): string {
   const m = minutesText(reach.minutes.get(closest.spot.id) ?? 0);
   const max = minutesText(reach.maxMin ?? 0);
-  if (lang === 'en') {
-    const sea = v.kind === 'ionio' ? 'Ionian ' : v.kind === 'adriatico' ? 'Adriatic ' : '';
-    return `No ${sea}beach within ${max} of ${reach.place.name}. The closest is ${closest.spot.name}, ${m} away.`;
-  }
-  const sea = v.kind === 'ionio' ? ' dello Ionio' : v.kind === 'adriatico' ? ' dell’Adriatico' : '';
-  return `Nessuna spiaggia${sea} entro ${max} da ${reach.place.name}. La più vicina è ${closest.spot.name}, a ${m}.`;
+  if (lang === 'en') return `${whatBeach(v, bottom, lang)} within ${max} of ${reach.place.name}. The closest is ${closest.spot.name}, ${m} away.`;
+  return `${whatBeach(v, bottom, lang)} entro ${max} da ${reach.place.name}. La più vicina è ${closest.spot.name}, a ${m}.`;
+}
+
+export function noneOfBottom(v: Verdict, bottom: BottomFilter, lang: Lang = 'it'): string {
+  return `${whatBeach(v, bottom, lang)}.`;
 }
 
 export function geoErrorText(code: number, lang: Lang = 'it'): string {

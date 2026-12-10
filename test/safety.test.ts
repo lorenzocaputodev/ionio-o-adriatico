@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { explain, needsOfficialLink, shownWarnings, warningText } from '../src/app/view-model.ts';
-import { ripWaveM } from '../src/engine/safety.ts';
+import { ripWaveM, safetyWarnings } from '../src/engine/safety.ts';
 import { scoreHour } from '../src/engine/score.ts';
 import { dayVerdict, type SpotDay, type Verdict } from '../src/engine/verdict.ts';
 import type { HourForecast, Spot, SpotsFile } from '../src/types.ts';
@@ -133,5 +133,16 @@ describe('correnti di risacca', () => {
 
   it('una sola ora: niente avviso', () => {
     expect(ripWaveM(day(0.6, 180, 1))).toBeNull();
+  });
+
+  it('su uno scoglio niente avviso di risacca, sulla sabbia sì', () => {
+    const rip = (bottom: Spot['bottom']) => {
+      const d = day(0.6, 180);
+      const withBottom = { ...d, spot: { ...d.spot, bottom } };
+      return safetyWarnings([withBottom], withBottom).map((w) => w.kind);
+    };
+    expect(rip('scoglio')).not.toContain('risacca');
+    expect(rip('sabbia')).toContain('risacca');
+    expect(rip('misto')).toContain('risacca');
   });
 });

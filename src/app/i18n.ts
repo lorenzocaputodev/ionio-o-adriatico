@@ -116,6 +116,10 @@ export const UI = {
     mapData: 'Costa, località e strade:',
     driveTimes: 'tempi in auto:',
     privacy: 'Privacy',
+    bottomGroup: 'Tipo di spiaggia',
+    allBeaches: 'Tutte',
+    sand: 'Sabbia',
+    rocks: 'Scogli',
   },
   en: {
     skip: 'Skip to the verdict',
@@ -165,5 +169,9 @@ export const UI = {
     mapData: 'Coast, places and roads:',
     driveTimes: 'driving times:',
     privacy: 'Privacy',
+    bottomGroup: 'Type of beach',
+    allBeaches: 'All',
+    sand: 'Sand',
+    rocks: 'Rocks',
   },
 } as const satisfies Record<Lang, Record<string, string>>;

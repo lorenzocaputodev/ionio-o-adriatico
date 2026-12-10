@@ -11,16 +11,20 @@ import { readLang } from './lang.ts';
 import { mapSvg, type SeaRole } from './map.ts';
 import { dropPins, onMotionChange, playAfterRender, reducedMotion, snapshot } from './motion.ts';
 import {
+  bottomText,
   closestSpot,
   geoErrorText,
   MAX_MINUTES,
   minutesText,
   nearestPlace,
   noneInReach,
+  noneOfBottom,
   reachFrom,
+  readBottom,
   readStart,
   startLabel,
   suggestedSpots,
+  type BottomFilter,
   type Reach,
   type StartChoice,
 } from './start.ts';
@@ -57,6 +61,7 @@ const zoneName = new Map(file.zones.map((z) => [z.id, z.name]));
 const STORE_KEY = 'previsioni-v1';
 const START_KEY = 'partenza-v1';
 const LANG_KEY = 'lingua-v1';
+const BOTTOM_KEY = 'fondo-v1';
 const SEAS: Sea[] = ['ionio', 'adriatico'];
 
 interface State {
@@ -67,6 +72,7 @@ interface State {
   lang: Lang;
   langExplicit: boolean;
   start: StartChoice;
+  bottom: BottomFilter;
   startOpen: boolean;
   startMsg: string;
 }
@@ -103,6 +109,7 @@ const state: State = {
   lang: langChoice.lang,
   langExplicit: langChoice.explicit,
   start: readStart(safeGet(START_KEY)),
+  bottom: readBottom(safeGet(BOTTOM_KEY)),
   startOpen: false,
   startMsg: '',
 };
@@ -181,10 +188,11 @@ function warningsBlock(v: Verdict): string {
 }
 
 function shownSpots(v: Verdict, r: Reach | null): { spots: SpotDay[]; note: string } {
-  const spots = suggestedSpots(v, r);
-  if (spots.length || !r) return { spots, note: '' };
-  const closest = closestSpot(v, r);
-  return closest ? { spots: [closest], note: noneInReach(v, r, closest, state.lang) } : { spots: [], note: '' };
+  const spots = suggestedSpots(v, r, state.bottom);
+  if (spots.length) return { spots, note: '' };
+  const closest = r ? closestSpot(v, r, state.bottom) : null;
+  if (r && closest) return { spots: [closest], note: noneInReach(v, r, closest, state.lang, state.bottom) };
+  return { spots: [], note: noneOfBottom(v, state.bottom, state.lang) };
 }
 
 function startPanel(r: Reach | null): string {
@@ -207,6 +215,17 @@ ${times}
 </div>`;
 }
 
+function bottomRow(): string {
+  const u = t();
+  const options: [BottomFilter, string, string][] = [
+    [null, 'fondo-tutte', u.allBeaches],
+    ['sabbia', 'fondo-sabbia', u.sand],
+    ['scogli', 'fondo-scogli', u.rocks],
+  ];
+  const buttons = options.map(([f, id, label]) => `<button type="button" id="${id}" data-bottom="${f ?? ''}" aria-pressed="${state.bottom === f}">${label}</button>`).join('');
+  return `<div class="partenza-tempo fondo" role="group" aria-label="${u.bottomGroup}">${buttons}</div>`;
+}
+
 function spotsList(v: Verdict): string {
   const l = state.lang;
   const r = reach();
@@ -217,7 +236,7 @@ function spotsList(v: Verdict): string {
       const time = minutes !== undefined ? ` · <span class="spiaggia-tempo">${esc(minutesText(minutes))}</span>` : '';
       return `<li data-rank="${i + 1}">
 <span class="num" aria-hidden="true">${i + 1}</span>
-<div class="spiaggia-testo"><p class="spiaggia-nome">${esc(d.spot.name)}</p><p class="spiaggia-info">${esc(zoneLabel(d.spot.zone, zoneName.get(d.spot.zone) ?? '', l))}, ${esc(spotLine(d, l))}${time}</p></div>
+<div class="spiaggia-testo"><p class="spiaggia-nome">${esc(d.spot.name)}</p><p class="spiaggia-info">${esc(zoneLabel(d.spot.zone, zoneName.get(d.spot.zone) ?? '', l))} · ${esc(bottomText(d.spot.bottom, l))} · ${esc(spotLine(d, l))}${time}</p></div>
 <a class="spiaggia-link" href="${directionsUrl(d.spot)}" target="_blank" rel="noopener" aria-label="${t().directionsTo} ${esc(d.spot.name)}">${t().go}<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 3l5 5-5 5"/></svg></a>
 </li>`;
     })
@@ -225,6 +244,7 @@ function spotsList(v: Verdict): string {
   const toggle = `<button type="button" class="partenza-btn" id="partenza-btn" data-start-toggle aria-expanded="${state.startOpen}" aria-controls="partenza">${esc(startLabel(r, l))}</button>`;
   return `<section class="scheda spiagge" aria-labelledby="spiagge-titolo"><div class="spiagge-testa"><h2 id="spiagge-titolo">${esc(spotsHeading(v.kind, v.activity, l))}</h2>${toggle}</div>
 ${state.startOpen ? startPanel(r) : ''}
+${bottomRow()}
 ${note ? `<p class="spiagge-nota">${esc(note)}</p>` : ''}<ol>${items}</ol></section>`;
 }
 
@@ -450,6 +470,14 @@ document.addEventListener('click', (e) => {
     render();
   } else if (el.hasAttribute('data-start-gps')) locate();
   else setStart(state.start.place, el.dataset.startMax ? Number(el.dataset.startMax) : null);
+});
+
+document.addEventListener('click', (e) => {
+  const el = (e.target as HTMLElement).closest<HTMLElement>('[data-bottom]');
+  if (!el) return;
+  state.bottom = readBottom(el.dataset.bottom ?? null);
+  safeSet(BOTTOM_KEY, state.bottom ?? '');
+  render();
 });
 
 document.addEventListener('change', (e) => {

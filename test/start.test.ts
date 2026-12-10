@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { closestSpot, geoErrorText, minutesText, nearestPlace, noneInReach, reachFrom, readStart, startLabel, suggestedSpots, type Reach } from '../src/app/start.ts';
+import { bottomOk, closestSpot, geoErrorText, minutesText, nearestPlace, noneInReach, reachFrom, readStart, startLabel, suggestedSpots, type Reach } from '../src/app/start.ts';
 import { dayVerdict } from '../src/engine/verdict.ts';
 import type { HourForecast, Place, PlacesFile, SpotsFile } from '../src/types.ts';
 
@@ -121,5 +121,32 @@ describe('tabella dei tempi in auto', () => {
   });
   it('ogni località ha un tempo per ogni spiaggia', () => {
     expect(places.places.every((p) => p.minutes.length === places.spotIds.length && p.minutes.every((m) => m !== null))).toBe(true);
+  });
+});
+
+// --- Tipo di spiaggia (tramontana: vince lo Ionio) ---
+
+describe('sabbia o scogli', () => {
+  it('le spiagge miste valgono per tutti e due i filtri', () => {
+    expect([bottomOk('sabbia', 'scogli'), bottomOk('scoglio', 'scogli'), bottomOk('misto', 'scogli'), bottomOk('misto', 'sabbia'), bottomOk('scoglio', null)]).toEqual([false, true, true, true, true]);
+  });
+
+  it('filtro scogli: solo scogli o miste, sempre dello Ionio', () => {
+    const spots = suggestedSpots(v, null, 'scogli');
+    expect(spots.length).toBeGreaterThan(0);
+    expect(spots.every((d) => d.spot.side === 'ionio' && d.spot.bottom !== 'sabbia')).toBe(true);
+  });
+
+  it('filtro sabbia: niente scogli', () => {
+    expect(suggestedSpots(v, null, 'sabbia').every((d) => d.spot.bottom !== 'scoglio')).toBe(true);
+  });
+
+  it('filtro e tempo insieme: la più vicina tra quelle con gli scogli', () => {
+    const r: Reach = { place: lecce, maxMin: 15, minutes: new Map(file.spots.map((s) => [s.id, s.id === 'porto-selvaggio' ? 20 : 90])) };
+    expect(suggestedSpots(v, r, 'scogli')).toEqual([]);
+    const c = closestSpot(v, r, 'scogli');
+    expect(c?.spot.id).toBe('porto-selvaggio');
+    expect(noneInReach(v, r, c!, 'it', 'scogli')).toBe(`Nessuna spiaggia con gli scogli dello Ionio entro 15\u00a0min da Lecce. La più vicina è Porto Selvaggio, a 20\u00a0min.`);
+    expect(noneInReach(v, r, c!, 'en', 'scogli')).toBe(`No rocky Ionian beach within 15\u00a0min of Lecce. The closest is Porto Selvaggio, 20\u00a0min away.`);
   });
 });

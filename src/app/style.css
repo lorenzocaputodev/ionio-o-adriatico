@@ -828,6 +828,9 @@ p.partenza-campo {
   flex-wrap: wrap;
   gap: 0.375rem;
 }
+.fondo {
+  margin-top: 0.75rem;
+}
 .partenza-tempo button[aria-pressed='true'] {
   background: var(--ink);
   border-color: var(--ink);
