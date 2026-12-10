@@ -1,7 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { choiceQuery, explain, readChoice, spotLine, verdictSentence } from '../src/app/view-model.ts';
-import { handleVote, readVote, type VoteDb } from '../src/data/votes.ts';
 import { romeHour, seesSun, skyHours, skyScore, skyWord, sunEvents } from '../src/engine/sun.ts';
 import { activitySide, dayVerdict } from '../src/engine/verdict.ts';
 import type { HourForecast, SkyHour, SpotsFile } from '../src/types.ts';
@@ -208,39 +207,5 @@ describe('attività nell’indirizzo', () => {
     expect(readChoice('?attivita=boh', now).activity).toBe('calm');
     expect(choiceQuery(0, 'walk')).toBe('?giorno=oggi&attivita=passeggiata');
     expect(choiceQuery(1, 'waves')).toBe('?giorno=domani&attivita=mareggiata');
-  });
-});
-
-// --- Voti ---
-
-function fakeDb(): VoteDb & { calls: unknown[][] } {
-  const calls: unknown[][] = [];
-  return { calls, prepare: () => ({ bind: (...v: unknown[]) => ({ run: async () => calls.push(v) }) }) };
-}
-const post = (body: string, type = 'application/json') => new Request('https://x/api/voto', { method: 'POST', headers: { 'content-type': type }, body });
-
-describe('voti', () => {
-  it('accetta solo le attività in arrivo', () => {
-    expect(readVote({ attivita: 'surf' })).toBe('surf');
-    expect(readVote({ attivita: 'bagno' })).toBeNull();
-    expect(readVote('surf')).toBeNull();
-  });
-  it('un voto valido aumenta il conteggio di quell’attività', async () => {
-    const db = fakeDb();
-    const res = await handleVote(post('{"attivita":"pesca"}'), db);
-    expect(res.status).toBe(204);
-    expect(db.calls).toEqual([['pesca']]);
-  });
-  it('rifiuta richieste sbagliate senza toccare il conteggio', async () => {
-    const db = fakeDb();
-    expect((await handleVote(post('{"attivita":"golf"}'), db)).status).toBe(400);
-    expect((await handleVote(post('non json'), db)).status).toBe(400);
-    expect((await handleVote(new Request('https://x/api/voto'), db)).status).toBe(405);
-    expect((await handleVote(post('{"attivita":"surf"}', 'text/plain'), db)).status).toBe(415);
-    expect((await handleVote(post(`{"attivita":"surf","x":"${'a'.repeat(300)}"}`), db)).status).toBe(413);
-    expect(db.calls).toEqual([]);
-  });
-  it('senza database risponde che i voti non sono disponibili', async () => {
-    expect((await handleVote(post('{"attivita":"kite"}'), undefined)).status).toBe(503);
   });
 });

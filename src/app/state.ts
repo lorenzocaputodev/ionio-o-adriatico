@@ -1,6 +1,5 @@
 import spotsFile from '../../data/spots.json' with { type: 'json' };
 import { isPayload, romeDate, type ForecastPayload } from '../data/forecast-payload.ts';
-import { FUTURE_ACTIVITIES, type FutureActivity } from '../data/votes.ts';
 import { closedForBath } from '../engine/water.ts';
 import { dayVerdict, type Activity, type Verdict } from '../engine/verdict.ts';
 import type { PlacesFile, SpotsFile } from '../types.ts';
@@ -24,8 +23,6 @@ export const STORE_KEY = 'previsioni-v1';
 export const START_KEY = 'partenza-v1';
 export const LANG_KEY = 'lingua-v1';
 export const BOTTOM_KEY = 'fondo-v1';
-export const VOTES_KEY = 'voti-v1';
-export const FUTURE = FUTURE_ACTIVITIES;
 export const SEAS: Sea[] = ['ionio', 'adriatico'];
 
 export interface State {
@@ -39,10 +36,7 @@ export interface State {
   bottom: BottomFilter;
   startOpen: boolean;
   startMsg: string;
-  voted: FutureActivity[];
-  voteMsg: 'voteThanks' | 'voteError' | null;
   shareMsg: 'shareError' | 'shareReady' | null;
-  voting: FutureActivity | null;
   installHelp: boolean;
 }
 
@@ -60,14 +54,9 @@ export function safeSet(key: string, value: string): void {
   } catch {}
 }
 
-function readVotes(): FutureActivity[] {
-  try {
-    const x: unknown = JSON.parse(safeGet(VOTES_KEY) ?? '[]');
-    return Array.isArray(x) ? FUTURE.filter((a) => x.includes(a)) : [];
-  } catch {
-    return [];
-  }
-}
+try {
+  localStorage.removeItem('voti-v1');
+} catch {}
 
 function readStored(): ForecastPayload | null {
   try {
@@ -90,10 +79,7 @@ export const state: State = {
   bottom: readBottom(safeGet(BOTTOM_KEY)),
   startOpen: false,
   startMsg: '',
-  voted: readVotes(),
-  voteMsg: null,
   shareMsg: null,
-  voting: null,
   installHelp: false,
 };
 

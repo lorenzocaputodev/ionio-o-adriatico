@@ -137,9 +137,9 @@ export function noneOfBottom(v: Verdict, bottom: BottomFilter, lang: Lang = 'it'
 
 export function geoErrorText(code: number, lang: Lang = 'it'): string {
   if (lang === 'en') {
-    if (code === 1) return 'Location is blocked for this site: allow it from the icon next to the address and reload the page, or pick a place from the list.';
-    if (code === 3) return 'Your location is taking too long: try again, or pick a place from the list.';
-    return 'Your device cannot find its location (on a PC, check that location is on in the system settings): meanwhile pick a place from the list.';
+    if (code === 1) return 'Location is blocked for this site. Allow it from the icon next to the address and reload, or pick a place from the list.';
+    if (code === 3) return 'Finding your location is taking too long. Try again, or pick a place from the list.';
+    return 'Your device can’t find its location. On a PC, check that location is turned on in the system settings. Meanwhile, pick a place from the list.';
   }
   if (code === 1) return 'Posizione bloccata per questo sito: permettila dal simbolo accanto all’indirizzo e ricarica la pagina, oppure scegli una località dall’elenco.';
   if (code === 3) return 'La posizione ci mette troppo ad arrivare: riprova, oppure scegli una località dall’elenco.';

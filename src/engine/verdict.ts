@@ -8,8 +8,8 @@ import { windName } from './wind.ts';
 
 // --- Tipi ---
 
-export type Activity = 'calm' | 'bath' | 'waves' | 'walk' | 'caves' | 'sun';
-export const ACTIVITIES: Activity[] = ['bath', 'calm', 'waves', 'walk', 'caves', 'sun'];
+export type Activity = 'calm' | 'bath' | 'waves' | 'walk' | 'caves' | 'sun' | 'surf' | 'kite';
+export const ACTIVITIES: Activity[] = ['bath', 'calm', 'waves', 'walk', 'caves', 'sun', 'surf', 'kite'];
 export type VerdictKind = 'adriatico' | 'ionio' | 'entrambi' | 'nessuno';
 export type Confidence = 'alta' | 'media' | 'bassa';
 export type NoteKind = 'pioggia' | 'freddo' | 'temporali';
@@ -21,6 +21,7 @@ export interface SpotDay {
   score: number;
   localWaveM: number;
   windKmh: number;
+  periodS: number | null;
   hours: HourScore[];
   sun?: SunMoment;
 }
@@ -35,6 +36,7 @@ interface SideSummary {
   score: number;
   typicalWaveM: number;
   typicalWindKmh: number;
+  typicalPeriodS: number | null;
   best: SpotDay[];
 }
 
@@ -103,6 +105,11 @@ export function seaState(m: number): string {
   return 'agitato';
 }
 
+function periodOf(hours: HourForecast[]): number | null {
+  const ps = hours.map((h) => h.wavePeriodS).filter((p): p is number => p !== null);
+  return ps.length ? mean(ps) : null;
+}
+
 function inWindow(time: string, date: string, from: number, to: number): boolean {
   if (!time.startsWith(date)) return false;
   const hour = Number(time.slice(11, 13));
@@ -155,11 +162,13 @@ function hourValue(h: HourScore, activity: Activity): number {
   if (activity === 'bath') return h.bath;
   if (activity === 'waves') return h.show;
   if (activity === 'walk') return h.walk;
+  if (activity === 'surf') return h.surf;
+  if (activity === 'kite') return h.kite;
   return h.calm;
 }
 
 function tieBreak(a: SpotDay, b: SpotDay, activity: Activity): number {
-  if (activity === 'waves') return b.localWaveM - a.localWaveM;
+  if (activity === 'waves' || activity === 'surf') return b.localWaveM - a.localWaveM;
   if (activity === 'walk') return a.windKmh - b.windKmh;
   return 0;
 }
@@ -171,6 +180,8 @@ const SIDE_WARNINGS: Record<Activity, Warning['kind'][]> = {
   walk: ['temporale', 'mareggiata'],
   caves: ['temporale', 'mareggiata'],
   sun: ['mareggiata'],
+  surf: ['temporale', 'mareggiata'],
+  kite: ['temporale'],
 };
 
 // --- Verdetto del giorno ---
@@ -190,7 +201,7 @@ export function dayVerdict(
   const windLate: { kmh: number; fromDeg: number }[] = [];
   const windEarly: { kmh: number; fromDeg: number }[] = [];
   const temps: { air: number[]; sea: number[]; rain: number[] } = { air: [], sea: [], rain: [] };
-  const used = activity === 'caves' ? spots.filter((s) => s.caves) : spots;
+  const used = activity === 'caves' ? spots.filter((s) => s.caves) : activity === 'kite' ? spots.filter((s) => s.bottom === 'sabbia') : spots;
 
   for (const spot of used) {
     const hours = (forecasts.get(spot.id) ?? []).filter((h) => inWindow(h.time, date, fromHour, toHour));
@@ -202,6 +213,7 @@ export function dayVerdict(
       score: Math.round(mean(scored.map((s) => hourValue(s, activity)))),
       localWaveM: mean(scored.map((s) => s.localWaveM)),
       windKmh: mean(scored.map((s) => s.windKmh)),
+      periodS: periodOf(hours),
       hours: scored,
     });
     for (const h of hours) {
@@ -225,6 +237,7 @@ export function dayVerdict(
     score: Math.round(sideScore(own(s), (d) => d.score)),
     typicalWaveM: sideScore(own(s), (d) => d.localWaveM),
     typicalWindKmh: sideScore(own(s), (d) => d.windKmh),
+    typicalPeriodS: own(s).some((d) => d.periodS !== null) ? Math.round(sideScore(own(s), (d) => d.periodS ?? undefined)) : null,
     best: pickSpots(own(s)),
   });
   const sides = { adriatico: side('adriatico'), ionio: side('ionio') };

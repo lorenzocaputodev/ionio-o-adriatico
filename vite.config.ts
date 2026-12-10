@@ -4,7 +4,6 @@ import { join } from 'node:path';
 import { defineConfig, type Plugin } from 'vite';
 import { FRESH_MS } from './src/data/forecast-cache.ts';
 import { buildPayload, type ForecastPayload } from './src/data/forecast-payload.ts';
-import { handleVote, type VoteDb } from './src/data/votes.ts';
 import type { SpotsFile } from './src/types.ts';
 
 // --- In sviluppo /api/forecast risponde da Node, con la stessa cache di 3 ore ---
@@ -30,28 +29,6 @@ function devForecast(): Plugin {
             res.statusCode = 502;
             res.end(JSON.stringify({ error: 'Previsioni non disponibili' }));
           });
-      });
-    },
-  };
-}
-
-// --- In sviluppo /api/voto controlla il voto ma non lo conta ---
-
-function devVote(): Plugin {
-  return {
-    name: 'dev-vote',
-    configureServer(server) {
-      server.middlewares.use('/api/voto', (req, res) => {
-        const chunks: Buffer[] = [];
-        req.on('data', (c: Buffer) => chunks.push(c));
-        req.on('end', () => {
-          const request = new Request('http://localhost/api/voto', { method: req.method ?? 'GET', headers: { 'content-type': req.headers['content-type'] ?? '' }, body: req.method === 'POST' ? Buffer.concat(chunks) : null });
-          const db: VoteDb = { prepare: () => ({ bind: () => ({ run: async () => null }) }) };
-          void handleVote(request, db).then(async (r) => {
-            res.statusCode = r.status;
-            res.end(await r.text());
-          });
-        });
       });
     },
   };
@@ -96,7 +73,7 @@ function appFiles(): Plugin {
 }
 
 export default defineConfig({
-  plugins: [devForecast(), devVote(), appFiles()],
+  plugins: [devForecast(), appFiles()],
   server: { host: true },
   build: { target: 'es2022', rolldownOptions: { input: { main: 'index.html', privacy: 'privacy.html' } } },
 });

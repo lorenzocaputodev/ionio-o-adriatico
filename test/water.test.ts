@@ -90,7 +90,7 @@ describe('testi', () => {
   it('alga e spiagge sconsigliate', () => {
     expect(algaeText({ date: '2026-07-21', abundant: true, place: 'Y', km: 2.4 }, 'it')).toBe('Alga tossica abbondante a 2,4\u00a0km (ARPA, 21 luglio): evita di stare a lungo in acqua e sugli scogli bagnati.');
     expect(closedNote(['San Cataldo'], 'it')).toBe('Bagno sconsigliato a San Cataldo: analisi ARPA recente fuori norma.');
-    expect(closedNote(['A', 'B', 'C'], 'en')).toBe('Swimming not advised at A, B and C: recent ARPA water test over limits.');
+    expect(closedNote(['A', 'B', 'C'], 'en')).toBe('Swimming not advised at A, B and C: a recent ARPA water test was over the limits.');
     expect(closedNote([], 'it')).toBe('');
   });
 });

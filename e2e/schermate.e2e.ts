@@ -11,6 +11,8 @@ const PAGES = [
   '?giorno=oggi&attivita=alba-tramonto',
   '?giorno=oggi&attivita=mare-calmo&lingua=en',
   '?giorno=2026-12-14&attivita=mare-calmo',
+  '?giorno=domani&attivita=surf',
+  '?giorno=domani&attivita=kite',
 ];
 
 for (const query of PAGES) {
@@ -60,4 +62,16 @@ test('mareggiata senza onde: nessun avviso di guardarle da lontano', async ({ pa
   await openPage(page, '?giorno=oggi&attivita=mareggiata');
   await expect(page.locator('h2.verdetto')).toHaveClass(/verdetto-nessuno/);
   await expect(page.locator('.avvisi')).toHaveCount(0);
+});
+
+// --- Attività: nome chiaro, icona e una riga che spiega ---
+
+test('la riga delle attività spiega quella scelta', async ({ page }) => {
+  await openPage(page, '?giorno=oggi&attivita=mare-calmo');
+  await expect(page.locator('#attivita-titolo')).toHaveText('Cosa vuoi fare?');
+  await expect(page.locator('[data-activity="calm"]')).toHaveText('Mare piatto');
+  await expect(page.locator('#attivita-spiega')).toHaveText('Il mare più piatto: per SUP, canoa, snorkeling e bambini.');
+  await page.locator('[data-activity="kite"]').click();
+  await expect(page.locator('#attivita-spiega')).toHaveText('Spiagge di sabbia con vento forte e regolare, mai da terra.');
+  await expect(page).toHaveURL(/attivita=kite/);
 });

@@ -1,7 +1,6 @@
 import '@fontsource-variable/archivo/wdth.css';
 import './style.css';
 import { isPayload, romeDate } from '../data/forecast-payload.ts';
-import type { FutureActivity } from '../data/votes.ts';
 import { PARAMS } from '../engine/params.ts';
 import { ACTIVITIES, type Verdict } from '../engine/verdict.ts';
 import { drawCard, type CardBox, type CardData } from './card.ts';
@@ -9,9 +8,10 @@ import { cap, SEA_NAME, type Sea } from './i18n.ts';
 import { inAppBrowser, installMode, isIos, type InstallPromptEvent } from './install.ts';
 import { countSeas, dropPins, onMotionChange, playAfterRender, snapshot } from './motion.ts';
 import { geoErrorText, nearestPlace, readBottom } from './start.ts';
-import { choiceQuery, chipMonth, dayChip, dayLabel, explain, tempsLine, verdictSentence } from './view-model.ts';
-import { places, placesReady, STORE_KEY, START_KEY, LANG_KEY, BOTTOM_KEY, VOTES_KEY, FUTURE, SEAS, state, t, reach, esc, safeSet, currentVerdict, type State } from './state.ts';
-import { roleOf, duelBox, shownSpots, hours, warningsBlock, spotsList, votesCard, mapWaiting, mapCard, footer, fiducia } from './sections.ts';
+import { activityIcon } from './icons.ts';
+import { activityHint, choiceQuery, chipMonth, dayChip, dayLabel, explain, tempsLine, verdictSentence } from './view-model.ts';
+import { places, placesReady, STORE_KEY, START_KEY, LANG_KEY, BOTTOM_KEY, SEAS, state, t, reach, esc, safeSet, currentVerdict, type State } from './state.ts';
+import { roleOf, duelBox, shownSpots, hours, warningsBlock, spotsList, mapWaiting, mapCard, footer, fiducia } from './sections.ts';
 
 // --- Testata ---
 
@@ -33,7 +33,7 @@ function activityRow(): void {
   const row = document.querySelector<HTMLElement>('.attivita');
   if (!row || row.dataset.key === state.lang) return;
   row.dataset.key = state.lang;
-  row.innerHTML = ACTIVITIES.map((a) => `<button type="button" id="attivita-${a}" data-activity="${a}" aria-pressed="false">${esc(t()[a])}</button>`).join('');
+  row.innerHTML = ACTIVITIES.map((a) => `<button type="button" id="attivita-${a}" data-activity="${a}" aria-pressed="false">${activityIcon(a)}${esc(t()[a])}</button>`).join('');
 }
 
 function reveal(rowSel: string, btnId: string): void {
@@ -69,7 +69,8 @@ function header(): void {
   document.querySelector('[data-lang]')?.setAttribute('aria-label', u.langLabel);
   document.querySelector('[data-lang]')?.setAttribute('lang', state.lang === 'it' ? 'en' : 'it');
   document.querySelector('.giorni')?.setAttribute('aria-label', u.dayGroup);
-  document.querySelector('.attivita')?.setAttribute('aria-label', u.activityGroup);
+  set('#attivita-titolo', u.activityGroup);
+  set('#attivita-spiega', activityHint(state.activity, state.lang));
   document.getElementById('mappa-area')?.setAttribute('aria-label', u.map);
   for (const b of document.querySelectorAll<HTMLButtonElement>('[data-day]')) b.setAttribute('aria-pressed', String(Number(b.dataset.day) === state.day));
   for (const b of document.querySelectorAll<HTMLButtonElement>('[data-activity]')) b.setAttribute('aria-pressed', String(b.dataset.activity === state.activity));
@@ -129,8 +130,7 @@ ${temps}
 ${fiducia(v)}
 <p class="condividi-riga"><button type="button" class="condividi" id="condividi" data-share><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 10V2M4.5 5.5 8 2l3.5 3.5M3 9v4h10V9"/></svg>${u.share}</button>${state.shareMsg ? `<span class="condividi-msg" role="status">${u[state.shareMsg]}</span>` : ''}</p>
 ${hours(v)}
-${spotsList(v)}
-${votesCard()}`;
+${spotsList(v)}`;
   if (focused) document.getElementById(focused)?.focus();
   const { pins } = playAfterRender(content, prev);
   const map = mapCard(v);
@@ -365,31 +365,6 @@ document.addEventListener('click', (e) => {
     state.installHelp = !state.installHelp;
     render();
   }
-});
-
-// --- Voti ---
-
-async function vote(a: FutureActivity): Promise<void> {
-  state.voting = a;
-  render();
-  try {
-    const res = await fetch('/api/voto', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ attivita: a }) });
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    state.voted = [...state.voted, a];
-    safeSet(VOTES_KEY, JSON.stringify(state.voted));
-    state.voteMsg = 'voteThanks';
-  } catch {
-    state.voteMsg = 'voteError';
-  }
-  state.voting = null;
-  render();
-}
-
-document.addEventListener('click', (e) => {
-  const el = (e.target as HTMLElement).closest<HTMLElement>('[data-vote]');
-  const a = FUTURE.find((x) => x === el?.dataset.vote);
-  if (!a || state.voted.includes(a) || state.voting) return;
-  void vote(a);
 });
 
 // --- Spiaggia evidenziata sulla mappa ---

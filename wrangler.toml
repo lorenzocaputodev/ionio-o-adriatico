@@ -1,9 +1,3 @@
 name = "ionio-o-adriatico"
 pages_build_output_dir = "dist"
 compatibility_date = "2026-12-01"
-
-[[d1_databases]]
-binding = "VOTI"
-database_name = "ionio-o-adriatico-voti"
-database_id = "73d54498-5035-4291-a8c9-e80cc4d4ff8c"
-migrations_dir = "migrations"

@@ -1,7 +1,6 @@
 import accuracyFile from '../../data/precisione.json' with { type: 'json' };
 import resortsFile from '../../data/resorts.json' with { type: 'json' };
 import type { AccuracyReport } from '../engine/accuracy.ts';
-import type { FutureActivity } from '../data/votes.ts';
 import { algaeAlert, closedForBath } from '../engine/water.ts';
 import type { Activity, SpotDay, Verdict, VerdictKind } from '../engine/verdict.ts';
 import type { AlgaeSample, WaterSample } from '../types.ts';
@@ -11,7 +10,7 @@ import { reducedMotion } from './motion.ts';
 import { bottomText, closestSpot, MAX_MINUTES, minutesText, noneInReach, noneOfBottom, startLabel, suggestedSpots, type BottomFilter, type Reach } from './start.ts';
 import { algaeText, closedNote, confidenceLine, directionsUrl, duelWave, hourPhrase, hourSummary, needsOfficialLink, OFFICIAL_ALERTS_URL, shownWarnings, SKY, spotLine, resortsText, spotsHeading, timeLabel, updatedLabel, warningText, waveText, waterLine, waterSummary, waveTexture, windWord } from './view-model.ts';
 import type { InstallMode } from './install.ts';
-import { file, places, zoneName, FUTURE, SEAS, state, t, reach, esc, currentVerdict } from './state.ts';
+import { file, places, zoneName, SEAS, state, t, reach, esc, currentVerdict } from './state.ts';
 
 // --- Pezzi della schermata ---
 
@@ -36,7 +35,7 @@ export function duelBox(v: Verdict, sea: Sea): { reader: string; value: string; 
     }
     return { reader: `${SEA_NAME[l][sea]}: ${what} ${time}, ${SKY[l][m.sky]}.`, value: time, unit: '', word: `${what} · ${SKY[l][m.sky]}`, tag: what };
   }
-  if (v.activity === 'walk') {
+  if (v.activity === 'walk' || v.activity === 'kite') {
     const kmh = Math.round(v.sides[sea].typicalWindKmh);
     const word = windWord(kmh, l);
     return { reader: `${SEA_NAME[l][sea]}: ${u.wind} ${kmh}\u00a0km/h, ${word}.`, value: String(kmh), unit: '\u00a0km/h', word, tag: word };
@@ -160,21 +159,6 @@ export function spotsList(v: Verdict): string {
 ${state.startOpen ? startPanel(r) : ''}
 ${usesBottom(v.activity) ? bottomRow() : ''}
 ${note ? `<p class="spiagge-nota">${esc(note)}</p>` : ''}<ol>${items}</ol>${summary ? `<p class="acqua-nota">${esc(summary)}</p>` : ''}</section>`;
-}
-
-// --- Attività in arrivo: voto anonimo, un conteggio per attività sul server ---
-
-export function votesCard(): string {
-  const u = t();
-  const names: Record<FutureActivity, string> = { surf: u.voteSurf, kite: u.voteKite, pesca: u.voteFish };
-  const buttons = FUTURE.map((a) => {
-    const done = state.voted.includes(a);
-    return `<button type="button" id="voto-${a}" data-vote="${a}" aria-pressed="${done}"${done || state.voting === a ? ' disabled' : ''}>${esc(names[a])}</button>`;
-  }).join('');
-  return `<section class="voti" aria-labelledby="voti-titolo"><h2 id="voti-titolo">${u.votesTitle}</h2>
-<p class="voti-testo">${u.votesText}</p>
-<div class="partenza-tempo" role="group" aria-label="${u.votesTitle}">${buttons}</div>
-<p class="partenza-msg" role="status">${state.voteMsg ? u[state.voteMsg] : ''}</p></section>`;
 }
 
 export function mapWaiting(text: string): string {

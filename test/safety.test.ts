@@ -116,6 +116,7 @@ describe('correnti di risacca', () => {
     score: 50,
     localWaveM: waveM,
     windKmh: 10,
+    periodS: null,
     hours: Array.from({ length: hours }, (_, i) => scoreHour(spot, { ...calmHour(10 + i), waveM, waveFromDeg, windFromDeg: waveFromDeg })),
   });
 

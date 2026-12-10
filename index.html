@@ -28,7 +28,9 @@
           <button type="button" data-day="0" aria-pressed="true">Oggi</button>
           <button type="button" data-day="1" aria-pressed="false">Domani</button>
         </div>
-        <div class="attivita" role="group" aria-label="Cosa vuoi fare"></div>
+        <p class="attivita-titolo" id="attivita-titolo">Cosa vuoi fare?</p>
+        <div class="attivita" role="group" aria-labelledby="attivita-titolo"></div>
+        <p class="attivita-spiega" id="attivita-spiega"></p>
       </header>
       <section id="mappa-area" class="mappa-area" aria-label="Mappa del Salento"></section>
       <main id="contenuto" tabindex="-1"></main>

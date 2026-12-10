@@ -8,7 +8,7 @@ import type { HourForecast, Spot } from '../src/types.ts';
 // --- Spiagge da consigliare ---
 
 const day = (id: string, zone: string, score: number, localWaveM = 0.2): SpotDay =>
-  ({ spot: { id, zone, name: id } as Spot, side: 'ionio', score, localWaveM, windKmh: 10, hours: [] }) as SpotDay;
+  ({ spot: { id, zone, name: id } as Spot, side: 'ionio', score, localWaveM, windKmh: 10, periodS: null, hours: [] }) as SpotDay;
 
 describe('spiagge da consigliare', () => {
   it('prima la migliore di ogni zona, poi le altre buone; le zone sotto 40 restano fuori', () => {

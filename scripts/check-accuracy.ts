@@ -106,7 +106,7 @@ writeFileSync(OUT, `${JSON.stringify(report, null, 1)}\n`);
 const PAIRS = arg('--pairs');
 if (PAIRS) writeFileSync(PAIRS, JSON.stringify(pairs));
 
-const NAMES: Record<Activity, string> = { bath: 'Bagno', calm: 'Mare calmo', waves: 'Mareggiata', walk: 'Passeggiata', caves: 'Grotte', sun: 'Alba e tramonto' };
+const NAMES: Record<Activity, string> = { bath: 'Bagno', calm: 'Mare calmo', waves: 'Mareggiata', walk: 'Passeggiata', caves: 'Grotte', sun: 'Alba e tramonto', surf: 'Surf', kite: 'Kite' };
 const cell = (a: { n: number; samePct: number; oppositePct: number } | undefined) => (a && a.n ? `${String(a.samePct).padStart(5)}% (${a.oppositePct}%)` : '      -       ');
 console.log(`\n${FROM} → ${TO}: ${days.size} giorni confrontati, ${skipped} confronti saltati per dati mancanti`);
 console.log('Verdetto confermato il giorno stesso (tra parentesi: mare opposto)');
