@@ -145,11 +145,22 @@ a {
 }
 
 .giorni {
-  gap: 1.5rem;
+  gap: 1.25rem;
   margin-top: 0.75rem;
   border-bottom: 1px solid var(--linea);
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+}
+.giorni::-webkit-scrollbar {
+  display: none;
+}
+.giorni.scorre {
+  mask-image: linear-gradient(to right, #000 calc(100% - 2.5rem), transparent);
 }
 .giorni button {
+  flex-shrink: 0;
+  white-space: nowrap;
   min-width: 44px;
   min-height: 44px;
   padding: 0;
@@ -328,6 +339,7 @@ main:focus {
   color: var(--mute);
   font-size: 0.875rem;
 }
+.fiducia-indicativa,
 .fiducia-bassa,
 .avviso {
   margin-top: 0.75rem;

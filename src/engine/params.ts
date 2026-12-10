@@ -45,6 +45,8 @@ export const PARAMS = {
   thunderstormCap: 5,
 
   dayWindow: { fromHour: 10, toHour: 17 },
+  forecastDays: 7,
+  preciseDays: 3,
   topSpotsPerSide: 3,
   minGoodScore: 40,
   tieMargin: 8,

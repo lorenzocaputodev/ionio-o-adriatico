@@ -3,6 +3,7 @@ import './style.css';
 import placesData from '../../data/places.json' with { type: 'json' };
 import spotsFile from '../../data/spots.json' with { type: 'json' };
 import { isPayload, romeDate, type ForecastPayload } from '../data/forecast-payload.ts';
+import { PARAMS } from '../engine/params.ts';
 import { dayVerdict, type Activity, type SpotDay, type Verdict, type VerdictKind } from '../engine/verdict.ts';
 import type { PlacesFile, SpotsFile } from '../types.ts';
 import { cap, SEA_NAME, seaWord, UI, zoneLabel, type Lang, type Sea } from './i18n.ts';
@@ -26,12 +27,14 @@ import {
 import {
   choiceQuery,
   confidenceText,
+  dayChip,
   dayLabel,
   directionsUrl,
   duelWave,
   explain,
   hourPhrase,
   hourSummary,
+  isRough,
   needsOfficialLink,
   OFFICIAL_ALERTS_URL,
   readChoice,
@@ -59,7 +62,7 @@ const SEAS: Sea[] = ['ionio', 'adriatico'];
 interface State {
   payload: ForecastPayload | null;
   status: 'loading' | 'ready' | 'stale' | 'error';
-  day: 0 | 1;
+  day: number;
   activity: Activity;
   lang: Lang;
   langExplicit: boolean;
@@ -113,7 +116,7 @@ const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`)
 
 // --- Calcolo ---
 
-function currentVerdict(day: 0 | 1 = state.day): Verdict | null {
+function currentVerdict(day: number = state.day): Verdict | null {
   const p = state.payload;
   if (!p) return null;
   const date = romeDate(new Date(), day);
@@ -261,6 +264,35 @@ function footer(): string {
 <p><a href="/privacy.html?lingua=${state.lang}">${u.privacy}</a></p>`;
 }
 
+function dayRow(): void {
+  const row = document.querySelector<HTMLElement>('.giorni');
+  if (!row) return;
+  const now = new Date();
+  const key = `${state.lang}-${romeDate(now)}`;
+  if (row.dataset.key === key) return;
+  row.dataset.key = key;
+  row.innerHTML = Array.from({ length: PARAMS.forecastDays }, (_, i) => {
+    const label = i < 2 ? '' : ` aria-label="${esc(dayLabel(romeDate(now, i), state.lang))}"`;
+    return `<button type="button" id="giorno-${i}" data-day="${i}" aria-pressed="false"${label}>${esc(dayChip(i, state.lang, now))}</button>`;
+  }).join('');
+}
+
+function revealDay(): void {
+  const row = document.querySelector<HTMLElement>('.giorni');
+  const btn = document.getElementById(`giorno-${state.day}`);
+  if (!row || !btn) return;
+  const r = row.getBoundingClientRect();
+  const b = btn.getBoundingClientRect();
+  if (b.right > r.right) row.scrollLeft += b.right - r.right + 32;
+  else if (b.left < r.left) row.scrollLeft -= r.left - b.left + 32;
+  fadeRow();
+}
+
+function fadeRow(): void {
+  const row = document.querySelector<HTMLElement>('.giorni');
+  row?.classList.toggle('scorre', row.scrollLeft + row.clientWidth < row.scrollWidth - 2);
+}
+
 function header(): void {
   const u = t();
   document.documentElement.lang = state.lang;
@@ -269,8 +301,7 @@ function header(): void {
     if (el) el.textContent = text;
   };
   set('.salta', u.skip);
-  set('[data-day="0"]', u.today);
-  set('[data-day="1"]', u.tomorrow);
+  dayRow();
   set('[data-activity="bath"]', u.bath);
   set('[data-activity="calm"]', u.calm);
   set('[data-lang]', u.langButton);
@@ -281,6 +312,7 @@ function header(): void {
   for (const b of document.querySelectorAll<HTMLButtonElement>('[data-day]')) b.setAttribute('aria-pressed', String(Number(b.dataset.day) === state.day));
   for (const b of document.querySelectorAll<HTMLButtonElement>('[data-activity]')) b.setAttribute('aria-pressed', String(b.dataset.activity === state.activity));
   set('#data', dayLabel(romeDate(new Date(), state.day), state.lang));
+  revealDay();
 }
 
 // --- Disegno ---
@@ -324,7 +356,7 @@ function render(): void {
 <p class="motivo">${esc(explain(v, l))}</p>
 ${warningsBlock(v)}
 ${temps}
-<p class="fiducia fiducia-${v.confidence}">${esc(confidenceText(v.confidence, l))}</p>
+<p class="fiducia fiducia-${isRough(state.day) ? 'indicativa' : v.confidence}">${esc(confidenceText(v.confidence, l, state.day))}</p>
 ${hours(v)}
 ${spotsList(v)}`;
   if (focused) document.getElementById(focused)?.focus();
@@ -362,7 +394,7 @@ const syncUrl = () => history.replaceState(null, '', choiceQuery(state.day, stat
 document.addEventListener('click', (e) => {
   const el = (e.target as HTMLElement).closest<HTMLElement>('[data-day],[data-activity],[data-retry],[data-lang]');
   if (!el) return;
-  if (el.dataset.day) state.day = el.dataset.day === '1' ? 1 : 0;
+  if (el.dataset.day) state.day = Math.min(PARAMS.forecastDays - 1, Math.max(0, Number(el.dataset.day) || 0));
   else if (el.dataset.activity) state.activity = el.dataset.activity === 'bath' ? 'bath' : 'calm';
   else if (el.hasAttribute('data-lang')) {
     state.lang = state.lang === 'it' ? 'en' : 'it';
@@ -427,6 +459,9 @@ document.addEventListener('change', (e) => {
     setStart(el.value || null);
   }
 });
+
+document.querySelector('.giorni')?.addEventListener('scroll', fadeRow, { passive: true });
+addEventListener('resize', fadeRow);
 
 // --- Spiaggia evidenziata sulla mappa ---
 

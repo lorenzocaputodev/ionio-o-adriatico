@@ -71,8 +71,6 @@ export const UI = {
   it: {
     skip: 'Vai al verdetto',
     dayGroup: 'Giorno',
-    today: 'Oggi',
-    tomorrow: 'Domani',
     activityGroup: 'Cosa vuoi fare',
     bath: 'Bagno',
     calm: 'Mare calmo',
@@ -122,8 +120,6 @@ export const UI = {
   en: {
     skip: 'Skip to the verdict',
     dayGroup: 'Day',
-    today: 'Today',
-    tomorrow: 'Tomorrow',
     activityGroup: 'What do you want to do',
     bath: 'Swim',
     calm: 'Calm sea',

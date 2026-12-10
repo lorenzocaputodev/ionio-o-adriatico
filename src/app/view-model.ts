@@ -1,7 +1,7 @@
 import { PARAMS } from '../engine/params.ts';
 import type { Warning } from '../engine/safety.ts';
 import type { Activity, Confidence, HourVerdict, NoteKind, SpotDay, Verdict, VerdictKind } from '../engine/verdict.ts';
-import { romeDate } from '../data/forecast-payload.ts';
+import { payloadDays, romeDate } from '../data/forecast-payload.ts';
 import type { Spot } from '../types.ts';
 import { cap, num1, SEA_NAME, seaWord, windName, windText, type Lang, type Sea } from './i18n.ts';
 
@@ -24,20 +24,27 @@ export function defaultDay(now: Date): 0 | 1 {
   return romeParts(now).hour >= EVENING_HOUR ? 1 : 0;
 }
 
-// --- Scelte nell'indirizzo (?giorno=domani&attivita=bagno&lingua=en) ---
+// --- Scelte nell'indirizzo (?giorno=domani&attivita=bagno&lingua=en; dal terzo giorno la data, 2026-12-13) ---
 
-export function readChoice(search: string, now: Date): { day: 0 | 1; activity: Activity } {
+function dayOf(g: string | null, now: Date): number {
+  if (g === 'oggi') return 0;
+  if (g === 'domani') return 1;
+  const i = g ? payloadDays(now).indexOf(g) : -1;
+  return i >= 0 ? i : defaultDay(now);
+}
+
+export function readChoice(search: string, now: Date): { day: number; activity: Activity } {
   const p = new URLSearchParams(search);
-  const g = p.get('giorno');
   const a = p.get('attivita');
   return {
-    day: g === 'domani' ? 1 : g === 'oggi' ? 0 : defaultDay(now),
+    day: dayOf(p.get('giorno'), now),
     activity: a === 'bagno' ? 'bath' : a === 'mare-calmo' ? 'calm' : defaultActivity(now),
   };
 }
 
-export function choiceQuery(day: 0 | 1, activity: Activity, lang: Lang | null = null): string {
-  return `?giorno=${day ? 'domani' : 'oggi'}&attivita=${activity === 'bath' ? 'bagno' : 'mare-calmo'}${lang ? `&lingua=${lang}` : ''}`;
+export function choiceQuery(day: number, activity: Activity, lang: Lang | null = null, now: Date = new Date()): string {
+  const g = day === 0 ? 'oggi' : day === 1 ? 'domani' : romeDate(now, day);
+  return `?giorno=${g}&attivita=${activity === 'bath' ? 'bagno' : 'mare-calmo'}${lang ? `&lingua=${lang}` : ''}`;
 }
 
 // --- Date e link ---
@@ -45,6 +52,24 @@ export function choiceQuery(day: 0 | 1, activity: Activity, lang: Lang | null = 
 export function timeLabel(iso: string): string {
   const { hour, minute } = romeParts(new Date(iso));
   return `${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}`;
+}
+
+function weekday(date: string, lang: Lang, style: 'long' | 'short'): string {
+  const [y, m, d] = date.split('-').map(Number) as [number, number, number];
+  return new Intl.DateTimeFormat(lang === 'it' ? 'it-IT' : 'en-GB', { weekday: style, timeZone: 'UTC' }).format(new Date(Date.UTC(y, m - 1, d)));
+}
+
+export function dayWord(day: number, lang: Lang = 'it', now: Date = new Date()): string {
+  if (day === 0) return lang === 'it' ? 'Oggi' : 'Today';
+  if (day === 1) return lang === 'it' ? 'Domani' : 'Tomorrow';
+  const w = cap(weekday(romeDate(now, day), lang, 'long'));
+  return lang === 'it' ? w : `On ${w}`;
+}
+
+export function dayChip(day: number, lang: Lang = 'it', now: Date = new Date()): string {
+  if (day < 2) return dayWord(day, lang, now);
+  const date = romeDate(now, day);
+  return `${cap(weekday(date, lang, 'short'))} ${Number(date.slice(8))}`;
 }
 
 export function dayLabel(date: string, lang: Lang = 'it'): string {
@@ -94,7 +119,16 @@ export function tempsLine(v: Verdict, lang: Lang = 'it'): string {
   return `${air}, ${lang === 'it' ? 'acqua' : 'water'} ${Math.round(v.temps.seaC)}°.`;
 }
 
-export function confidenceText(c: Confidence, lang: Lang = 'it'): string {
+export function isRough(day: number): boolean {
+  return day >= PARAMS.preciseDays;
+}
+
+export function confidenceText(c: Confidence, lang: Lang = 'it', day = 0): string {
+  if (isRough(day)) {
+    return lang === 'it'
+      ? `Previsione indicativa: a più di ${PARAMS.preciseDays} giorni può cambiare. Ricontrolla il giorno prima.`
+      : `Rough forecast: more than ${PARAMS.preciseDays} days ahead it can change. Check again the day before.`;
+  }
   if (lang === 'en') {
     if (c === 'alta') return 'Reliable forecast: two weather models agree.';
     if (c === 'media') return 'Fairly reliable forecast: the weather models differ a little.';
@@ -119,16 +153,15 @@ export function spotsHeading(kind: VerdictKind, activity: Activity, lang: Lang =
 const SEA_IN: Record<Sea, string> = { ionio: 'sullo Ionio', adriatico: 'sull’Adriatico' };
 const SEA_THE: Record<Sea, string> = { ionio: 'lo Ionio', adriatico: 'l’Adriatico' };
 
-export function verdictSentence(kind: VerdictKind, activity: Activity, day: 0 | 1, lang: Lang = 'it'): string {
+export function verdictSentence(kind: VerdictKind, activity: Activity, day: number, lang: Lang = 'it', now: Date = new Date()): string {
+  const d = dayWord(day, lang, now);
   if (lang === 'en') {
-    const d = day ? 'Tomorrow' : 'Today';
     if (kind === 'ionio' || kind === 'adriatico') {
       return activity === 'bath' ? `${d}, go to the ${SEA_NAME.en[kind]}.` : `${d} the calmest sea is the ${SEA_NAME.en[kind]}.`;
     }
     if (kind === 'entrambi') return activity === 'bath' ? `${d} both seas are fine.` : `${d} the two seas are much the same.`;
     return activity === 'bath' ? `${d}, no swimming.` : `${d} the sea is rough on both sides.`;
   }
-  const d = day ? 'Domani' : 'Oggi';
   if (kind === 'ionio' || kind === 'adriatico') {
     return activity === 'bath' ? `${d} vai ${SEA_IN[kind]}.` : `${d} il mare più calmo è ${SEA_THE[kind]}.`;
   }

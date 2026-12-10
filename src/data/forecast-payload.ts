@@ -2,7 +2,7 @@ import { PARAMS } from '../engine/params.ts';
 import type { HourForecast, Spot } from '../types.ts';
 import { fetchForecasts } from './openmeteo.ts';
 
-// --- Dati inviati al telefono: oggi e domani, solo le ore che servono ---
+// --- Dati inviati al telefono: i prossimi giorni, solo le ore che servono ---
 
 export interface ForecastPayload {
   fetchedAt: string;
@@ -50,9 +50,13 @@ export function compactHours(hours: HourForecast[]): HourForecast[] {
     }));
 }
 
+export function payloadDays(now: Date): string[] {
+  return Array.from({ length: PARAMS.forecastDays }, (_, i) => romeDate(now, i));
+}
+
 export async function buildPayload(spots: Spot[], now: Date): Promise<ForecastPayload> {
-  const days = [romeDate(now), romeDate(now, 1)];
-  const forecasts = await fetchForecasts(spots, { startDate: days[0] as string, endDate: days[1] as string });
+  const days = payloadDays(now);
+  const forecasts = await fetchForecasts(spots, { startDate: days[0] as string, endDate: days[days.length - 1] as string });
   const out: Record<string, HourForecast[]> = {};
   for (const [id, hours] of forecasts) out[id] = compactHours(hours);
   return { fetchedAt: now.toISOString(), days, spots: out };

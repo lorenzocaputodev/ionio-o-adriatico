@@ -93,6 +93,7 @@ export async function fetchForecasts(spots: Spot[], range: Range, opt: { histori
     if (!w) return;
     const mIndex = new Map((m?.time ?? []).map((t, k) => [t, k]));
     const pick = (name: string, k: number) => num(w[`${name}_${MAIN_MODEL}`]?.[k]) ?? num(w[`${name}_${ALT_MODEL}`]?.[k]);
+    const alt = (name: string, k: number) => (num(w[`wind_speed_10m_${MAIN_MODEL}`]?.[k]) === null ? null : num(w[`${name}_${ALT_MODEL}`]?.[k]));
     const hours: HourForecast[] = [];
     w.time.forEach((time, k) => {
       const windKmh = pick('wind_speed_10m', k);
@@ -112,8 +113,8 @@ export async function fetchForecasts(spots: Spot[], range: Range, opt: { histori
         waveFromDeg: mv('wave_direction'),
         wavePeriodS: mv('wave_period'),
         seaTempC: mv('sea_surface_temperature'),
-        altWindKmh: num(w[`wind_speed_10m_${ALT_MODEL}`]?.[k]),
-        altWindFromDeg: num(w[`wind_direction_10m_${ALT_MODEL}`]?.[k]),
+        altWindKmh: alt('wind_speed_10m', k),
+        altWindFromDeg: alt('wind_direction_10m', k),
       });
     });
     out.set(spot.id, hours);
