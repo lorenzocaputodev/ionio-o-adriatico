@@ -7,7 +7,9 @@ import { FUTURE_ACTIVITIES, type FutureActivity } from '../data/votes.ts';
 import { PARAMS } from '../engine/params.ts';
 import { ACTIVITIES, dayVerdict, type Activity, type SpotDay, type Verdict, type VerdictKind } from '../engine/verdict.ts';
 import type { PlacesFile, SpotsFile } from '../types.ts';
+import { drawCard, type CardBox, type CardData } from './card.ts';
 import { cap, SEA_NAME, seaWord, UI, zoneLabel, type Lang, type Sea } from './i18n.ts';
+import { installMode, isIos, type InstallPromptEvent } from './install.ts';
 import { readLang } from './lang.ts';
 import { mapSvg, type SeaRole } from './map.ts';
 import { dropPins, onMotionChange, playAfterRender, reducedMotion, snapshot } from './motion.ts';
@@ -83,6 +85,8 @@ interface State {
   startMsg: string;
   voted: FutureActivity[];
   voteMsg: 'voteThanks' | 'voteError' | null;
+  shareError: boolean;
+  installHelp: boolean;
 }
 
 function safeGet(key: string): string | null {
@@ -131,6 +135,8 @@ const state: State = {
   startMsg: '',
   voted: readVotes(),
   voteMsg: null,
+  shareError: false,
+  installHelp: false,
 };
 
 const t = () => UI[state.lang];
@@ -345,7 +351,11 @@ function footer(): string {
   const updated = p ? updatedLabel(p.fetchedAt, new Date(), state.lang) : '';
   const stale = state.status === 'stale' ? ` ${u.staleNote}` : '';
   const ext = 'target="_blank" rel="noopener"';
-  return `<p class="sicurezza">${u.safety} ${u.emergency} <a href="tel:1530">1530</a> (${u.coastGuard}) ${u.or} <a href="tel:112">112</a>.</p>
+  const mode = installMode({ standalone: isStandalone(), hasPrompt: installPrompt !== null, ios: isIos(navigator.userAgent, navigator.platform, navigator.maxTouchPoints) });
+  const install = mode
+    ? `<p class="installa"><button type="button" id="installa" data-install${mode === 'ios' ? ` aria-expanded="${state.installHelp}" aria-controls="installa-aiuto"` : ''}>${u.install}</button></p>${mode === 'ios' && state.installHelp ? `<p class="installa-aiuto" id="installa-aiuto">${u.installIos}</p>` : ''}`
+    : '';
+  return `${install}<p class="sicurezza">${u.safety} ${u.emergency} <a href="tel:1530">1530</a> (${u.coastGuard}) ${u.or} <a href="tel:112">112</a>.</p>
 <p>${state.activity === 'sun' ? u.windowSun : u.window} ${updated}${stale}</p>
 <p>${u.forecasts} <a href="https://open-meteo.com/" ${ext}>Open-Meteo.com</a> (CC BY 4.0), ${u.models} ${u.mapData} © <a href="https://www.openstreetmap.org/copyright" ${ext}>OpenStreetMap</a>; ${u.driveTimes} <a href="https://project-osrm.org/" ${ext}>OSRM</a>.</p>
 <p><a href="/privacy.html?lingua=${state.lang}">${u.privacy}</a></p>`;
@@ -452,6 +462,7 @@ function render(): void {
 ${warningsBlock(v)}
 ${temps}
 <p class="fiducia fiducia-${isRough(state.day) ? 'indicativa' : v.confidence}">${esc(confidenceText(v.confidence, l, state.day, v.activity))}</p>
+<p class="condividi-riga"><button type="button" class="condividi" id="condividi" data-share><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 10V2M4.5 5.5 8 2l3.5 3.5M3 9v4h10V9"/></svg>${u.share}</button>${state.shareError ? `<span class="condividi-msg" role="status">${u.shareError}</span>` : ''}</p>
 ${hours(v)}
 ${spotsList(v)}
 ${votesCard()}`;
@@ -566,6 +577,92 @@ document.addEventListener('change', (e) => {
 
 for (const row of document.querySelectorAll('.giorni, .attivita')) row.addEventListener('scroll', fadeRows, { passive: true });
 addEventListener('resize', fadeRows);
+
+// --- Card da condividere ---
+
+const CARD_COLOR: Record<Sea | 'grigio', string> = { ionio: '#0b847b', adriatico: '#2f6fdb', grigio: '#5f7180' };
+
+function cardData(v: Verdict): CardData {
+  const l = state.lang;
+  const u = t();
+  const color = (sea: Sea) => (roleOf(sea, v.kind) === 'perde' ? CARD_COLOR.grigio : CARD_COLOR[sea]);
+  const boxes = SEAS.map((sea): CardBox => {
+    const b = duelBox(v, sea);
+    return { name: SEA_NAME[l][sea], value: b.value, unit: b.unit, word: b.word, color: color(sea), win: roleOf(sea, v.kind) === 'vince' };
+  }) as [CardBox, CardBox];
+  const winner = v.kind === 'ionio' || v.kind === 'adriatico' ? v.kind : null;
+  const first = shownSpots(v, reach()).spots[0];
+  return {
+    title: 'Ionio o Adriatico?',
+    dateLine: `${cap(dayLabel(romeDate(new Date(), state.day), l))} · ${u[v.activity]}`,
+    boxes,
+    sentence: verdictSentence(v.kind, v.activity, state.day, l, new Date(), v.sun),
+    highlight: winner ? { word: SEA_NAME[l][winner], color: color(winner) } : null,
+    spot: first ? `${u.cardWhere} ${first.spot.name}` : null,
+    site: location.host || 'ionio-o-adriatico.pages.dev',
+    credit: u.cardCredit,
+  };
+}
+
+function download(blob: Blob, name: string): void {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 10_000);
+}
+
+async function share(): Promise<void> {
+  const v = currentVerdict();
+  if (!v) return;
+  state.shareError = false;
+  const url = `${location.origin}/${choiceQuery(state.day, state.activity, state.langExplicit ? state.lang : null)}`;
+  const text = `${verdictSentence(v.kind, v.activity, state.day, state.lang, new Date(), v.sun)} ${url}`;
+  try {
+    const blob = await drawCard(cardData(v));
+    const file = new File([blob], 'ionio-o-adriatico.png', { type: 'image/png' });
+    if (navigator.canShare?.({ files: [file] })) await navigator.share({ files: [file], text });
+    else if (typeof navigator.share === 'function') await navigator.share({ text });
+    else download(blob, file.name);
+  } catch (err) {
+    if (err instanceof DOMException && err.name === 'AbortError') return;
+    state.shareError = true;
+    render();
+  }
+}
+
+document.addEventListener('click', (e) => {
+  if ((e.target as HTMLElement).closest('[data-share]')) void share();
+});
+
+// --- Aggiungi alla schermata Home ---
+
+let installPrompt: InstallPromptEvent | null = null;
+const isStandalone = () => matchMedia('(display-mode: standalone)').matches || (navigator as Navigator & { standalone?: boolean }).standalone === true;
+
+addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();
+  installPrompt = e as InstallPromptEvent;
+  render();
+});
+addEventListener('appinstalled', () => {
+  installPrompt = null;
+  render();
+});
+
+document.addEventListener('click', (e) => {
+  if (!(e.target as HTMLElement).closest('[data-install]')) return;
+  if (installPrompt) {
+    const p = installPrompt;
+    void p.prompt().then(() => p.userChoice).then(() => {
+      installPrompt = null;
+      render();
+    });
+  } else {
+    state.installHelp = !state.installHelp;
+    render();
+  }
+});
 
 // --- Voti ---
 

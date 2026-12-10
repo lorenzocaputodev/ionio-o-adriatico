@@ -347,6 +347,40 @@ main:focus {
   color: var(--mute);
   font-size: 0.875rem;
 }
+.condividi-riga {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.75rem;
+  margin-top: 0.75rem;
+}
+.condividi {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 44px;
+  padding: 0 1.125rem;
+  border: 0;
+  border-radius: 999px;
+  background: var(--ink);
+  color: #fff;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.condividi svg {
+  width: 1rem;
+  height: 1rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.condividi-msg {
+  color: var(--avviso-ink);
+  font-size: 0.875rem;
+}
 .fiducia-indicativa,
 .fiducia-bassa,
 .avviso {
@@ -656,6 +690,22 @@ i.ora-nessuno {
 }
 .piede p + p {
   margin-top: 0.375rem;
+}
+.installa button {
+  min-height: 44px;
+  padding: 0 1rem;
+  border: 1px solid #c9d5dc;
+  border-radius: 999px;
+  background: var(--scheda);
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.installa-aiuto {
+  color: var(--ink-2);
+  font-size: 0.875rem;
 }
 .piede .sicurezza {
   color: var(--ink-2);
