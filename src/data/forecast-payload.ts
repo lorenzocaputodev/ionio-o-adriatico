@@ -22,8 +22,11 @@ export function isPayload(x: unknown): x is ForecastPayload {
   return typeof p.fetchedAt === 'string' && Array.isArray(p.days) && typeof p.spots === 'object' && p.spots !== null;
 }
 
+let romeDateFormat: Intl.DateTimeFormat | null = null;
+
 export function romeDate(now: Date, addDays = 0): string {
-  const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Rome', year: 'numeric', month: '2-digit', day: '2-digit' }).format(now);
+  romeDateFormat ??= new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Rome', year: 'numeric', month: '2-digit', day: '2-digit' });
+  const today = romeDateFormat.format(now);
   if (!addDays) return today;
   const [y, m, d] = today.split('-').map(Number) as [number, number, number];
   return new Date(Date.UTC(y, m - 1, d + addDays)).toISOString().slice(0, 10);

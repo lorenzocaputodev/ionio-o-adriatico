@@ -12,8 +12,19 @@ import { cap, num1, SEA_NAME, seaWord, windName, windText, type Lang, type Sea }
 const BATH_MONTHS = [6, 7, 8, 9];
 const EVENING_HOUR = 18;
 
+const dateFormats = new Map<string, Intl.DateTimeFormat>();
+
+function dateFormat(locale: string, opts: Intl.DateTimeFormatOptions): Intl.DateTimeFormat {
+  const key = locale + JSON.stringify(opts);
+  let f = dateFormats.get(key);
+  if (!f) dateFormats.set(key, (f = new Intl.DateTimeFormat(locale, opts)));
+  return f;
+}
+
+const localeOf = (lang: Lang) => (lang === 'it' ? 'it-IT' : 'en-GB');
+
 function romeParts(now: Date): { month: number; hour: number; minute: number } {
-  const parts = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Rome', month: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(now);
+  const parts = dateFormat('en-GB', { timeZone: 'Europe/Rome', month: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(now);
   const get = (t: string) => Number(parts.find((p) => p.type === t)?.value ?? 0);
   return { month: get('month'), hour: get('hour'), minute: get('minute') };
 }
@@ -70,7 +81,7 @@ export function timeLabel(iso: string): string {
 
 function weekday(date: string, lang: Lang, style: 'long' | 'short'): string {
   const [y, m, d] = date.split('-').map(Number) as [number, number, number];
-  return new Intl.DateTimeFormat(lang === 'it' ? 'it-IT' : 'en-GB', { weekday: style, timeZone: 'UTC' }).format(new Date(Date.UTC(y, m - 1, d)));
+  return dateFormat(localeOf(lang), { weekday: style, timeZone: 'UTC' }).format(new Date(Date.UTC(y, m - 1, d)));
 }
 
 function dayWord(day: number, lang: Lang = 'it', now: Date = new Date()): string {
@@ -86,16 +97,22 @@ export function dayChip(day: number, lang: Lang = 'it', now: Date = new Date()):
   return `${cap(weekday(date, lang, 'short'))} ${Number(date.slice(8))}`;
 }
 
+export function chipMonth(day: number, lang: Lang = 'it', now: Date = new Date()): string {
+  if (day < 2) return '';
+  const [y, m, d] = romeDate(now, day).split('-').map(Number) as [number, number, number];
+  return dateFormat(localeOf(lang), { month: 'long', timeZone: 'UTC' }).format(new Date(Date.UTC(y, m - 1, d)));
+}
+
 export function dayLabel(date: string, lang: Lang = 'it'): string {
   const [y, m, d] = date.split('-').map(Number) as [number, number, number];
-  return new Intl.DateTimeFormat(lang === 'it' ? 'it-IT' : 'en-GB', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' }).format(new Date(Date.UTC(y, m - 1, d)));
+  return dateFormat(localeOf(lang), { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' }).format(new Date(Date.UTC(y, m - 1, d)));
 }
 
 // --- Qualità dell'acqua (ARPA Puglia) ---
 
 export function shortDate(date: string, lang: Lang = 'it'): string {
   const [y, m, d] = date.split('-').map(Number) as [number, number, number];
-  return new Intl.DateTimeFormat(lang === 'it' ? 'it-IT' : 'en-GB', { day: 'numeric', month: 'long', timeZone: 'UTC' }).format(new Date(Date.UTC(y, m - 1, d)));
+  return dateFormat(localeOf(lang), { day: 'numeric', month: 'long', timeZone: 'UTC' }).format(new Date(Date.UTC(y, m - 1, d)));
 }
 
 export function waterText(w: WaterSample, lang: Lang = 'it'): string {

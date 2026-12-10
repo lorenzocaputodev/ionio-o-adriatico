@@ -36,6 +36,7 @@ import {
 } from './start.ts';
 import {
   choiceQuery,
+  chipMonth,
   algaeText,
   closedNote,
   confidenceLine,
@@ -72,7 +73,7 @@ let places: PlacesFile = { generatedAt: '', source: '', spotIds: [], places: [] 
 const placesReady = import('../../data/places.json').then(
   (m) => {
     places = m.default as PlacesFile;
-    render();
+    if (state.start.place || state.startOpen) render();
   },
   () => undefined,
 );
@@ -321,7 +322,7 @@ function spotsList(v: Verdict): string {
       return `<li data-rank="${i + 1}">
 <span class="num" aria-hidden="true">${i + 1}</span>
 <div class="spiaggia-testo"><p class="spiaggia-nome">${esc(d.spot.name)}</p><p class="spiaggia-info">${esc(zoneLabel(d.spot.zone, zoneName.get(d.spot.zone) ?? '', l))}${bottom} · ${esc(spotLine(d, l, v.activity))}${lidi ? ` · ${esc(lidi)}` : ''}${time}</p>${waterLines(water[d.spot.id], algae[d.spot.id], v.date)}</div>
-<a class="spiaggia-link" href="${directionsUrl(d.spot)}" target="_blank" rel="noopener" aria-label="${t().directionsTo} ${esc(d.spot.name)}">${t().go}<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 3l5 5-5 5"/></svg></a>
+<a class="spiaggia-link" href="${directionsUrl(d.spot)}" target="_blank" rel="noopener">${t().go}<span class="solo-lettori">: ${t().directionsTo} ${esc(d.spot.name)}</span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 3l5 5-5 5"/></svg></a>
 </li>`;
     })
     .join('');
@@ -406,8 +407,9 @@ function dayRow(): void {
   if (row.dataset.key === key) return;
   row.dataset.key = key;
   row.innerHTML = Array.from({ length: PARAMS.forecastDays }, (_, i) => {
-    const label = i < 2 ? '' : ` aria-label="${esc(dayLabel(romeDate(now, i), state.lang))}"`;
-    return `<button type="button" id="giorno-${i}" data-day="${i}" aria-pressed="false"${label}>${esc(dayChip(i, state.lang, now))}</button>`;
+    const month = chipMonth(i, state.lang, now);
+    const hidden = month ? `<span class="solo-lettori"> ${esc(month)}</span>` : '';
+    return `<button type="button" id="giorno-${i}" data-day="${i}" aria-pressed="false">${esc(dayChip(i, state.lang, now))}${hidden}</button>`;
   }).join('');
 }
 
@@ -659,12 +661,14 @@ function download(blob: Blob, name: string): void {
   setTimeout(() => URL.revokeObjectURL(a.href), 10_000);
 }
 
+const whenIdle = (fn: () => void) => ('requestIdleCallback' in window ? requestIdleCallback(fn, { timeout: 3000 }) : fn());
+
 let cardReady: { key: string; blob: Blob } | null = null;
 let cardTimer = 0;
 
 function prepareCard(): void {
   clearTimeout(cardTimer);
-  cardTimer = window.setTimeout(() => {
+  cardTimer = window.setTimeout(() => whenIdle(() => {
     const v = currentVerdict();
     if (!v) return;
     const data = cardData(v);
@@ -673,7 +677,7 @@ function prepareCard(): void {
     void drawCard(data).then((blob) => {
       cardReady = { key, blob };
     }, () => undefined);
-  }, 800);
+  }), 800);
 }
 
 function setShareMsg(msg: State['shareMsg']): void {

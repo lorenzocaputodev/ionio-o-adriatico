@@ -37,15 +37,18 @@ export function sunEvents(date: string, lat: number, lon: number): { rise: SunEv
 
 // --- Ora intera più vicina, nel fuso di Roma, come le ore delle previsioni ---
 
+let romeHourFormat: Intl.DateTimeFormat | null = null;
+
 export function romeHour(ms: number): string {
-  const parts = new Intl.DateTimeFormat('en-CA', {
+  romeHourFormat ??= new Intl.DateTimeFormat('en-CA', {
     timeZone: 'Europe/Rome',
     year: 'numeric',
     month: '2-digit',
     day: '2-digit',
     hour: '2-digit',
     hourCycle: 'h23',
-  }).formatToParts(new Date(ms + 30 * 60 * 1000));
+  });
+  const parts = romeHourFormat.formatToParts(new Date(ms + 30 * 60 * 1000));
   const get = (t: string) => parts.find((p) => p.type === t)?.value ?? '00';
   return `${get('year')}-${get('month')}-${get('day')}T${get('hour')}:00`;
 }

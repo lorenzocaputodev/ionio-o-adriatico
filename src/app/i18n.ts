@@ -7,8 +7,11 @@ export type Sea = 'ionio' | 'adriatico';
 
 // --- Numeri, mari, venti ---
 
+const num1Format: Partial<Record<Lang, Intl.NumberFormat>> = {};
+
 export function num1(m: number, lang: Lang): string {
-  return new Intl.NumberFormat(lang === 'it' ? 'it-IT' : 'en-GB', { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(m);
+  num1Format[lang] ??= new Intl.NumberFormat(lang === 'it' ? 'it-IT' : 'en-GB', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+  return num1Format[lang].format(m);
 }
 
 export const SEA_NAME: Record<Lang, Record<Sea, string>> = {
@@ -92,7 +95,7 @@ export const UI = {
     warningsLabel: 'Avvisi di sicurezza',
     officialAlerts: 'Allerte ufficiali:',
     go: 'Vai',
-    directionsTo: 'Indicazioni per',
+    directionsTo: 'indicazioni per',
     noData: 'Niente dati.',
     noDataText: 'Le previsioni per questo giorno non sono state scaricate. Controlla la connessione e riprova.',
     retry: 'Riprova',
@@ -172,7 +175,7 @@ export const UI = {
     warningsLabel: 'Safety warnings',
     officialAlerts: 'Official alerts (in Italian):',
     go: 'Go',
-    directionsTo: 'Directions to',
+    directionsTo: 'directions to',
     noData: 'No data.',
     noDataText: 'The forecast for this day has not been downloaded. Check your connection and try again.',
     retry: 'Try again',

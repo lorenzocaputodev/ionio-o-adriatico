@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { choiceQuery, confidenceText, dayChip, readChoice, verdictSentence } from '../src/app/view-model.ts';
+import { choiceQuery, confidenceText, chipMonth, dayChip, readChoice, verdictSentence } from '../src/app/view-model.ts';
 import { payloadDays } from '../src/data/forecast-payload.ts';
 import { ALT_MODEL, fetchForecasts, MAIN_MODEL } from '../src/data/openmeteo.ts';
 import type { SpotsFile } from '../src/types.ts';
@@ -28,6 +28,9 @@ describe('sette giorni', () => {
     expect(dayChip(0, 'it', NOW)).toBe('Oggi');
     expect(dayChip(2, 'it', NOW)).toBe('Sab 12');
     expect(dayChip(2, 'en', NOW)).toBe('Sat 12');
+    expect(chipMonth(2, 'it', NOW)).toBe('dicembre');
+    expect(chipMonth(6, 'en', NOW)).toBe('December');
+    expect(chipMonth(1, 'it', NOW)).toBe('');
     expect(verdictSentence('ionio', 'bath', 3, 'it', NOW)).toBe('Domenica vai sullo Ionio.');
     expect(verdictSentence('ionio', 'bath', 3, 'en', NOW)).toBe('On Sunday, go to the Ionian.');
   });
