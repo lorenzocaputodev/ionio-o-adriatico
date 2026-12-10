@@ -86,22 +86,28 @@ export async function fetchForecasts(spots: Spot[], range: Range, opt: { histori
     });
   }
 
+  return mergeHours(spots, weather, marine);
+}
+
+// --- Ore di ogni spiaggia da meteo e mare ---
+
+function mergeHours(spots: Spot[], weather: (Located | undefined)[], marine: (Located | undefined)[], key: (name: string) => string = (n) => n): Map<string, HourForecast[]> {
   const out = new Map<string, HourForecast[]>();
   spots.forEach((spot, i) => {
     const w = weather[i]?.hourly;
     const m = marine[i]?.hourly;
     if (!w) return;
     const mIndex = new Map((m?.time ?? []).map((t, k) => [t, k]));
-    const pick = (name: string, k: number) => num(w[`${name}_${MAIN_MODEL}`]?.[k]) ?? num(w[`${name}_${ALT_MODEL}`]?.[k]);
-    const alt = (name: string, k: number) => (num(w[`wind_speed_10m_${MAIN_MODEL}`]?.[k]) === null ? null : num(w[`${name}_${ALT_MODEL}`]?.[k]));
+    const pick = (name: string, k: number) => num(w[`${key(name)}_${MAIN_MODEL}`]?.[k]) ?? num(w[`${key(name)}_${ALT_MODEL}`]?.[k]);
+    const alt = (name: string, k: number) => (num(w[`${key('wind_speed_10m')}_${MAIN_MODEL}`]?.[k]) === null ? null : num(w[`${key(name)}_${ALT_MODEL}`]?.[k]));
     const hours: HourForecast[] = [];
     w.time.forEach((time, k) => {
       const windKmh = pick('wind_speed_10m', k);
       const windFromDeg = pick('wind_direction_10m', k);
       if (windKmh === null || windFromDeg === null) return;
       const mk = mIndex.get(time);
-      const mv = (name: string) => (m && mk !== undefined ? num(m[name]?.[mk]) : null);
-      const cloudsOf = (model: string) => ['cloud_cover_low', 'cloud_cover_mid', 'cloud_cover_high'].map((n) => num(w[`${n}_${model}`]?.[k]));
+      const mv = (name: string) => (m && mk !== undefined ? num(m[key(name)]?.[mk]) : null);
+      const cloudsOf = (model: string) => ['cloud_cover_low', 'cloud_cover_mid', 'cloud_cover_high'].map((n) => num(w[`${key(n)}_${model}`]?.[k]));
       const main = cloudsOf(MAIN_MODEL);
       const clouds = main.every((c) => c !== null) ? main : cloudsOf(ALT_MODEL);
       hours.push({
@@ -123,5 +129,53 @@ export async function fetchForecasts(spots: Spot[], range: Range, opt: { histori
     });
     out.set(spot.id, hours);
   });
+  return out;
+}
+
+
+// --- Previsioni archiviate: come le vedeva l'app 1-6 giorni prima ---
+
+export const PREVIOUS_RUNS_URL = 'https://previous-runs-api.open-meteo.com/v1/forecast';
+const PAST_WEATHER_VARS = ['wind_speed_10m', 'wind_direction_10m', 'precipitation', 'temperature_2m'];
+const PAST_MARINE_VARS = ['wave_height', 'wave_direction', 'wave_period'];
+
+const runKey = (lead: number) => (name: string) => (lead ? `${name}_previous_day${lead}` : name);
+const allLeads = (vars: string[], leads: number[]) => vars.flatMap((v) => leads.map((l) => runKey(l)(v))).join(',');
+
+export async function fetchPastRuns(spots: Spot[], range: Range, leads: number[]): Promise<Map<number, Map<string, HourForecast[]>>> {
+  const runs = [0, ...leads.filter((l) => l > 0)];
+  const weather = await getJson(
+    `${PREVIOUS_RUNS_URL}?${query(
+      spots.map((s) => ({ lat: s.lat, lon: s.lon })),
+      range,
+      { hourly: allLeads(PAST_WEATHER_VARS, runs), models: `${MAIN_MODEL},${ALT_MODEL}` },
+    )}`,
+  );
+  const hourly = `${allLeads(PAST_MARINE_VARS, runs)},sea_surface_temperature`;
+  const marine: (Located | undefined)[] = await getJson(`${MARINE_URL}?${query(spots.map((s) => marinePoint(s)), range, { hourly })}`);
+  const missing = spots.map((_, i) => i).filter((i) => !marine[i]?.hourly.wave_height?.some((v) => v !== null));
+  if (missing.length) {
+    const retry = await getJson(
+      `${MARINE_URL}?${query(
+        missing.map((i) => marinePoint(spots[i] as Spot, PARAMS.marineOffshoreKm * 2)),
+        range,
+        { hourly },
+      )}`,
+    );
+    missing.forEach((i, k) => {
+      if (retry[k]) marine[i] = retry[k];
+    });
+  }
+  const truth = mergeHours(spots, weather, marine);
+  const out = new Map<number, Map<string, HourForecast[]>>();
+  for (const lead of runs) {
+    const hours = lead ? mergeHours(spots, weather, marine, runKey(lead)) : truth;
+    const same = new Map<string, HourForecast[]>();
+    for (const [id, list] of hours) {
+      const sea = new Map((truth.get(id) ?? []).map((h) => [h.time, h.seaTempC]));
+      same.set(id, list.map(({ cloudPct: _clouds, ...h }) => ({ ...h, gustKmh: h.windKmh, weatherCode: 0, seaTempC: sea.get(h.time) ?? null })));
+    }
+    out.set(lead, same);
+  }
   return out;
 }

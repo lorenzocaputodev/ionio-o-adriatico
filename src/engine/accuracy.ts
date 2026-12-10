@@ -1,4 +1,4 @@
-import { seaState } from './verdict.ts';
+import { seaState, type Activity, type Confidence, type VerdictKind } from './verdict.ts';
 
 // --- Confronto tra onde misurate e previste ---
 
@@ -87,4 +87,63 @@ export function scaleFit(pairs: Pair[]): number {
 
 export function scaled(pairs: Pair[], k: number): Pair[] {
   return pairs.map((p) => ({ ...p, forecast: p.forecast * k }));
+}
+
+// --- Verdetto previsto giorni prima contro verdetto del giorno stesso ---
+
+export interface VerdictPair {
+  activity: Activity;
+  lead: number;
+  confidence: Confidence;
+  forecast: VerdictKind;
+  truth: VerdictKind;
+}
+
+export interface Agreement {
+  n: number;
+  samePct: number;
+  oppositePct: number;
+}
+
+export interface AgreementTable {
+  byActivity: Partial<Record<Activity, Record<string, Agreement>>>;
+  byConfidence: Partial<Record<Confidence, Record<string, Agreement>>>;
+}
+
+const pct = (k: number, n: number) => (n ? Math.round((k / n) * 1000) / 10 : 0);
+const opposite = (a: VerdictKind, b: VerdictKind) => (a === 'adriatico' && b === 'ionio') || (a === 'ionio' && b === 'adriatico');
+
+export function agreement(pairs: VerdictPair[]): Agreement {
+  const same = pairs.filter((p) => p.forecast === p.truth).length;
+  const wrongSea = pairs.filter((p) => opposite(p.forecast, p.truth)).length;
+  return { n: pairs.length, samePct: pct(same, pairs.length), oppositePct: pct(wrongSea, pairs.length) };
+}
+
+function grouped<K extends string>(pairs: VerdictPair[], key: (p: VerdictPair) => K): Partial<Record<K, Record<string, Agreement>>> {
+  const groups = new Map<K, Map<number, VerdictPair[]>>();
+  for (const p of pairs) {
+    const byLead = groups.get(key(p)) ?? new Map<number, VerdictPair[]>();
+    byLead.set(p.lead, [...(byLead.get(p.lead) ?? []), p]);
+    groups.set(key(p), byLead);
+  }
+  const out: Partial<Record<K, Record<string, Agreement>>> = {};
+  for (const [k, byLead] of groups) {
+    const leads = [...byLead.keys()].sort((a, b) => a - b);
+    out[k] = Object.fromEntries(leads.map((l) => [String(l), agreement(byLead.get(l) ?? [])]));
+  }
+  return out;
+}
+
+export interface AccuracyReport extends AgreementTable {
+  from: string;
+  to: string;
+  days: number;
+  skipped: number;
+  generatedAt: string;
+  byLead: Record<string, Agreement>;
+  waves: Record<string, Record<string, ErrorStats>>;
+}
+
+export function agreementTable(pairs: VerdictPair[]): AgreementTable {
+  return { byActivity: grouped(pairs, (p) => p.activity), byConfidence: grouped(pairs, (p) => p.confidence) };
 }

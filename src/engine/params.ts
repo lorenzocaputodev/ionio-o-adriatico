@@ -47,6 +47,7 @@ export const PARAMS = {
   dayWindow: { fromHour: 10, toHour: 17 },
   forecastDays: 7,
   preciseDays: 3,
+  measuredMinDays: 20,
   topSpotsPerSide: 3,
   minGoodScore: 40,
   tieMargin: 8,

@@ -1,6 +1,8 @@
 import '@fontsource-variable/archivo/wdth.css';
 import './style.css';
+import accuracyFile from '../../data/precisione.json' with { type: 'json' };
 import spotsFile from '../../data/spots.json' with { type: 'json' };
+import type { AccuracyReport } from '../engine/accuracy.ts';
 import { isPayload, romeDate, type ForecastPayload } from '../data/forecast-payload.ts';
 import { FUTURE_ACTIVITIES, type FutureActivity } from '../data/votes.ts';
 import { PARAMS } from '../engine/params.ts';
@@ -36,6 +38,7 @@ import {
   algaeText,
   closedNote,
   confidenceText,
+  measuredText,
   dayChip,
   dayLabel,
   directionsUrl,
@@ -496,7 +499,7 @@ function render(): void {
 <p class="motivo">${esc(explain(v, l))}</p>
 ${warningsBlock(v)}
 ${temps}
-<p class="fiducia fiducia-${isRough(state.day) ? 'indicativa' : v.confidence}">${esc(confidenceText(v.confidence, l, state.day, v.activity))}</p>
+<p class="fiducia fiducia-${isRough(state.day) ? 'indicativa' : v.confidence}">${esc([confidenceText(v.confidence, l, state.day, v.activity), measuredText(accuracyFile as AccuracyReport, v.activity, state.day, l)].filter(Boolean).join(' '))}</p>
 <p class="condividi-riga"><button type="button" class="condividi" id="condividi" data-share><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 10V2M4.5 5.5 8 2l3.5 3.5M3 9v4h10V9"/></svg>${u.share}</button>${state.shareMsg ? `<span class="condividi-msg" role="status">${u[state.shareMsg]}</span>` : ''}</p>
 ${hours(v)}
 ${spotsList(v)}

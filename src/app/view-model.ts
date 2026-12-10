@@ -1,4 +1,5 @@
 import { PARAMS } from '../engine/params.ts';
+import type { AccuracyReport } from '../engine/accuracy.ts';
 import type { Warning } from '../engine/safety.ts';
 import type { SkyWord } from '../engine/sun.ts';
 import { ACTIVITIES, type Activity, type Confidence, type HourVerdict, type NoteKind, type SpotDay, type SunMoment, type Verdict, type VerdictKind } from '../engine/verdict.ts';
@@ -202,6 +203,15 @@ export function confidenceText(c: Confidence, lang: Lang = 'it', day = 0, activi
   if (c === 'alta') return 'Previsione affidabile: due modelli meteo dicono la stessa cosa.';
   if (c === 'media') return 'Previsione abbastanza affidabile: i modelli meteo differiscono un po’.';
   return 'Previsione incerta: i modelli meteo non concordano sul vento. Ricontrolla più tardi.';
+}
+
+export function measuredText(report: Pick<AccuracyReport, 'to' | 'days' | 'byActivity'> | null, activity: Activity, day: number, lang: Lang = 'it'): string | null {
+  const a = report?.byActivity[activity]?.[String(day)];
+  if (!report || day < 1 || !a || a.n < PARAMS.measuredMinDays) return null;
+  const times = Math.round(a.samePct);
+  const to = shortDate(report.to, lang);
+  if (lang === 'en') return `In the ${report.days} days to ${to}, the verdict given ${day === 1 ? 'a day' : `${day}\u00a0days`} ahead held on the day ${times} times out of 100.`;
+  return `Nei ${report.days} giorni fino al${/^(1|8|11)\s/.test(to) ? 'l’' : ' '}${to}, il verdetto dato ${day === 1 ? 'un giorno' : `${day}\u00a0giorni`} prima è stato confermato il giorno stesso ${times} volte su 100.`;
 }
 
 const HEADING: Record<Lang, Record<Activity, [string, string]>> = {
