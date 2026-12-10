@@ -85,6 +85,6 @@ writeFileSync('data/places.json', `${json}\n`);
 
 const lecce = places.find((p) => p.id === 'lecce');
 const show = (id: string) => `${id} ${lecce?.minutes[spots.findIndex((s) => s.id === id)] ?? '?'} min`;
-console.log(`Da Lecce: ${['san-cataldo', 'gallipoli', 'leuca', 'otranto', 'porto-cesareo'].map(show).join(' · ')}`);
+console.log(`Da Lecce: ${['san-cataldo', 'purita', 'leuca', 'otranto', 'porto-cesareo'].map(show).join(' · ')}`);
 console.log(`Senza percorso: ${places.filter((p) => p.minutes.some((m) => m === null)).map((p) => p.name).join(', ') || 'nessuna'}`);
 console.log('Scritto data/places.json');
