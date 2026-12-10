@@ -1,5 +1,5 @@
 import { PARAMS } from '../engine/params.ts';
-import { formatM, pickSpots, seaState, type Activity, type Confidence, type SpotDay, type Verdict, type VerdictKind } from '../engine/verdict.ts';
+import { formatM, pickSpots, seaState, type Activity, type Confidence, type HourVerdict, type SpotDay, type Verdict, type VerdictKind } from '../engine/verdict.ts';
 import type { Spot } from '../types.ts';
 
 // --- Scelte iniziali ---
@@ -22,13 +22,6 @@ export function defaultDay(now: Date): 0 | 1 {
 }
 
 // --- Parole del verdetto ---
-
-export function answerWord(kind: VerdictKind, activity: Activity): string {
-  if (kind === 'ionio') return 'Ionio.';
-  if (kind === 'adriatico') return 'Adriatico.';
-  if (kind === 'entrambi') return 'Tutti e due.';
-  return activity === 'bath' ? 'Niente bagno.' : 'Mosso ovunque.';
-}
 
 export function confidenceText(c: Confidence): string {
   if (c === 'alta') return 'Previsione affidabile: due modelli meteo dicono la stessa cosa.';
@@ -100,4 +93,59 @@ export function readChoice(search: string, now: Date): { day: 0 | 1; activity: A
 
 export function choiceQuery(day: 0 | 1, activity: Activity): string {
   return `?giorno=${day ? 'domani' : 'oggi'}&attivita=${activity === 'bath' ? 'bagno' : 'mare-calmo'}`;
+}
+
+// --- Frasi della nuova schermata ---
+
+const SEA_IN: Record<'ionio' | 'adriatico', string> = { ionio: 'sullo Ionio', adriatico: 'sull’Adriatico' };
+const SEA_THE: Record<'ionio' | 'adriatico', string> = { ionio: 'lo Ionio', adriatico: 'l’Adriatico' };
+
+export function verdictSentence(kind: VerdictKind, activity: Activity, day: 0 | 1): string {
+  const d = day ? 'Domani' : 'Oggi';
+  if (kind === 'ionio' || kind === 'adriatico') {
+    return activity === 'bath' ? `${d} vai ${SEA_IN[kind]}.` : `${d} il mare più calmo è ${SEA_THE[kind]}.`;
+  }
+  if (kind === 'entrambi') return activity === 'bath' ? `${d} vanno bene tutti e due i mari.` : `${d} i due mari sono simili.`;
+  return activity === 'bath' ? `${d} niente bagno.` : `${d} mare mosso su tutti e due i lati.`;
+}
+
+export function explain(v: Verdict): string {
+  const w = v.wind;
+  const windText = w.kmh < 8 ? 'Vento debole' : `${w.name[0]?.toUpperCase()}${w.name.slice(1)} a ${w.kmh}\u00a0km/h`;
+  if (v.kind !== 'ionio' && v.kind !== 'adriatico') {
+    const seas = `${windText}: Ionio ${seaState(v.sides.ionio.typicalWaveM)}, Adriatico ${seaState(v.sides.adriatico.typicalWaveM)}.`;
+    return v.note ? `${v.note} ${seas}` : seas;
+  }
+  const counts = new Map<string, number>();
+  for (const d of v.sides[v.kind].best) for (const h of d.hours) counts.set(h.wind, (counts.get(h.wind) ?? 0) + 1);
+  const rel = [...counts.entries()].sort((a, b) => b[1] - a[1])[0]?.[0];
+  const how = rel === 'da terra' ? 'arriva da terra' : rel === 'di lato' ? 'soffia di lato' : 'arriva dal mare';
+  const sea = seaState(v.sides[v.kind].typicalWaveM);
+  const first = w.kmh < 8 ? `${windText}: ${SEA_IN[v.kind]} mare ${sea}.` : `${windText}: ${SEA_IN[v.kind]} ${how}, mare ${sea}.`;
+  return v.note ? `${v.note} ${first}` : first;
+}
+
+const HOUR_PHRASE: Record<VerdictKind, (a: Activity) => string> = {
+  ionio: () => 'meglio lo Ionio',
+  adriatico: () => 'meglio l’Adriatico',
+  entrambi: () => 'vanno bene tutti e due',
+  nessuno: (a) => (a === 'bath' ? 'niente bagno' : 'mosso ovunque'),
+};
+
+export function hourPhrase(kind: VerdictKind, activity: Activity): string {
+  return HOUR_PHRASE[kind](activity);
+}
+
+export function hourSummary(hourly: HourVerdict[], activity: Activity): string | null {
+  const first = hourly[0];
+  if (!first) return null;
+  const change = hourly.findIndex((h, i) => i > 0 && h.kind !== first.kind && hourly[i + 1] !== undefined && hourly[i + 1]?.kind !== first.kind);
+  const at = hourly[change];
+  if (change < 0 || !at) return null;
+  const a = HOUR_PHRASE[first.kind](activity);
+  return `${a[0]?.toUpperCase()}${a.slice(1)} fino alle ${at.hour}, poi ${HOUR_PHRASE[at.kind](activity)}.`;
+}
+
+export function duelWave(m: number): string {
+  return m < 0.05 ? '<0,1' : formatM(m);
 }

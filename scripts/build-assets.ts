@@ -63,9 +63,9 @@ writeFileSync(
 
 // --- Icone ---
 
-const IONIO = '#0B6E69';
-const ADRIATICO = '#183E8C';
-const PIETRA = '#F2E4C4';
+const IONIO = '#0B7F77';
+const ADRIATICO = '#2B63C9';
+const PIETRA = '#F1EDE4';
 
 function iconSvg(size: number, safe: number): string {
   const iconView = { lat0: 39.72, lat1: 40.62, lon0: 17.62, lon1: 18.62 };

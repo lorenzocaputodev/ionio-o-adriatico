@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { dayVerdict } from '../src/engine/verdict.ts';
+import { explain } from '../src/app/view-model.ts';
 import type { HourForecast, SpotsFile } from '../src/types.ts';
 
 // --- Regole salentine documentate (fonti in docs/data-sources.md) ---
@@ -65,5 +66,53 @@ describe('regole salentine', () => {
     };
     expect(zoneScore('adriatico-nord') - zoneScore('ionio-sud')).toBeGreaterThan(20);
     expect(zoneScore('gallipoli') - zoneScore('ionio-sud')).toBeGreaterThan(20);
+  });
+});
+
+// --- Verdetto ora per ora ---
+
+function turningSea(before: number, after: number, fromHour: number): Map<string, HourForecast[]> {
+  const m = uniformSea(before);
+  for (const hours of m.values()) {
+    for (const h of hours) {
+      if (Number(h.time.slice(11, 13)) >= fromHour) {
+        h.windFromDeg = after;
+        h.waveFromDeg = after;
+      }
+    }
+  }
+  return m;
+}
+
+describe('verdetto ora per ora', () => {
+  it('tramontana tutto il giorno: Ionio in tutte le 8 ore', () => {
+    const v = verdict(0);
+    expect(v.hourly.map((h) => h.hour)).toEqual([10, 11, 12, 13, 14, 15, 16, 17]);
+    expect(new Set(v.hourly.map((h) => h.kind))).toEqual(new Set(['ionio']));
+  });
+
+  it('tramontana fino alle 15, maestrale dalle 16: Ionio poi Adriatico', () => {
+    const v = dayVerdict(file.spots, turningSea(0, 315, 16), DATE, 'calm');
+    expect(v.hourly.filter((h) => h.hour < 16).every((h) => h.kind === 'ionio')).toBe(true);
+    expect(v.hourly.filter((h) => h.hour >= 16).every((h) => h.kind === 'adriatico')).toBe(true);
+  });
+});
+
+// --- Motivo in parole semplici ---
+
+describe('motivo', () => {
+  it('levante: le spiagge ioniche hanno il vento alle spalle', () => {
+    expect(explain(verdict(90))).toMatch(/^Levante a 35\u00a0km\/h: sullo Ionio arriva da terra, mare /);
+  });
+
+  it('giornata fredda e calma: prima il freddo, poi i due mari, senza numeri ripetuti', () => {
+    const m = uniformSea(0);
+    for (const hours of m.values()) {
+      for (const h of hours) Object.assign(h, { windKmh: 5, gustKmh: 8, waveM: 0.1, tempC: 12, seaTempC: 14 });
+    }
+    const v = dayVerdict(file.spots, m, DATE, 'bath');
+    expect(v.kind).toBe('nessuno');
+    expect(explain(v)).toBe('Troppo freddo per il bagno. Vento debole: Ionio piatto, Adriatico piatto.');
+    expect(v.reason).toContain('(aria 12°, acqua 14°)');
   });
 });

@@ -1,43 +1,24 @@
-/* --- Colori e caratteri --- */
+/* --- Colori e misure --- */
 
 :root {
-  --ionio: #0a6560;
-  --adriatico: #183e8c;
-  --entrambi: #135670;
-  --burrasca: #46525c;
-  --pietra: #f2e4c4;
-  --tufo: #3b2f24;
-  --serif: 'Bodoni Moda Variable', 'Bodoni 72', Didot, serif;
-  --sans: 'Atkinson Hyperlegible Next Variable', system-ui, sans-serif;
-  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
-  color-scheme: dark;
-}
-
-/* --- Scene: lo sfondo è il mare consigliato --- */
-
-.app {
-  --pagina: var(--burrasca);
-  --mare-ionio: var(--burrasca);
-  --mare-adriatico: var(--burrasca);
-}
-.app[data-scene='ionio'] {
-  --pagina: var(--ionio);
-  --mare-ionio: var(--ionio);
-}
-.app[data-scene='adriatico'] {
-  --pagina: var(--adriatico);
-  --mare-adriatico: var(--adriatico);
-}
-.app[data-scene='entrambi'] {
-  --pagina: var(--entrambi);
-  --mare-ionio: var(--ionio);
-  --mare-adriatico: var(--adriatico);
-}
-
-/* --- Base da telefono --- */
-
-html {
-  -webkit-tap-highlight-color: transparent;
+  --fondo: #f5f8fa;
+  --scheda: #ffffff;
+  --ink: #0f2433;
+  --ink-2: #2a3d4a;
+  --mute: #526370;
+  --linea: #e2e9ed;
+  --io: #0b847b;
+  --ad: #2f6fdb;
+  --grigio: #5f7180;
+  --io-mappa: #16a99f;
+  --ad-mappa: #3b7be0;
+  --grigio-mappa: #8ea0ae;
+  --terra: #f1ede4;
+  --avviso: #fff1c7;
+  --avviso-ink: #5a3e00;
+  --raggio: 20px;
+  --onde: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='12'%3E%3Cpath d='M0 6q6-5 12 0t12 0' fill='none' stroke='%23fff' stroke-opacity='.3' stroke-width='1.5'/%3E%3C/svg%3E");
+  color-scheme: light;
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
 }
@@ -48,13 +29,29 @@ html {
   box-sizing: border-box;
 }
 
+html {
+  background: var(--fondo);
+}
+
 body {
   margin: 0;
-  background: var(--burrasca);
-  color: var(--pietra);
-  font-family: var(--sans);
-  font-size: 1.0625rem;
+  min-height: 100dvh;
+  background: var(--fondo);
+  color: var(--ink);
+  font-family: 'Archivo Variable', system-ui, sans-serif;
+  font-size: 1rem;
   line-height: 1.45;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-font-smoothing: antialiased;
+}
+
+p,
+h1,
+h2,
+ol,
+ul,
+figure {
+  margin: 0;
 }
 
 button,
@@ -62,29 +59,22 @@ a {
   touch-action: manipulation;
 }
 
-button {
-  user-select: none;
-  -webkit-user-select: none;
-  font: inherit;
-  color: inherit;
+:focus-visible {
+  outline: 3px solid var(--ad);
+  outline-offset: 2px;
 }
 
-a {
-  color: inherit;
-  text-underline-offset: 0.18em;
-}
-
-@media (pointer: fine) {
-  html {
-    overscroll-behavior: none;
-  }
+.app {
+  max-width: 30rem;
+  margin: 0 auto;
+  padding: max(1rem, env(safe-area-inset-top)) max(1.125rem, env(safe-area-inset-right)) max(1.5rem, env(safe-area-inset-bottom))
+    max(1.125rem, env(safe-area-inset-left));
 }
 
 .solo-lettori {
   position: absolute;
   width: 1px;
   height: 1px;
-  margin: -1px;
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;
@@ -94,347 +84,483 @@ a {
   position: absolute;
   left: 1rem;
   top: -4rem;
-  padding: 0.5rem 1rem;
-  background: var(--pietra);
-  color: var(--tufo);
-  border-radius: 6px;
-  z-index: 1;
+  z-index: 2;
+  padding: 0.6rem 1rem;
+  border-radius: 999px;
+  background: var(--ink);
+  color: #fff;
 }
-.salta:focus-visible {
-  top: calc(env(safe-area-inset-top, 0px) + 0.5rem);
-}
-
-#contenuto:focus {
-  outline: none;
+.salta:focus {
+  top: 1rem;
 }
 
-:focus-visible {
-  outline: 3px solid var(--pietra);
-  outline-offset: 3px;
-}
-
-/* --- Impaginazione --- */
-
-.app {
-  min-height: 100dvh;
-  background: var(--pagina);
-  transition: background-color 700ms var(--ease);
-  padding: calc(env(safe-area-inset-top, 0px) + 1.25rem) max(1.25rem, env(safe-area-inset-right, 0px))
-    calc(env(safe-area-inset-bottom, 0px) + 2rem) max(1.25rem, env(safe-area-inset-left, 0px));
-}
-
-.testata,
-#contenuto {
-  max-width: 34rem;
-  margin-inline: auto;
-}
+/* --- Testata: giorno e attività --- */
 
 .titolo {
-  margin: 0;
-  font-family: var(--serif);
-  font-size: 1.375rem;
-  font-weight: 500;
+  font-size: 1.2rem;
+  font-weight: 800;
+  font-stretch: 80%;
+  letter-spacing: -0.01em;
   line-height: 1.2;
 }
 
 .data {
-  margin: 0.15rem 0 0;
-  min-height: 1.45em;
+  color: var(--mute);
+  font-size: 0.9rem;
+  min-height: 1.3em;
 }
 
-.comandi {
+.giorni,
+.attivita {
   display: flex;
-  flex-wrap: wrap;
-  gap: 0.75rem;
-  margin-top: 1rem;
+  user-select: none;
+  -webkit-user-select: none;
 }
 
-.scelta {
-  display: inline-flex;
-  border: 1.5px solid var(--pietra);
-  border-radius: 999px;
-  padding: 3px;
+.giorni {
+  gap: 0.25rem;
+  margin-top: 0.75rem;
+  border-bottom: 1px solid var(--linea);
+}
+.giorni button {
+  min-height: 44px;
+  padding: 0 0.875rem;
+  border: 0;
+  background: none;
+  color: var(--mute);
+  font: inherit;
+  font-size: 1rem;
+  cursor: pointer;
+}
+.giorni button:first-child {
+  padding-left: 0;
+}
+.giorni button[aria-pressed='true'] {
+  color: var(--ink);
+  font-weight: 700;
+  box-shadow: inset 0 -3px var(--ink);
 }
 
-.scelta button {
+.attivita {
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+}
+.attivita button {
   min-height: 44px;
   padding: 0 1rem;
-  border: 0;
+  border: 1px solid #c9d5dc;
   border-radius: 999px;
-  background: transparent;
+  background: var(--scheda);
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.95rem;
   cursor: pointer;
-  transition: transform 120ms var(--ease), background-color 120ms;
+}
+.attivita button[aria-pressed='true'] {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: #fff;
+  font-weight: 600;
 }
 
-.scelta button[aria-pressed='true'] {
-  background: var(--pietra);
-  color: var(--pagina);
-  font-weight: 700;
-}
-
-.scelta button:active {
-  transform: scale(0.96);
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .scelta button[aria-pressed='false']:hover {
-    background: color-mix(in srgb, var(--pietra) 16%, transparent);
+@media (hover: hover) {
+  .giorni button:hover {
+    color: var(--ink);
   }
-  a:hover {
-    text-decoration-thickness: 2px;
+  .attivita button:hover {
+    border-color: var(--ink);
   }
+}
+
+/* --- I due mari --- */
+
+main:focus {
+  outline: none;
+}
+
+.mari {
+  display: flex;
+  gap: 0.375rem;
+  height: 11.5rem;
+  margin-top: 1.125rem;
+}
+
+.mare-box {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1 1 0;
+  padding: 0.875rem 0.875rem 0.75rem;
+  border-radius: var(--raggio);
+  color: #fff;
+}
+.mare-box.vince {
+  flex-grow: 1.8;
+}
+.mare-ionio.vince,
+.mare-ionio.pari {
+  background: var(--io);
+}
+.mare-adriatico.vince,
+.mare-adriatico.pari {
+  background: var(--ad);
+}
+.mare-box.perde {
+  background: var(--grigio);
+  padding-inline: 0.625rem;
+}
+.mare-box.mosso {
+  background-image: var(--onde);
+}
+.mare-box.attesa {
+  background: #dfe7ec;
+  color: var(--mute);
+}
+
+.mare-nome {
+  font-size: 2.25rem;
+  font-weight: 800;
+  font-stretch: 75%;
+  line-height: 0.95;
+  overflow-wrap: anywhere;
+}
+.mare-onda {
+  margin-top: auto;
+  font-size: 3.25rem;
+  font-weight: 800;
+  font-stretch: 75%;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.mare-onda small {
+  font-size: 0.42em;
+}
+.mare-stato {
+  font-weight: 600;
+}
+
+.mari-ionio .mare-box.perde .mare-nome,
+.mari-adriatico .mare-box.perde .mare-nome {
+  font-size: 1.2rem;
+}
+.mari-ionio .mare-box.perde .mare-onda,
+.mari-adriatico .mare-box.perde .mare-onda {
+  font-size: 2rem;
+}
+.mari-entrambi .mare-nome,
+.mari-nessuno .mare-nome,
+.mari-attesa .mare-nome {
+  font-size: 1.6rem;
+}
+.mari-entrambi .mare-onda,
+.mari-nessuno .mare-onda,
+.mari-attesa .mare-onda {
+  font-size: 2.75rem;
 }
 
 /* --- Verdetto --- */
 
 .verdetto {
-  margin-top: 2rem;
-}
-
-.risposta {
-  margin: 0;
+  margin-top: 1rem;
+  font-size: 1.6rem;
+  font-weight: 700;
+  font-stretch: 85%;
+  line-height: 1.15;
   text-wrap: balance;
-  font-family: var(--serif);
-  font-size: clamp(3.5rem, 17vw, 6.5rem);
-  font-weight: 600;
-  font-variation-settings: 'opsz' 96;
-  line-height: 0.95;
-  letter-spacing: -0.01em;
 }
-
-.risposta-piccola {
-  font-size: clamp(2.5rem, 11vw, 3.5rem);
+.verdetto b {
+  font-weight: 800;
+}
+.verdetto-ionio b {
+  color: var(--io);
+}
+.verdetto-adriatico b {
+  color: var(--ad);
 }
 
 .motivo {
-  margin: 1rem 0 0;
+  margin-top: 0.375rem;
+  color: var(--ink-2);
   text-wrap: pretty;
-  font-size: 1.1875rem;
-  line-height: 1.4;
-  max-width: 34ch;
 }
 
-.dettaglio {
-  margin: 0.75rem 0 0;
-  max-width: 40ch;
+.temperature {
+  margin-top: 0.375rem;
+  font-weight: 600;
 }
 
+.fiducia {
+  margin-top: 0.375rem;
+  color: var(--mute);
+  font-size: 0.875rem;
+}
+.fiducia-bassa,
 .avviso {
-  margin: 1rem 0 0;
-  padding: 0.75rem 1rem;
-  background: var(--pietra);
-  color: var(--tufo);
-  border-radius: 6px;
+  margin-top: 0.75rem;
+  padding: 0.625rem 0.875rem;
+  border-radius: 14px;
+  background: var(--avviso);
+  color: var(--avviso-ink);
+  font-size: 0.95rem;
   font-weight: 600;
 }
 
 .riprova {
-  margin-top: 1.25rem;
+  margin-top: 1rem;
   min-height: 44px;
   padding: 0 1.25rem;
   border: 0;
   border-radius: 999px;
-  background: var(--pietra);
-  color: var(--pagina);
-  font-weight: 700;
+  background: var(--ink);
+  color: #fff;
+  font: inherit;
+  font-weight: 600;
   cursor: pointer;
+}
+
+/* --- Ora per ora --- */
+
+.ore {
+  margin-top: 1.25rem;
+}
+h2 {
+  font-size: 1.05rem;
+  font-weight: 700;
+  font-stretch: 85%;
+}
+.barre {
+  display: flex;
+  gap: 3px;
+  margin-top: 0.5rem;
+}
+.ora {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+.ora i,
+.legenda i {
+  display: block;
+  width: 100%;
+  height: 12px;
+  border-radius: 6px;
+}
+.ora small {
+  color: var(--mute);
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+}
+.ora-ionio i,
+i.ora-ionio {
+  background: var(--io);
+}
+.ora-adriatico i,
+i.ora-adriatico {
+  background: var(--ad);
+}
+.ora-entrambi i,
+i.ora-entrambi {
+  background: linear-gradient(90deg, var(--io) 50%, var(--ad) 50%);
+}
+.ora-nessuno i,
+i.ora-nessuno {
+  background: var(--grigio);
+}
+.legenda {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  margin-top: 0.375rem;
+  padding: 0;
+  list-style: none;
+  font-size: 0.85rem;
+  color: var(--ink-2);
+}
+.legenda li {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+}
+.legenda i {
+  width: 14px;
+  height: 10px;
+  border-radius: 5px;
+}
+.ore-sintesi {
+  margin-top: 0.375rem;
+  font-weight: 600;
+}
+
+/* --- Schede --- */
+
+.scheda {
+  margin-top: 1.25rem;
+  border-radius: var(--raggio);
+  background: var(--scheda);
+  box-shadow: 0 1px 0 var(--linea), 0 1px 3px rgba(15, 36, 51, 0.05);
+}
+
+.spiagge {
+  padding: 0.875rem 1rem 0.25rem;
+}
+.spiagge ol {
+  margin-top: 0.25rem;
+  padding: 0;
+  list-style: none;
+}
+.spiagge li {
+  display: grid;
+  grid-template-columns: 1.5rem 1fr auto;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.625rem 0;
+  border-top: 1px solid #eef2f4;
+}
+.num {
+  display: grid;
+  place-items: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: 50%;
+  background: var(--ink);
+  color: #fff;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+.spiaggia-testo {
+  min-width: 0;
+}
+.spiaggia-nome {
+  font-weight: 700;
+}
+.spiaggia-info {
+  color: var(--mute);
+  font-size: 0.875rem;
+}
+.spiaggia-link {
+  display: flex;
+  align-items: center;
+  gap: 0.125rem;
+  min-height: 44px;
+  padding: 0 0.25rem 0 0.75rem;
+  border-radius: 999px;
+  color: var(--ad);
+  font-weight: 700;
+  text-decoration: none;
+}
+.spiaggia-link svg {
+  width: 1rem;
+  height: 1rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 /* --- Mappa --- */
 
 .mappa-box {
-  margin: 2rem -1.25rem 0;
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 7 / 8;
 }
-
 .mappa {
   display: block;
   width: 100%;
-  height: auto;
-  mask-image: linear-gradient(to bottom, transparent, #000 14%);
+  height: 100%;
 }
-
-.mare {
-  transition: fill 700ms var(--ease);
+.mare-ionio.mare-vince,
+.mare-ionio.mare-pari {
+  fill: var(--io-mappa);
 }
-.mare-ionio {
-  fill: var(--mare-ionio);
+.mare-adriatico.mare-vince,
+.mare-adriatico.mare-pari {
+  fill: var(--ad-mappa);
 }
-.mare-adriatico {
-  fill: var(--mare-adriatico);
+.mare.mare-perde {
+  fill: var(--grigio-mappa);
 }
-
-.terra {
-  fill: var(--pietra);
-}
-
 .onda {
   fill: none;
-  stroke: var(--pietra);
-  stroke-opacity: 0.4;
-  stroke-width: 0.22;
+  stroke: #fff;
+  stroke-opacity: 0.55;
+  stroke-width: 0.3;
 }
 .onda-forte {
-  stroke-opacity: 0.5;
-  stroke-width: 0.28;
+  stroke-width: 0.4;
+  stroke-opacity: 0.7;
 }
-
-.mare-nome,
-.mare-stato {
-  fill: var(--pietra);
-  text-anchor: middle;
+.terra {
+  fill: var(--terra);
 }
-.mare-nome {
-  font-family: var(--serif);
-  font-size: 3.6px;
-  font-weight: 600;
+.citta {
+  fill: var(--ink);
 }
-.mare-stato {
-  font-family: var(--sans);
-  font-size: 2.5px;
+.citta-nome {
+  fill: var(--ink);
+  font-size: 3px;
+  font-family: inherit;
 }
-
-.punto {
-  fill: var(--tufo);
-  stroke: var(--pietra);
-  stroke-width: 0.3;
-}
-.punto-ok {
-  fill: var(--pietra);
-  stroke: var(--tufo);
-  stroke-width: 0.35;
-}
-.punto-bad {
-  stroke: none;
-  opacity: 0.55;
-}
-
 .filo {
-  stroke: var(--tufo);
-  stroke-width: 0.25;
-}
-
-.numero {
-  fill: var(--pietra);
-  stroke: var(--tufo);
+  stroke: var(--ink);
   stroke-width: 0.3;
 }
-
+.punto {
+  fill: var(--ink);
+}
+.numero {
+  fill: #fff;
+  stroke: var(--ink);
+  stroke-width: 0.45;
+}
 .numero-testo {
-  fill: var(--tufo);
-  font-family: var(--sans);
-  font-size: 2.5px;
+  fill: var(--ink);
+  font-size: 3.2px;
   font-weight: 800;
+  font-family: inherit;
   text-anchor: middle;
 }
-
-.legenda {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.4rem 1.25rem;
-  margin: 0.75rem 1.25rem 0;
-  padding: 0;
-  list-style: none;
-  font-size: 0.9375rem;
-}
-
-.legenda li {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-}
-
-.legenda svg {
-  width: 1.1em;
-  height: 1.1em;
-  overflow: visible;
-}
-
-/* --- Spiagge --- */
-
-.spiagge {
-  margin-top: 2.25rem;
-}
-
-.spiagge h2 {
-  margin: 0;
-  text-wrap: balance;
-  font-family: var(--serif);
-  font-size: 1.75rem;
-  font-weight: 600;
-  line-height: 1.15;
-}
-
-.spiagge ol {
-  margin: 1rem 0 0;
-  padding: 0;
-  list-style: none;
-  counter-reset: spiaggia;
-}
-
-.spiagge li {
-  counter-increment: spiaggia;
-  display: grid;
-  grid-template-columns: 2.25rem 1fr auto;
-  column-gap: 0.5rem;
-  align-items: baseline;
-  padding: 0.85rem 0;
-  border-top: 1px solid color-mix(in srgb, var(--pietra) 35%, transparent);
-}
-
-.spiagge li::before {
-  content: counter(spiaggia);
-  grid-row: span 2;
-  font-family: var(--serif);
-  font-size: 1.75rem;
-  font-weight: 600;
-  line-height: 1;
-}
-
-.spiaggia-nome {
-  margin: 0;
-  overflow-wrap: anywhere;
-  font-size: 1.125rem;
+.etichetta {
+  position: absolute;
+  padding: 0.25rem 0.625rem;
+  border-radius: 999px;
+  background: #fff;
+  font-size: 0.8rem;
   font-weight: 700;
+  box-shadow: 0 1px 2px rgba(15, 36, 51, 0.15);
 }
-
-.spiaggia-info {
-  grid-column: 2;
-  margin: 0.1rem 0 0;
+.etichetta-ionio {
+  left: 0.75rem;
+  bottom: 0.75rem;
+  color: var(--io);
 }
-
-.spiaggia-link {
-  grid-column: 3;
-  grid-row: 1 / span 2;
-  align-self: center;
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  padding-inline: 0.25rem;
+.etichetta-adriatico {
+  right: 0.75rem;
+  top: 0.75rem;
+  color: var(--ad);
+}
+.etichetta.perde {
+  color: var(--grigio);
 }
 
 /* --- Piede --- */
 
 .piede {
-  margin-top: 2.5rem;
+  margin-top: 1.25rem;
+  color: var(--mute);
+  font-size: 0.8rem;
+}
+.piede p + p {
+  margin-top: 0.375rem;
+}
+.piede .sicurezza {
+  color: var(--ink-2);
   font-size: 0.875rem;
+  font-weight: 600;
 }
-
-.piede p {
-  margin: 0 0 0.5rem;
-  max-width: 52ch;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .app,
-  .mare,
-  .scelta button {
-    transition: none;
-  }
-}
-
-@media (min-width: 40rem) {
-  .mappa {
-    mask-image: linear-gradient(to bottom, transparent, #000 14%), linear-gradient(to right, transparent, #000 12%, #000 88%, transparent);
-    mask-composite: intersect;
-  }
+.piede a {
+  color: inherit;
 }

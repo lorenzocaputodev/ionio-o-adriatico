@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { FRESH_MS, handleForecast, type CacheLike } from '../src/data/forecast-cache.ts';
 import { compactHours, romeDate, type ForecastPayload } from '../src/data/forecast-payload.ts';
 import { pickSpots, type SpotDay } from '../src/engine/verdict.ts';
-import { answerWord, choiceQuery, dayLabel, defaultActivity, defaultDay, readChoice, spotLine, timeLabel } from '../src/app/view-model.ts';
+import { choiceQuery, duelWave, hourSummary, verdictSentence, dayLabel, defaultActivity, defaultDay, readChoice, spotLine, timeLabel } from '../src/app/view-model.ts';
 import type { HourForecast, Spot } from '../src/types.ts';
 
 // --- Spiagge da consigliare ---
@@ -49,7 +49,9 @@ describe('date', () => {
   it('etichette in italiano', () => {
     expect(dayLabel('2026-12-10')).toBe('giovedì 10 dicembre');
     expect(timeLabel('2026-12-10T23:53:00Z')).toBe('00:53');
-    expect(answerWord('nessuno', 'bath')).toBe('Niente bagno.');
+    expect(verdictSentence('nessuno', 'bath', 0)).toBe('Oggi niente bagno.');
+    expect(verdictSentence('adriatico', 'bath', 1)).toBe('Domani vai sull’Adriatico.');
+    expect(verdictSentence('ionio', 'calm', 0)).toBe('Oggi il mare più calmo è lo Ionio.');
   });
 });
 
@@ -152,5 +154,21 @@ describe('indirizzo condivisibile', () => {
     expect(readChoice('?giorno=domani&attivita=bagno', winter)).toEqual({ day: 1, activity: 'bath' });
     expect(readChoice('', winter)).toEqual({ day: 0, activity: 'calm' });
     expect(choiceQuery(1, 'calm')).toBe('?giorno=domani&attivita=mare-calmo');
+  });
+});
+
+// --- Ore e onda nel confronto ---
+
+describe('andamento orario', () => {
+  const h = (kinds: string[]) => kinds.map((k, i) => ({ hour: 10 + i, kind: k as 'ionio' | 'adriatico' | 'entrambi' | 'nessuno' }));
+  it('un cambio che dura almeno 2 ore viene detto', () => {
+    expect(hourSummary(h(['ionio', 'ionio', 'ionio', 'ionio', 'ionio', 'ionio', 'adriatico', 'adriatico']), 'bath')).toBe('Meglio lo Ionio fino alle 16, poi meglio l’Adriatico.');
+  });
+  it('un’ora isolata diversa non conta', () => {
+    expect(hourSummary(h(['ionio', 'ionio', 'entrambi', 'ionio', 'ionio', 'ionio', 'ionio', 'ionio']), 'bath')).toBeNull();
+  });
+  it('onda sotto 5 cm: «<0,1»', () => {
+    expect(duelWave(0.03)).toBe('<0,1');
+    expect(duelWave(0.86)).toBe('0,9');
   });
 });

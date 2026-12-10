@@ -1,7 +1,6 @@
 import { makeProjection } from '../geo/projection.ts';
 import { COAST_LAND, COAST_VIEWBOX } from './coast.generated.ts';
 import { PROJ_ORIGIN, VIEW } from './geo-view.ts';
-import type { Level } from './view-model.ts';
 
 // --- Mappa del Salento in SVG (unità: km) ---
 
@@ -26,6 +25,10 @@ const W = VIEW.west - M;
 const E = VIEW.east + M;
 const RECT = poly([[N, W], [N, E], [S, E], [S, W]]);
 const IONIO_AREA = poly([[N, W], [N, 17.95], [40.17, 18.13], [39.8, 18.36], [S, 18.36], [S, W]]);
+const LECCE = xy(40.352, 18.17);
+const [vx, vy, vw, vh] = COAST_VIEWBOX.split(' ').map(Number) as [number, number, number, number];
+const PAD = 5;
+const VIEWBOX = `${f(vx - PAD)} ${f(vy - PAD)} ${f(vw + 2 * PAD)} ${f(vh + 2 * PAD)}`;
 
 const WAVES = [
   '',
@@ -33,52 +36,63 @@ const WAVES = [
   '<pattern id="onde-2" width="4" height="1.9" patternUnits="userSpaceOnUse"><path d="M0 1q1-.9 2 0t2 0" class="onda onda-forte"/></pattern>',
 ];
 
-export interface MapDot {
+export type SeaRole = 'vince' | 'perde' | 'pari';
+
+export interface MapPin {
   lat: number;
   lon: number;
-  level: Level;
-  rank: number | null;
   facingDeg: number;
+  rank: number;
 }
 
 export interface MapInput {
   label: string;
-  ionio: { texture: 0 | 1 | 2; name: string; state: string };
-  adriatico: { texture: 0 | 1 | 2; name: string; state: string };
-  dots: MapDot[];
+  ionio: { role: SeaRole; texture: 0 | 1 | 2 };
+  adriatico: { role: SeaRole; texture: 0 | 1 | 2 };
+  pins: MapPin[];
 }
 
-function seaLabel(lat: number, lon: number, name: string, state: string): string {
-  const p = xy(lat, lon);
-  return `<text class="mare-nome" x="${f(p.x)}" y="${f(p.y)}">${name}</text><text class="mare-stato" x="${f(p.x)}" y="${f(p.y + 3.4)}">${state}</text>`;
-}
+const PIN_TRIES = [
+  { turn: 0, len: 3.4 },
+  { turn: 0, len: 9 },
+  { turn: 35, len: 7 },
+  { turn: -35, len: 7 },
+  { turn: 0, len: 14 },
+];
+const PIN_GAP = 5.8;
 
-function dot(d: MapDot): string {
-  const p = xy(d.lat, d.lon);
-  if (d.rank === null) {
-    const r = d.level === 'good' ? 1 : d.level === 'ok' ? 0.85 : 0.45;
-    return `<circle class="punto punto-${d.level}" cx="${f(p.x)}" cy="${f(p.y)}" r="${r}"/>`;
+function placePins(pins: MapPin[]): { pin: MapPin; q: { x: number; y: number } }[] {
+  const placed: { pin: MapPin; q: { x: number; y: number } }[] = [];
+  for (const d of [...pins].sort((a, b) => a.rank - b.rank)) {
+    const p = xy(d.lat, d.lon);
+    const spots = PIN_TRIES.map(({ turn, len }) => {
+      const a = ((d.facingDeg + turn) * Math.PI) / 180;
+      return { x: p.x + len * Math.sin(a), y: p.y - len * Math.cos(a) };
+    });
+    const q = spots.find((c) => placed.every((o) => Math.hypot(o.q.x - c.x, o.q.y - c.y) >= PIN_GAP)) ?? spots[0]!;
+    placed.push({ pin: d, q });
   }
-  const a = (d.facingDeg * Math.PI) / 180;
-  const q = { x: p.x + 3.2 * Math.sin(a), y: p.y - 3.2 * Math.cos(a) };
-  return `<line class="filo" x1="${f(p.x)}" y1="${f(p.y)}" x2="${f(q.x)}" y2="${f(q.y)}"/><circle class="punto punto-good" cx="${f(p.x)}" cy="${f(p.y)}" r="0.8"/><circle class="numero" cx="${f(q.x)}" cy="${f(q.y)}" r="1.9"/><text class="numero-testo" x="${f(q.x)}" y="${f(q.y + 0.85)}">${d.rank}</text>`;
+  return placed;
+}
+
+function pin(d: MapPin, q: { x: number; y: number }): string {
+  const p = xy(d.lat, d.lon);
+  return `<line class="filo" x1="${f(p.x)}" y1="${f(p.y)}" x2="${f(q.x)}" y2="${f(q.y)}"/><circle class="punto" cx="${f(p.x)}" cy="${f(p.y)}" r="0.7"/><circle class="numero" cx="${f(q.x)}" cy="${f(q.y)}" r="2.6"/><text class="numero-testo" x="${f(q.x)}" y="${f(q.y + 1.1)}">${d.rank}</text>`;
 }
 
 export function mapSvg(input: MapInput): string {
   const textures = [input.ionio.texture, input.adriatico.texture];
   const defs = [...new Set(textures)].map((t) => WAVES[t]).join('');
   const overlay = (t: number, d: string, rule = '') => (t ? `<path d="${d}" fill="url(#onde-${t})" ${rule}/>` : '');
-  const ranked = input.dots.filter((d) => d.rank !== null).sort((a, b) => (b.rank ?? 0) - (a.rank ?? 0));
-  return `<svg class="mappa" viewBox="${COAST_VIEWBOX}" role="img" aria-label="${input.label}" preserveAspectRatio="xMidYMid slice">
+  const pins = placePins(input.pins).reverse();
+  return `<svg class="mappa" viewBox="${VIEWBOX}" role="img" aria-label="${input.label}" preserveAspectRatio="xMidYMid slice">
 <defs>${defs}</defs>
-<path class="mare mare-adriatico" d="${RECT}"/>
-<path class="mare mare-ionio" d="${IONIO_AREA}"/>
+<path class="mare mare-adriatico mare-${input.adriatico.role}" d="${RECT}"/>
+<path class="mare mare-ionio mare-${input.ionio.role}" d="${IONIO_AREA}"/>
 ${overlay(input.adriatico.texture, `${RECT}${IONIO_AREA}`, 'fill-rule="evenodd"')}
 ${overlay(input.ionio.texture, IONIO_AREA)}
 <path class="terra" d="${COAST_LAND}"/>
-${seaLabel(39.93, 17.86, input.ionio.name, input.ionio.state)}
-${seaLabel(40.45, 18.45, input.adriatico.name, input.adriatico.state)}
-${input.dots.filter((d) => d.rank === null).map(dot).join('')}
-${ranked.map(dot).join('')}
+<circle class="citta" cx="${f(LECCE.x)}" cy="${f(LECCE.y)}" r="1"/><text class="citta-nome" x="${f(LECCE.x + 1.8)}" y="${f(LECCE.y + 1)}">Lecce</text>
+${pins.map((x) => pin(x.pin, x.q)).join('')}
 </svg>`;
 }
