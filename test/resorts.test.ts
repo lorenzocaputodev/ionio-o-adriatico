@@ -26,10 +26,10 @@ describe('lidi vicini', () => {
 
 describe('frase dei lidi', () => {
   it('singolare, plurale, inglese, niente se zero', () => {
-    expect(resortsText(1)).toBe('1 lido vicino');
-    expect(resortsText(6)).toBe('6 lidi vicini');
-    expect(resortsText(6, 'en')).toBe('6 beach clubs nearby');
-    expect(resortsText(1, 'en')).toBe('1 beach club nearby');
+    expect(resortsText(1)).toBe('1\u00a0lido vicino');
+    expect(resortsText(6)).toBe('6\u00a0lidi vicini');
+    expect(resortsText(6, 'en')).toBe('6\u00a0beach clubs nearby');
+    expect(resortsText(1, 'en')).toBe('1\u00a0beach club nearby');
     expect(resortsText(undefined)).toBeNull();
     expect(resortsText(0)).toBeNull();
   });

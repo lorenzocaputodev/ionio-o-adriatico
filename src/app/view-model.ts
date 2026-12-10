@@ -149,8 +149,8 @@ export function waveText(m: number, lang: Lang = 'it'): string {
 
 export function resortsText(n: number | undefined, lang: Lang = 'it'): string | null {
   if (!n) return null;
-  if (lang === 'en') return n === 1 ? '1 beach club nearby' : `${n} beach clubs nearby`;
-  return n === 1 ? '1 lido vicino' : `${n} lidi vicini`;
+  if (lang === 'en') return n === 1 ? '1\u00a0beach club nearby' : `${n}\u00a0beach clubs nearby`;
+  return n === 1 ? '1\u00a0lido vicino' : `${n}\u00a0lidi vicini`;
 }
 
 export function spotLine(d: SpotDay, lang: Lang = 'it', activity: Activity = 'calm'): string {
@@ -216,7 +216,7 @@ export function measuredText(report: Pick<AccuracyReport, 'to' | 'days' | 'byAct
   if (!report || day < 1 || !a || a.n < PARAMS.measuredMinDays) return null;
   const times = Math.round(a.samePct);
   const to = shortDate(report.to, lang);
-  if (lang === 'en') return `In the ${report.days} days to ${to}, the verdict given ${day === 1 ? 'a day' : `${day}\u00a0days`} ahead held on the day ${times} times out of 100.`;
+  if (lang === 'en') return `In the ${report.days} days to ${to}, the verdict given ${day === 1 ? 'a day' : `${day}\u00a0days`} ahead matched the one given on the day ${times} times out of 100.`;
   return `Nei ${report.days} giorni fino al${/^(1|8|11)\s/.test(to) ? 'l’' : ' '}${to}, il verdetto dato ${day === 1 ? 'un giorno' : `${day}\u00a0giorni`} prima è stato confermato il giorno stesso ${times} volte su 100.`;
 }
 

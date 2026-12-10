@@ -43,7 +43,7 @@ describe('affidabilità misurata', () => {
   });
 
   it('domani, in inglese', () => {
-    expect(measuredText(REPORT, 'bath', 1, 'en')).toBe('In the 60 days to 8 December, the verdict given a day ahead held on the day 95 times out of 100.');
+    expect(measuredText(REPORT, 'bath', 1, 'en')).toBe('In the 60 days to 8 December, the verdict given a day ahead matched the one given on the day 95 times out of 100.');
   });
 
   it('fino al 9 dicembre: «al», non «all’»', () => {
