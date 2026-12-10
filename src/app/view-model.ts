@@ -4,6 +4,7 @@ import type { Warning } from '../engine/safety.ts';
 import type { SkyWord } from '../engine/sun.ts';
 import { ACTIVITIES, type Activity, type Confidence, type HourVerdict, type NoteKind, type SpotDay, type SunMoment, type Verdict, type VerdictKind } from '../engine/verdict.ts';
 import { waterFresh } from '../engine/water.ts';
+import type { WindRelation } from '../engine/wind.ts';
 import { payloadDays, romeDate } from '../data/forecast-payload.ts';
 import type { AlgaeSample, Spot, WaterSample } from '../types.ts';
 import { cap, num1, SEA_NAME, seaWord, windName, windText, type Lang, type Sea } from './i18n.ts';
@@ -191,8 +192,24 @@ export function resortsText(n: number | undefined, lang: Lang = 'it'): string | 
   return n === 1 ? '1\u00a0lido vicino' : `${n}\u00a0lidi vicini`;
 }
 
+const WIND_SIDE: Record<Lang, Record<WindRelation, string>> = {
+  it: { 'dal mare': 'dal mare', 'da terra': 'da terra', 'di lato': 'di lato' },
+  en: { 'dal mare': 'onshore', 'da terra': 'offshore', 'di lato': 'cross-shore' },
+};
+
+function mainRelation(d: SpotDay): WindRelation | null {
+  const counts = new Map<WindRelation, number>();
+  for (const h of d.hours) counts.set(h.wind, (counts.get(h.wind) ?? 0) + 1);
+  return [...counts].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null;
+}
+
 export function spotLine(d: SpotDay, lang: Lang = 'it', activity: Activity = 'calm'): string {
-  if (activity === 'walk') return `${lang === 'it' ? 'vento' : 'wind'} ${Math.round(d.windKmh)}\u00a0km/h`;
+  const wind = `${lang === 'it' ? 'vento' : 'wind'} ${Math.round(d.windKmh)}\u00a0km/h`;
+  if (activity === 'walk') return wind;
+  if (activity === 'kite') {
+    const rel = mainRelation(d);
+    return rel ? `${wind}, ${WIND_SIDE[lang][rel]}` : wind;
+  }
   if (activity === 'sun' && d.sun) {
     const what = d.side === 'adriatico' ? (lang === 'it' ? 'alba' : 'sunrise') : lang === 'it' ? 'tramonto' : 'sunset';
     if (d.sun.past) return lang === 'en' ? `${what} already over` : `${what} già ${d.side === 'adriatico' ? 'passata' : 'passato'}`;

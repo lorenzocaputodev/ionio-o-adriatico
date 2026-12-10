@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { choiceQuery, explain, readChoice, spotsHeading, verdictSentence } from '../src/app/view-model.ts';
+import { choiceQuery, explain, readChoice, spotLine, spotsHeading, verdictSentence } from '../src/app/view-model.ts';
 import { scoreHour } from '../src/engine/score.ts';
 import { ACTIVITIES, dayVerdict } from '../src/engine/verdict.ts';
 import type { HourForecast, SpotsFile } from '../src/types.ts';
@@ -109,5 +109,20 @@ describe('surf e kite nella pagina', () => {
     expect(v.sides.adriatico.typicalPeriodS).toBe(9);
     expect(explain(v, 'it')).toMatch(/ Un’onda ogni 9 secondi\.$/);
     expect(explain(v, 'en')).toMatch(/ One wave every 9 seconds\.$/);
+  });
+});
+
+describe('riga della spiaggia per il kite', () => {
+  it('dice il vento e da dove arriva rispetto alla costa', () => {
+    const v = dayVerdict(file.spots, day(() => ({ windKmh: 35, gustKmh: 42, windFromDeg: 180 })), DATE, 'kite');
+    const a = v.ranking.find((d) => d.spot.id === 'alimini')!;
+    expect(spotLine(a, 'it', 'kite')).toBe('vento 35 km/h, di lato');
+    expect(spotLine(a, 'en', 'kite')).toBe('wind 35 km/h, cross-shore');
+  });
+  it('col vento da terra lo dice', () => {
+    const v = dayVerdict(file.spots, day(() => ({ windKmh: 35, gustKmh: 42, windFromDeg: 268 })), DATE, 'kite');
+    const a = v.ranking.find((d) => d.spot.id === 'alimini')!;
+    expect(spotLine(a, 'it', 'kite')).toBe('vento 35 km/h, da terra');
+    expect(spotLine(a, 'en', 'kite')).toBe('wind 35 km/h, offshore');
   });
 });
