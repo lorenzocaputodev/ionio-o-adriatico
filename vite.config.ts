@@ -35,5 +35,5 @@ function devForecast(): Plugin {
 export default defineConfig({
   plugins: [devForecast()],
   server: { host: true },
-  build: { target: 'es2022' },
+  build: { target: 'es2022', rolldownOptions: { input: { main: 'index.html', privacy: 'privacy.html' } } },
 });

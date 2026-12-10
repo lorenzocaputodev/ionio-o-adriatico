@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { explain, needsOfficialLink, shownWarnings } from '../src/app/view-model.ts';
+import { explain, needsOfficialLink, shownWarnings, warningText } from '../src/app/view-model.ts';
 import { ripWaveM } from '../src/engine/safety.ts';
 import { scoreHour } from '../src/engine/score.ts';
 import { dayVerdict, type SpotDay, type Verdict } from '../src/engine/verdict.ts';
@@ -44,6 +44,7 @@ function summer(change: (spot: Spot, h: HourForecast) => void = () => {}): Map<s
 const hourOf = (h: HourForecast) => Number(h.time.slice(11, 13));
 const bath = (m: Map<string, HourForecast[]>) => dayVerdict(file.spots, m, DATE, 'bath');
 const kinds = (v: Verdict) => v.warnings.map((w) => w.kind);
+const text = (v: Verdict, i = 0) => (v.warnings[i] ? warningText(v.warnings[i]) : '');
 
 // --- Temporali ---
 
@@ -52,7 +53,7 @@ describe('temporali', () => {
     const v = bath(summer((_, h) => {
       if (hourOf(h) >= 14 && hourOf(h) <= 16) h.weatherCode = 95;
     }));
-    expect(v.warnings[0]?.text).toBe('Temporali possibili tra le 14 e le 16: al primo tuono esci dall’acqua e allontanati dalla spiaggia.');
+    expect(text(v)).toBe('Temporali possibili tra le 14 e le 16: al primo tuono esci dall’acqua e allontanati dalla spiaggia.');
     expect(v.kind).toBe('nessuno');
     expect(explain(v).startsWith('Temporali previsti. ')).toBe(true);
     expect(v.hourly.filter((h) => h.kind === 'nessuno').map((h) => h.hour)).toEqual([14, 15, 16]);
@@ -63,7 +64,7 @@ describe('temporali', () => {
     const v = bath(summer((_, h) => {
       if (hourOf(h) === 15) h.weatherCode = 95;
     }));
-    expect(v.warnings[0]?.text.startsWith('Temporali possibili verso le 15:')).toBe(true);
+    expect(text(v).startsWith('Temporali possibili verso le 15:')).toBe(true);
     expect(v.kind).not.toBe('nessuno');
   });
 
@@ -84,7 +85,7 @@ describe('mareggiata', () => {
       if (s.side === 'adriatico') Object.assign(h, { waveM: 3, waveFromDeg: 45 });
     }));
     const w = v.warnings.find((x) => x.kind === 'mareggiata');
-    expect(w?.text).toBe('Mareggiata sull’Adriatico, onde al largo di 3,0\u00a0m: stai lontano da scogli e moli.');
+    expect(w && warningText(w)).toBe('Mareggiata sull’Adriatico, onde al largo di 3,0\u00a0m: stai lontano da scogli e moli.');
   });
 
   it('2 m al largo è «molto mosso», non mareggiata', () => {
@@ -100,7 +101,7 @@ describe('mareggiata', () => {
       if (s.side === 'ionio') Object.assign(h, { waveM: 3.2, waveFromDeg: 200 });
     }));
     const shown = shownWarnings(today, tomorrow);
-    expect(shown.map((w) => w.text)).toContain('Domani mareggiata sullo Ionio, onde al largo di 3,2\u00a0m: stai lontano da scogli e moli.');
+    expect(shown.map((w) => warningText(w))).toContain('Domani mareggiata sullo Ionio, onde al largo di 3,2\u00a0m: stai lontano da scogli e moli.');
   });
 });
 

@@ -10,6 +10,7 @@ import { windName } from './wind.ts';
 export type Activity = 'calm' | 'bath';
 export type VerdictKind = 'adriatico' | 'ionio' | 'entrambi' | 'nessuno';
 export type Confidence = 'alta' | 'media' | 'bassa';
+export type NoteKind = 'pioggia' | 'freddo' | 'temporali';
 type MainSide = 'adriatico' | 'ionio';
 
 export interface SpotDay {
@@ -41,7 +42,7 @@ export interface Verdict {
   windLater: WindSummary | null;
   confidence: Confidence;
   reason: string;
-  note: string | null;
+  note: NoteKind | null;
   warnings: Warning[];
   temps: { airC: number; seaC: number | null };
   hourly: HourVerdict[];
@@ -56,11 +57,11 @@ export interface HourVerdict {
 
 const mean = (xs: number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : 0);
 
-export function formatM(m: number): string {
+function formatM(m: number): string {
   return m.toFixed(1).replace('.', ',');
 }
 
-export function formatWave(m: number): string {
+function formatWave(m: number): string {
   return m < 0.05 ? 'sotto 0,1\u00a0m' : `${formatM(m)}\u00a0m`;
 }
 
@@ -76,7 +77,7 @@ function sideScore(days: SpotDay[], value: (d: SpotDay) => number | undefined): 
   return mean(medians);
 }
 
-export function windLabel(w: WindSummary): string {
+function windLabel(w: WindSummary): string {
   return w.kmh < PARAMS.lightWindKmh ? 'Vento debole' : `${w.name[0]?.toUpperCase()}${w.name.slice(1)} a ${w.kmh}\u00a0km/h`;
 }
 
@@ -217,24 +218,24 @@ function buildReason(
   wind: WindSummary,
   windLater: WindSummary | null,
   t: { air: number; sea: number | null; rain: number; bestCalm: number; storm: boolean },
-): { reason: string; note: string | null } {
+): { reason: string; note: NoteKind | null } {
   const parts: string[] = [];
-  let note: string | null = null;
+  let note: NoteKind | null = null;
   const windText = windLabel(wind);
   const a = sides.adriatico.typicalWaveM;
   const i = sides.ionio.typicalWaveM;
   parts.push(`${windText}: Adriatico ${seaState(a)} (${formatWave(a)}), Ionio ${seaState(i)} (${formatWave(i)}).`);
   if (windLater) parts.push(`Nel pomeriggio gira a ${windLater.name}.`);
   if (t.storm) {
-    note = 'Temporali previsti.';
-    parts.push(note);
+    note = 'temporali';
+    parts.push('Temporali previsti.');
   } else if (activity === 'bath' && kind === 'nessuno' && t.bestCalm >= PARAMS.veryGoodScore) {
     if (curve(PARAMS.rainPenalty, t.rain) >= PARAMS.rainNotePenalty) {
-      note = 'Pioggia prevista.';
-      parts.push(note);
+      note = 'pioggia';
+      parts.push('Pioggia prevista.');
     } else {
       const sea = t.sea !== null ? `, acqua ${Math.round(t.sea)}°` : '';
-      note = 'Troppo freddo per il bagno.';
+      note = 'freddo';
       parts.push(`Troppo freddo per il bagno (aria ${Math.round(t.air)}°${sea}).`);
     }
   }

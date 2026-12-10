@@ -4,17 +4,17 @@ import type { SpotDay } from './verdict.ts';
 
 // --- Avvisi di sicurezza ---
 
-export type WarningKind = 'temporale' | 'mareggiata' | 'risacca' | 'vento-da-terra';
-
-export interface Warning {
-  kind: WarningKind;
-  text: string;
-}
-
 type MainSide = 'adriatico' | 'ionio';
 
+export type Warning =
+  | { kind: 'temporale'; hours: number[] }
+  | { kind: 'mareggiata'; sides: MainSide[]; waveM: number; tomorrow: boolean }
+  | { kind: 'risacca'; spot: string; waveM: number }
+  | { kind: 'vento-da-terra'; spot: string };
+
+export type WarningKind = Warning['kind'];
+
 const hourOf = (time: string) => Number(time.slice(11, 13));
-const m1 = (m: number) => `${m.toFixed(1).replace('.', ',')}\u00a0m`;
 
 export function median(xs: number[]): number {
   const s = [...xs].sort((a, b) => a - b);
@@ -31,13 +31,6 @@ export function stormHours(days: SpotDay[]): number[] {
     if (at.length && at.filter((h) => h.storm).length / at.length >= PARAMS.stormSpotShare) out.push(hour);
   }
   return out;
-}
-
-export function hoursText(hours: number[]): string {
-  const first = hours[0];
-  const last = hours[hours.length - 1];
-  if (first === undefined || last === undefined) return '';
-  return first === last ? `verso le ${first}` : `tra le ${first} e le ${last}`;
 }
 
 // --- Mareggiata: onda al largo da «agitato» in su (mediana delle spiagge del lato) ---
@@ -64,31 +57,18 @@ export function ripWaveM(d: SpotDay): number | null {
   return risky.length >= PARAMS.ripMinHours ? Math.max(...risky.map((h) => h.localWaveM)) : null;
 }
 
-// --- Testi, dal più grave ---
+// --- Avvisi del giorno, dal più grave ---
 
 export function safetyWarnings(days: SpotDay[], top: SpotDay | undefined): Warning[] {
   const out: Warning[] = [];
   const storms = stormHours(days);
-  if (storms.length) {
-    out.push({ kind: 'temporale', text: `Temporali possibili ${hoursText(storms)}: al primo tuono esci dall’acqua e allontanati dalla spiaggia.` });
-  }
+  if (storms.length) out.push({ kind: 'temporale', hours: storms });
   const rough = roughSides(days);
-  if (rough.length) {
-    const where = rough.length === 2 ? 'su tutti e due i mari' : rough[0]?.side === 'ionio' ? 'sullo Ionio' : 'sull’Adriatico';
-    const waveM = Math.max(...rough.map((r) => r.waveM));
-    out.push({ kind: 'mareggiata', text: `Mareggiata ${where}, onde al largo di ${m1(waveM)}: stai lontano da scogli e moli.` });
-  }
+  if (rough.length) out.push({ kind: 'mareggiata', sides: rough.map((r) => r.side), waveM: Math.max(...rough.map((r) => r.waveM)), tomorrow: false });
   if (top) {
     const rip = ripWaveM(top);
-    if (rip !== null) {
-      out.push({
-        kind: 'risacca',
-        text: `A ${top.spot.name} onda di ${m1(rip)} dritta verso riva: sulla sabbia possono formarsi correnti che tirano al largo. Fai il bagno vicino al bagnino.`,
-      });
-    }
-    if (top.hours.some((h) => h.wind === 'da terra' && h.windKmh > PARAMS.offshoreWarnKmh)) {
-      out.push({ kind: 'vento-da-terra', text: `Vento da terra a ${top.spot.name}: occhio a materassini e SUP, il vento spinge al largo.` });
-    }
+    if (rip !== null) out.push({ kind: 'risacca', spot: top.spot.name, waveM: rip });
+    if (top.hours.some((h) => h.wind === 'da terra' && h.windKmh > PARAMS.offshoreWarnKmh)) out.push({ kind: 'vento-da-terra', spot: top.spot.name });
   }
   return out;
 }

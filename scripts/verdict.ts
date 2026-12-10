@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs';
+import { warningText } from '../src/app/view-model.ts';
 import { fetchForecasts } from '../src/data/openmeteo.ts';
 import { dayVerdict, type Verdict } from '../src/engine/verdict.ts';
 import type { SpotsFile } from '../src/types.ts';
@@ -32,7 +33,7 @@ function print(v: Verdict, title: string) {
   const kind = v.kind === 'nessuno' && v.activity === 'bath' ? 'NIENTE BAGNO' : KIND[v.kind];
   console.log(`  ${title}: ${kind}   (Adriatico ${v.sides.adriatico.score}, Ionio ${v.sides.ionio.score}; affidabilità ${v.confidence})`);
   console.log(`    ${v.reason}`);
-  for (const w of v.warnings) console.log(`    ! ${w.text}`);
+  for (const w of v.warnings) console.log(`    ! ${warningText(w)}`);
 }
 
 const file = JSON.parse(readFileSync('data/spots.json', 'utf8')) as SpotsFile;

@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { closestSpot, geoErrorText, minutesText, nearestPlace, noneInReach, reachFrom, readStart, startLabel, suggestedSpots, type Reach } from '../src/app/view-model.ts';
+import { closestSpot, geoErrorText, minutesText, nearestPlace, noneInReach, reachFrom, readStart, startLabel, suggestedSpots, type Reach } from '../src/app/start.ts';
 import { dayVerdict } from '../src/engine/verdict.ts';
 import type { HourForecast, Place, PlacesFile, SpotsFile } from '../src/types.ts';
 

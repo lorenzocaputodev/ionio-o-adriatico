@@ -105,6 +105,32 @@ a {
   line-height: 1.2;
 }
 
+.testa-riga {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.lingua {
+  min-height: 44px;
+  margin-right: -0.5rem;
+  padding: 0 0.5rem;
+  border: 0;
+  background: none;
+  color: var(--mute);
+  font: inherit;
+  font-size: 0.9rem;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+@media (hover: hover) {
+  .lingua:hover {
+    color: var(--ink);
+  }
+}
+
 .data {
   color: var(--mute);
   font-size: 0.9rem;
@@ -825,4 +851,34 @@ p.partenza-campo {
   .partenza-tempo button:hover {
     border-color: var(--ink);
   }
+}
+
+/* --- Pagina di testo (privacy) --- */
+
+.testo-pagina {
+  max-width: 38rem;
+  line-height: 1.55;
+}
+.testo-pagina h2 {
+  margin-top: 1.75rem;
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+.testo-pagina p,
+.testo-pagina ul {
+  margin-top: 0.6rem;
+  color: var(--ink-2);
+}
+.testo-pagina ul {
+  padding-left: 1.25rem;
+}
+.testo-pagina li + li {
+  margin-top: 0.3rem;
+}
+.testo-pagina a {
+  color: var(--ad);
+}
+.testo-pagina .titolo {
+  margin-top: 1rem;
+  font-size: 1.6rem;
 }

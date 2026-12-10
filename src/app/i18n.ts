@@ -1,0 +1,173 @@
+import { PARAMS } from '../engine/params.ts';
+import { seaState, type WindSummary } from '../engine/verdict.ts';
+import type { Lang } from './lang.ts';
+
+export type { Lang } from './lang.ts';
+export type Sea = 'ionio' | 'adriatico';
+
+// --- Numeri, mari, venti ---
+
+export function num1(m: number, lang: Lang): string {
+  return new Intl.NumberFormat(lang === 'it' ? 'it-IT' : 'en-GB', { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(m);
+}
+
+export const SEA_NAME: Record<Lang, Record<Sea, string>> = {
+  it: { ionio: 'Ionio', adriatico: 'Adriatico' },
+  en: { ionio: 'Ionian', adriatico: 'Adriatic' },
+};
+
+const SEA_WORD_EN: Record<string, string> = {
+  piatto: 'flat',
+  'poco mosso': 'slightly choppy',
+  mosso: 'choppy',
+  'molto mosso': 'rough',
+  agitato: 'very rough',
+};
+
+export function seaWord(m: number, lang: Lang): string {
+  const it = seaState(m);
+  return lang === 'it' ? it : (SEA_WORD_EN[it] ?? it);
+}
+
+const WIND_DIR_EN: Record<string, string> = {
+  tramontana: 'north',
+  grecale: 'north-east',
+  levante: 'east',
+  scirocco: 'south-east',
+  ostro: 'south',
+  libeccio: 'south-west',
+  ponente: 'west',
+  maestrale: 'north-west',
+};
+
+export function windName(name: string, lang: Lang): string {
+  return lang === 'it' ? name : `${name} (${WIND_DIR_EN[name] ?? ''} wind)`;
+}
+
+export const cap = (s: string) => `${s[0]?.toUpperCase() ?? ''}${s.slice(1)}`;
+
+export function windText(w: WindSummary, lang: Lang): string {
+  if (w.kmh < PARAMS.lightWindKmh) return lang === 'it' ? 'Vento debole' : 'Light wind';
+  return lang === 'it' ? `${cap(w.name)} a ${w.kmh}\u00a0km/h` : `${cap(windName(w.name, lang))} at ${w.kmh}\u00a0km/h`;
+}
+
+const ZONE_EN: Record<string, string> = {
+  'adriatico-nord': 'North Adriatic',
+  'roca-otranto': 'Roca – Otranto',
+  'otranto-leuca': 'Otranto – Leuca',
+  leuca: 'Cape Leuca',
+  'ionio-sud': 'South Ionian',
+  gallipoli: 'Gallipoli',
+  'ionio-nord': 'North Ionian',
+};
+
+export function zoneLabel(id: string, italian: string, lang: Lang): string {
+  return lang === 'it' ? italian : (ZONE_EN[id] ?? italian);
+}
+
+// --- Testi fissi della pagina ---
+
+export const UI = {
+  it: {
+    skip: 'Vai al verdetto',
+    dayGroup: 'Giorno',
+    today: 'Oggi',
+    tomorrow: 'Domani',
+    activityGroup: 'Cosa vuoi fare',
+    bath: 'Bagno',
+    calm: 'Mare calmo',
+    langButton: 'English',
+    langLabel: 'Read in English',
+    duelLabel: 'I due mari a confronto',
+    wave: 'onda',
+    sea: 'mare',
+    hoursTitle: 'Ora per ora',
+    hourWord: 'ore',
+    allDay: 'per tutta la giornata.',
+    warningsLabel: 'Avvisi di sicurezza',
+    officialAlerts: 'Allerte ufficiali:',
+    go: 'Vai',
+    directionsTo: 'Indicazioni per',
+    noData: 'Niente dati.',
+    noDataText: 'Le previsioni per questo giorno non sono state scaricate. Controlla la connessione e riprova.',
+    retry: 'Riprova',
+    waiting: 'Un momento…',
+    waitingText: 'Previsioni di vento e mare in arrivo…',
+    notDownloaded: 'Previsioni non scaricate.',
+    map: 'Mappa del Salento',
+    mapSpots: 'Spiagge indicate:',
+    startFrom: 'Parti da',
+    choosePlace: 'Scegli una località',
+    useLocation: 'Usa la mia posizione',
+    maxDrive: 'Al massimo in auto',
+    maxDriveGroup: 'Tempo massimo in auto',
+    noLimit: 'Nessun limite',
+    startNote: 'La posizione non lascia il telefono: l’app tiene solo la località più vicina. Tempi in auto senza traffico.',
+    locating: 'Cerco la posizione…',
+    nearest: 'Località più vicina:',
+    outside: 'Sei fuori dal Salento: scegli una località dall’elenco.',
+    noGeo: 'Questo dispositivo non dà la posizione: scegli una località dall’elenco.',
+    safety: 'È una previsione: guarda sempre il mare prima di entrare in acqua e segui la bandiera del bagnino.',
+    emergency: 'Emergenze in mare:',
+    coastGuard: 'Guardia Costiera',
+    or: 'o',
+    window: 'Calcolato sulle ore 10-17.',
+    staleNote: 'Aggiornamento non riuscito: questi sono gli ultimi dati scaricati.',
+    forecasts: 'Previsioni:',
+    models: 'modelli ICON-2I ed ECMWF.',
+    mapData: 'Costa, località e strade:',
+    driveTimes: 'tempi in auto:',
+    privacy: 'Privacy',
+  },
+  en: {
+    skip: 'Skip to the verdict',
+    dayGroup: 'Day',
+    today: 'Today',
+    tomorrow: 'Tomorrow',
+    activityGroup: 'What do you want to do',
+    bath: 'Swim',
+    calm: 'Calm sea',
+    langButton: 'Italiano',
+    langLabel: 'Leggi in italiano',
+    duelLabel: 'The two seas compared',
+    wave: 'waves',
+    sea: 'sea',
+    hoursTitle: 'Hour by hour',
+    hourWord: 'at',
+    allDay: 'all day long.',
+    warningsLabel: 'Safety warnings',
+    officialAlerts: 'Official alerts (in Italian):',
+    go: 'Go',
+    directionsTo: 'Directions to',
+    noData: 'No data.',
+    noDataText: 'The forecast for this day has not been downloaded. Check your connection and try again.',
+    retry: 'Try again',
+    waiting: 'One moment…',
+    waitingText: 'Wind and sea forecast on its way…',
+    notDownloaded: 'Forecast not downloaded.',
+    map: 'Map of Salento',
+    mapSpots: 'Beaches shown:',
+    startFrom: 'Start from',
+    choosePlace: 'Choose a place',
+    useLocation: 'Use my location',
+    maxDrive: 'Maximum drive',
+    maxDriveGroup: 'Maximum driving time',
+    noLimit: 'No limit',
+    startNote: 'Your location never leaves your phone: the app only keeps the nearest place. Driving times without traffic.',
+    locating: 'Looking for your location…',
+    nearest: 'Nearest place:',
+    outside: 'You are outside Salento: pick a place from the list.',
+    noGeo: 'This device does not provide a location: pick a place from the list.',
+    safety: 'This is a forecast: always look at the sea before going in and follow the lifeguard’s flag.',
+    emergency: 'Emergencies at sea:',
+    coastGuard: 'Coast Guard',
+    or: 'or',
+    window: 'Based on 10:00–17:00.',
+    staleNote: 'Update failed: this is the last data downloaded.',
+    forecasts: 'Forecast:',
+    models: 'ICON-2I and ECMWF models.',
+    mapData: 'Coast, places and roads:',
+    driveTimes: 'driving times:',
+    privacy: 'Privacy',
+  },
+} as const satisfies Record<Lang, Record<string, string>>;

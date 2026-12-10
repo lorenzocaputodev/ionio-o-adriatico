@@ -1,6 +1,6 @@
 // --- Service worker: app disponibile anche senza rete ---
 
-const CACHE = 'app-v2';
+const CACHE = 'app-v3';
 const PRECACHE = ['/', '/manifest.webmanifest', '/icons/icon-192.png', '/icons/apple-touch-icon.png', '/icons/icon.svg'];
 
 self.addEventListener('install', (event) => {
@@ -51,7 +51,7 @@ self.addEventListener('fetch', (event) => {
   const req = event.request;
   const url = new URL(req.url);
   if (req.method !== 'GET' || url.origin !== location.origin || url.pathname.startsWith('/api/')) return;
-  if (req.mode === 'navigate') event.respondWith(networkFirst(req, '/'));
+  if (req.mode === 'navigate') event.respondWith(networkFirst(req, url.pathname === '/' || url.pathname === '/index.html' ? '/' : url.pathname));
   else if (url.pathname.startsWith('/assets/')) event.respondWith(cacheFirst(req));
   else event.respondWith(networkFirst(req, req));
 });

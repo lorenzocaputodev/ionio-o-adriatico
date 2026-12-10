@@ -1,8 +1,9 @@
 import { PARAMS } from '../engine/params.ts';
-import { formatM, pickSpots, seaState, windLabel, type Activity, type Confidence, type HourVerdict, type SpotDay, type Verdict, type VerdictKind } from '../engine/verdict.ts';
-import { romeDate } from '../data/forecast-payload.ts';
 import type { Warning } from '../engine/safety.ts';
-import type { Place, PlacesFile, Spot } from '../types.ts';
+import type { Activity, Confidence, HourVerdict, NoteKind, SpotDay, Verdict, VerdictKind } from '../engine/verdict.ts';
+import { romeDate } from '../data/forecast-payload.ts';
+import type { Spot } from '../types.ts';
+import { cap, num1, SEA_NAME, seaWord, windName, windText, type Lang, type Sea } from './i18n.ts';
 
 // --- Scelte iniziali ---
 
@@ -23,161 +24,7 @@ export function defaultDay(now: Date): 0 | 1 {
   return romeParts(now).hour >= EVENING_HOUR ? 1 : 0;
 }
 
-// --- Parole del verdetto ---
-
-export function confidenceText(c: Confidence): string {
-  if (c === 'alta') return 'Previsione affidabile: due modelli meteo dicono la stessa cosa.';
-  if (c === 'media') return 'Previsione abbastanza affidabile: i modelli meteo differiscono un po’.';
-  return 'Previsione incerta: i modelli meteo non concordano sul vento. Ricontrolla più tardi.';
-}
-
-export function spotsHeading(kind: VerdictKind, activity: Activity): string {
-  if (kind !== 'nessuno') return 'Dove andare';
-  return activity === 'bath' ? 'Il mare più calmo, per una passeggiata' : 'Le spiagge più riparate';
-}
-
-export function suggestedSpots(v: Verdict, reach: Reach | null = null): SpotDay[] {
-  if (!reach || reach.maxMin === null) return v.kind === 'ionio' || v.kind === 'adriatico' ? v.sides[v.kind].best : pickSpots(v.ranking);
-  const max = reach.maxMin;
-  const near = candidates(v).filter((d) => (reach.minutes.get(d.spot.id) ?? Infinity) <= max);
-  return near.length ? pickSpots(near) : [];
-}
-
-function candidates(v: Verdict): SpotDay[] {
-  return v.kind === 'ionio' || v.kind === 'adriatico' ? v.ranking.filter((d) => d.spot.side === v.kind) : v.ranking;
-}
-
-// --- Punto di partenza: tempi in auto da una tabella pronta, posizione mai inviata ---
-
-export const MAX_MINUTES = [15, 30, 45, 60];
-
-export interface Reach {
-  place: Place;
-  maxMin: number | null;
-  minutes: Map<string, number>;
-}
-
-export interface StartChoice {
-  place: string | null;
-  maxMin: number | null;
-}
-
-export function readStart(raw: string | null): StartChoice {
-  try {
-    const x: unknown = raw ? JSON.parse(raw) : null;
-    if (typeof x !== 'object' || x === null) return { place: null, maxMin: null };
-    const o = x as Record<string, unknown>;
-    return {
-      place: typeof o.place === 'string' ? o.place : null,
-      maxMin: typeof o.maxMin === 'number' && MAX_MINUTES.includes(o.maxMin) ? o.maxMin : null,
-    };
-  } catch {
-    return { place: null, maxMin: null };
-  }
-}
-
-export function reachFrom(places: PlacesFile, choice: StartChoice): Reach | null {
-  const place = places.places.find((p) => p.id === choice.place);
-  if (!place) return null;
-  const minutes = new Map<string, number>();
-  places.spotIds.forEach((id, i) => {
-    const m = place.minutes[i];
-    if (typeof m === 'number') minutes.set(id, m);
-  });
-  return { place, maxMin: choice.maxMin, minutes };
-}
-
-export function nearestPlace(places: Place[], lat: number, lon: number): Place | null {
-  const kmX = 111.32 * Math.cos((lat * Math.PI) / 180);
-  let best: { p: Place; km: number } | null = null;
-  for (const p of places) {
-    const km = Math.hypot((p.lon - lon) * kmX, (p.lat - lat) * 110.574);
-    if (!best || km < best.km) best = { p, km };
-  }
-  return best && best.km <= PARAMS.nearestPlaceMaxKm ? best.p : null;
-}
-
-export function closestSpot(v: Verdict, reach: Reach): SpotDay | null {
-  let best: SpotDay | null = null;
-  for (const d of candidates(v)) {
-    const m = reach.minutes.get(d.spot.id);
-    if (m !== undefined && (!best || m < (reach.minutes.get(best.spot.id) ?? Infinity))) best = d;
-  }
-  return best;
-}
-
-export function geoErrorText(code: number): string {
-  if (code === 1) return 'Posizione bloccata per questo sito: permettila dal simbolo accanto all’indirizzo e ricarica la pagina, oppure scegli una località dall’elenco.';
-  if (code === 3) return 'La posizione ci mette troppo ad arrivare: riprova, oppure scegli una località dall’elenco.';
-  return 'Il dispositivo non trova la posizione (sul PC controlla che la posizione sia attiva nelle impostazioni del sistema): intanto scegli una località dall’elenco.';
-}
-
-export function minutesText(m: number): string {
-  if (m < 60) return `${m}\u00a0min`;
-  const rest = m % 60;
-  return rest ? `${Math.floor(m / 60)}\u00a0h ${rest}\u00a0min` : `${m / 60}\u00a0h`;
-}
-
-export function startLabel(reach: Reach | null): string {
-  if (!reach) return 'Da dove parti?';
-  return reach.maxMin === null ? `Da ${reach.place.name}` : `Da ${reach.place.name}, entro ${minutesText(reach.maxMin)}`;
-}
-
-export function noneInReach(v: Verdict, reach: Reach, closest: SpotDay): string {
-  const sea = v.kind === 'ionio' ? ' dello Ionio' : v.kind === 'adriatico' ? ' dell’Adriatico' : '';
-  const m = reach.minutes.get(closest.spot.id) ?? 0;
-  return `Nessuna spiaggia${sea} entro ${minutesText(reach.maxMin ?? 0)} da ${reach.place.name}. La più vicina è ${closest.spot.name}, a ${minutesText(m)}.`;
-}
-
-export type Level = 'good' | 'ok' | 'bad';
-
-export function scoreLevel(score: number): Level {
-  if (score >= PARAMS.veryGoodScore) return 'good';
-  if (score >= PARAMS.minGoodScore) return 'ok';
-  return 'bad';
-}
-
-export function waveTexture(m: number): 0 | 1 | 2 {
-  if (m < PARAMS.seaStateM.slight) return 0;
-  if (m < PARAMS.seaStateM.rough) return 1;
-  return 2;
-}
-
-export function spotLine(d: SpotDay): string {
-  if (d.localWaveM < 0.1) return `mare ${seaState(d.localWaveM)}`;
-  return `mare ${seaState(d.localWaveM)}, onda ${formatM(d.localWaveM)}\u00a0m`;
-}
-
-export function tempsLine(v: Verdict): string {
-  const air = `Aria ${Math.round(v.temps.airC)}°`;
-  return v.temps.seaC === null ? `${air}.` : `${air}, acqua ${Math.round(v.temps.seaC)}°.`;
-}
-
-// --- Date e link ---
-
-export function timeLabel(iso: string): string {
-  const { hour, minute } = romeParts(new Date(iso));
-  return `${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}`;
-}
-
-export function updatedLabel(iso: string, now: Date): string {
-  const fetched = romeDate(new Date(iso));
-  const time = timeLabel(iso);
-  if (fetched === romeDate(now)) return `Aggiornato alle ${time}.`;
-  if (fetched === romeDate(now, -1)) return `Aggiornato ieri alle ${time}.`;
-  return `Aggiornato ${dayLabel(fetched)} alle ${time}.`;
-}
-
-export function dayLabel(date: string): string {
-  const [y, m, d] = date.split('-').map(Number) as [number, number, number];
-  return new Intl.DateTimeFormat('it-IT', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' }).format(new Date(Date.UTC(y, m - 1, d)));
-}
-
-export function directionsUrl(spot: Spot): string {
-  return `https://www.google.com/maps/search/?api=1&query=${spot.lat.toFixed(5)},${spot.lon.toFixed(5)}`;
-}
-
-// --- Scelte nell'indirizzo (?giorno=domani&attivita=bagno) ---
+// --- Scelte nell'indirizzo (?giorno=domani&attivita=bagno&lingua=en) ---
 
 export function readChoice(search: string, now: Date): { day: 0 | 1; activity: Activity } {
   const p = new URLSearchParams(search);
@@ -189,16 +36,98 @@ export function readChoice(search: string, now: Date): { day: 0 | 1; activity: A
   };
 }
 
-export function choiceQuery(day: 0 | 1, activity: Activity): string {
-  return `?giorno=${day ? 'domani' : 'oggi'}&attivita=${activity === 'bath' ? 'bagno' : 'mare-calmo'}`;
+export function choiceQuery(day: 0 | 1, activity: Activity, lang: Lang | null = null): string {
+  return `?giorno=${day ? 'domani' : 'oggi'}&attivita=${activity === 'bath' ? 'bagno' : 'mare-calmo'}${lang ? `&lingua=${lang}` : ''}`;
 }
 
-// --- Frasi della nuova schermata ---
+// --- Date e link ---
 
-const SEA_IN: Record<'ionio' | 'adriatico', string> = { ionio: 'sullo Ionio', adriatico: 'sull’Adriatico' };
-const SEA_THE: Record<'ionio' | 'adriatico', string> = { ionio: 'lo Ionio', adriatico: 'l’Adriatico' };
+export function timeLabel(iso: string): string {
+  const { hour, minute } = romeParts(new Date(iso));
+  return `${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}`;
+}
 
-export function verdictSentence(kind: VerdictKind, activity: Activity, day: 0 | 1): string {
+export function dayLabel(date: string, lang: Lang = 'it'): string {
+  const [y, m, d] = date.split('-').map(Number) as [number, number, number];
+  return new Intl.DateTimeFormat(lang === 'it' ? 'it-IT' : 'en-GB', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' }).format(new Date(Date.UTC(y, m - 1, d)));
+}
+
+export function updatedLabel(iso: string, now: Date, lang: Lang = 'it'): string {
+  const fetched = romeDate(new Date(iso));
+  const time = timeLabel(iso);
+  const it = lang === 'it';
+  if (fetched === romeDate(now)) return it ? `Aggiornato alle ${time}.` : `Updated at ${time}.`;
+  if (fetched === romeDate(now, -1)) return it ? `Aggiornato ieri alle ${time}.` : `Updated yesterday at ${time}.`;
+  return it ? `Aggiornato ${dayLabel(fetched, lang)} alle ${time}.` : `Updated ${dayLabel(fetched, lang)} at ${time}.`;
+}
+
+export function directionsUrl(spot: Spot): string {
+  return `https://www.google.com/maps/search/?api=1&query=${spot.lat.toFixed(5)},${spot.lon.toFixed(5)}`;
+}
+
+// --- Riquadri e spiagge ---
+
+export function waveTexture(m: number): 0 | 1 | 2 {
+  if (m < PARAMS.seaStateM.slight) return 0;
+  if (m < PARAMS.seaStateM.rough) return 1;
+  return 2;
+}
+
+export function duelWave(m: number, lang: Lang = 'it'): string {
+  return m < 0.05 ? `<${num1(0.1, lang)}` : num1(m, lang);
+}
+
+export function waveText(m: number, lang: Lang = 'it'): string {
+  if (m < 0.05) return lang === 'it' ? `sotto ${num1(0.1, lang)}\u00a0m` : `under ${num1(0.1, lang)}\u00a0m`;
+  return `${num1(m, lang)}\u00a0m`;
+}
+
+export function spotLine(d: SpotDay, lang: Lang = 'it'): string {
+  const word = seaWord(d.localWaveM, lang);
+  if (lang === 'en') return d.localWaveM < 0.1 ? `${word} sea` : `${word} sea, ${num1(d.localWaveM, lang)}\u00a0m waves`;
+  return d.localWaveM < 0.1 ? `mare ${word}` : `mare ${word}, onda ${num1(d.localWaveM, lang)}\u00a0m`;
+}
+
+export function tempsLine(v: Verdict, lang: Lang = 'it'): string {
+  const air = `${lang === 'it' ? 'Aria' : 'Air'} ${Math.round(v.temps.airC)}°`;
+  if (v.temps.seaC === null) return `${air}.`;
+  return `${air}, ${lang === 'it' ? 'acqua' : 'water'} ${Math.round(v.temps.seaC)}°.`;
+}
+
+export function confidenceText(c: Confidence, lang: Lang = 'it'): string {
+  if (lang === 'en') {
+    if (c === 'alta') return 'Reliable forecast: two weather models agree.';
+    if (c === 'media') return 'Fairly reliable forecast: the weather models differ a little.';
+    return 'Uncertain forecast: the weather models disagree about the wind. Check again later.';
+  }
+  if (c === 'alta') return 'Previsione affidabile: due modelli meteo dicono la stessa cosa.';
+  if (c === 'media') return 'Previsione abbastanza affidabile: i modelli meteo differiscono un po’.';
+  return 'Previsione incerta: i modelli meteo non concordano sul vento. Ricontrolla più tardi.';
+}
+
+export function spotsHeading(kind: VerdictKind, activity: Activity, lang: Lang = 'it'): string {
+  if (lang === 'en') {
+    if (kind !== 'nessuno') return 'Where to go';
+    return activity === 'bath' ? 'The calmest sea, for a walk' : 'The most sheltered beaches';
+  }
+  if (kind !== 'nessuno') return 'Dove andare';
+  return activity === 'bath' ? 'Il mare più calmo, per una passeggiata' : 'Le spiagge più riparate';
+}
+
+// --- Frase del verdetto e motivo ---
+
+const SEA_IN: Record<Sea, string> = { ionio: 'sullo Ionio', adriatico: 'sull’Adriatico' };
+const SEA_THE: Record<Sea, string> = { ionio: 'lo Ionio', adriatico: 'l’Adriatico' };
+
+export function verdictSentence(kind: VerdictKind, activity: Activity, day: 0 | 1, lang: Lang = 'it'): string {
+  if (lang === 'en') {
+    const d = day ? 'Tomorrow' : 'Today';
+    if (kind === 'ionio' || kind === 'adriatico') {
+      return activity === 'bath' ? `${d}, go to the ${SEA_NAME.en[kind]}.` : `${d} the calmest sea is the ${SEA_NAME.en[kind]}.`;
+    }
+    if (kind === 'entrambi') return activity === 'bath' ? `${d} both seas are fine.` : `${d} the two seas are much the same.`;
+    return activity === 'bath' ? `${d}, no swimming.` : `${d} the sea is rough on both sides.`;
+  }
   const d = day ? 'Domani' : 'Oggi';
   if (kind === 'ionio' || kind === 'adriatico') {
     return activity === 'bath' ? `${d} vai ${SEA_IN[kind]}.` : `${d} il mare più calmo è ${SEA_THE[kind]}.`;
@@ -207,49 +136,109 @@ export function verdictSentence(kind: VerdictKind, activity: Activity, day: 0 | 
   return activity === 'bath' ? `${d} niente bagno.` : `${d} mare mosso su tutti e due i lati.`;
 }
 
-export function explain(v: Verdict): string {
-  const windText = windLabel(v.wind);
-  const later = v.windLater ? ` Nel pomeriggio gira a ${v.windLater.name}.` : '';
-  const note = v.note ? `${v.note} ` : '';
+const NOTE: Record<Lang, Record<NoteKind, string>> = {
+  it: { pioggia: 'Pioggia prevista.', freddo: 'Troppo freddo per il bagno.', temporali: 'Temporali previsti.' },
+  en: { pioggia: 'Rain expected.', freddo: 'Too cold for a swim.', temporali: 'Thunderstorms expected.' },
+};
+
+export function explain(v: Verdict, lang: Lang = 'it'): string {
+  const it = lang === 'it';
+  const wind = windText(v.wind, lang);
+  const later = v.windLater ? (it ? ` Nel pomeriggio gira a ${v.windLater.name}.` : ` In the afternoon it turns to ${windName(v.windLater.name, lang)}.`) : '';
+  const note = v.note ? `${NOTE[lang][v.note]} ` : '';
+  const io = seaWord(v.sides.ionio.typicalWaveM, lang);
+  const ad = seaWord(v.sides.adriatico.typicalWaveM, lang);
   if (v.kind !== 'ionio' && v.kind !== 'adriatico') {
-    return `${note}${windText}: Ionio ${seaState(v.sides.ionio.typicalWaveM)}, Adriatico ${seaState(v.sides.adriatico.typicalWaveM)}.${later}`;
+    return `${note}${wind}: ${SEA_NAME[lang].ionio} ${io}, ${SEA_NAME[lang].adriatico} ${ad}.${later}`;
   }
   const counts = new Map<string, number>();
   for (const d of v.sides[v.kind].best) for (const h of d.hours) counts.set(h.wind, (counts.get(h.wind) ?? 0) + 1);
   const rel = [...counts.entries()].sort((a, b) => b[1] - a[1])[0]?.[0];
-  const how = rel === 'da terra' ? 'arriva da terra' : rel === 'di lato' ? 'soffia di lato' : 'arriva dal mare';
-  const sea = seaState(v.sides[v.kind].typicalWaveM);
-  const first = v.wind.kmh < PARAMS.lightWindKmh ? `${windText}: ${SEA_IN[v.kind]} mare ${sea}.` : `${windText}: ${SEA_IN[v.kind]} ${how}, mare ${sea}.`;
-  return `${note}${first}${later}`;
+  const sea = seaWord(v.sides[v.kind].typicalWaveM, lang);
+  const light = v.wind.kmh < PARAMS.lightWindKmh;
+  if (it) {
+    const how = rel === 'da terra' ? 'arriva da terra' : rel === 'di lato' ? 'soffia di lato' : 'arriva dal mare';
+    return `${note}${wind}: ${SEA_IN[v.kind]} ${light ? '' : `${how}, `}mare ${sea}.${later}`;
+  }
+  const how = rel === 'da terra' ? 'it blows from the land' : rel === 'di lato' ? 'it blows along the coast' : 'it blows from the sea';
+  return `${note}${wind}: on the ${SEA_NAME.en[v.kind]} ${light ? 'the sea is' : `${how}, the sea is`} ${sea}.${later}`;
 }
 
-const HOUR_PHRASE: Record<VerdictKind, (a: Activity) => string> = {
-  ionio: () => 'meglio lo Ionio',
-  adriatico: () => 'meglio l’Adriatico',
-  entrambi: () => 'vanno bene tutti e due',
-  nessuno: (a) => (a === 'bath' ? 'niente bagno' : 'mosso ovunque'),
+// --- Ora per ora ---
+
+const HOUR_PHRASE: Record<Lang, Record<VerdictKind, (a: Activity) => string>> = {
+  it: {
+    ionio: () => 'meglio lo Ionio',
+    adriatico: () => 'meglio l’Adriatico',
+    entrambi: () => 'vanno bene tutti e due',
+    nessuno: (a) => (a === 'bath' ? 'niente bagno' : 'mosso ovunque'),
+  },
+  en: {
+    ionio: () => 'Ionian is better',
+    adriatico: () => 'Adriatic is better',
+    entrambi: () => 'both are fine',
+    nessuno: (a) => (a === 'bath' ? 'no swimming' : 'rough everywhere'),
+  },
 };
 
-export function hourPhrase(kind: VerdictKind, activity: Activity): string {
-  return HOUR_PHRASE[kind](activity);
+export function hourPhrase(kind: VerdictKind, activity: Activity, lang: Lang = 'it'): string {
+  return HOUR_PHRASE[lang][kind](activity);
 }
 
-export function hourSummary(hourly: HourVerdict[], activity: Activity): string | null {
+export function hourSummary(hourly: HourVerdict[], activity: Activity, lang: Lang = 'it'): string | null {
   const first = hourly[0];
   if (!first) return null;
   const change = hourly.findIndex((h, i) => i > 0 && h.kind !== first.kind && hourly[i + 1] !== undefined && hourly[i + 1]?.kind !== first.kind);
   const at = hourly[change];
   if (change < 0 || !at) return null;
-  const a = HOUR_PHRASE[first.kind](activity);
-  return `${a[0]?.toUpperCase()}${a.slice(1)} fino alle ${at.hour}, poi ${HOUR_PHRASE[at.kind](activity)}.`;
+  const a = cap(hourPhrase(first.kind, activity, lang));
+  const b = hourPhrase(at.kind, activity, lang);
+  return lang === 'it' ? `${a} fino alle ${at.hour}, poi ${b}.` : `${a} until ${at.hour}:00, then ${b}.`;
 }
 
-// --- Avvisi da mostrare: quelli del giorno, più la mareggiata di domani se oggi non c'è ---
+// --- Avvisi ---
+
+function hoursText(hours: number[], lang: Lang): string {
+  const first = hours[0];
+  const last = hours[hours.length - 1];
+  if (first === undefined || last === undefined) return '';
+  if (lang === 'en') return first === last ? `around ${first}:00` : `between ${first}:00 and ${last}:00`;
+  return first === last ? `verso le ${first}` : `tra le ${first} e le ${last}`;
+}
+
+export function warningText(w: Warning, lang: Lang = 'it'): string {
+  const it = lang === 'it';
+  switch (w.kind) {
+    case 'temporale':
+      return it
+        ? `Temporali possibili ${hoursText(w.hours, lang)}: al primo tuono esci dall’acqua e allontanati dalla spiaggia.`
+        : `Thunderstorms possible ${hoursText(w.hours, lang)}: at the first thunder, get out of the water and leave the beach.`;
+    case 'mareggiata': {
+      const both = w.sides.length > 1;
+      const side = w.sides[0] ?? 'adriatico';
+      const waves = `${num1(w.waveM, lang)}\u00a0m`;
+      if (it) {
+        const where = both ? 'su tutti e due i mari' : SEA_IN[side];
+        return `${w.tomorrow ? 'Domani mareggiata' : 'Mareggiata'} ${where}, onde al largo di ${waves}: stai lontano da scogli e moli.`;
+      }
+      const where = both ? 'on both seas' : `on the ${SEA_NAME.en[side]}`;
+      return `${w.tomorrow ? 'Tomorrow heavy seas' : 'Heavy seas'} ${where}, offshore waves of ${waves}: keep away from rocks and piers.`;
+    }
+    case 'risacca':
+      return it
+        ? `A ${w.spot} onda di ${num1(w.waveM, lang)}\u00a0m dritta verso riva: sulla sabbia possono formarsi correnti che tirano al largo. Fai il bagno vicino al bagnino.`
+        : `At ${w.spot}, ${num1(w.waveM, lang)}\u00a0m waves hit the shore head-on: on sandy beaches rip currents can pull you out to sea. Swim near a lifeguard.`;
+    case 'vento-da-terra':
+      return it
+        ? `Vento da terra a ${w.spot}: occhio a materassini e SUP, il vento spinge al largo.`
+        : `Offshore wind at ${w.spot}: careful with inflatables and SUPs, the wind pushes them out to sea.`;
+  }
+}
 
 export function shownWarnings(v: Verdict, tomorrow: Verdict | null): Warning[] {
   const out = [...v.warnings];
   const next = tomorrow?.warnings.find((w) => w.kind === 'mareggiata');
-  if (next && !out.some((w) => w.kind === 'mareggiata')) out.push({ kind: 'mareggiata', text: `Domani ${next.text[0]?.toLowerCase() ?? ''}${next.text.slice(1)}` });
+  if (next && !out.some((w) => w.kind === 'mareggiata')) out.push({ ...next, tomorrow: true });
   return out;
 }
 
@@ -257,8 +246,4 @@ export const OFFICIAL_ALERTS_URL = 'https://protezionecivile.regione.puglia.it/m
 
 export function needsOfficialLink(warnings: Warning[]): boolean {
   return warnings.some((w) => w.kind === 'temporale' || w.kind === 'mareggiata');
-}
-
-export function duelWave(m: number): string {
-  return m < 0.05 ? '<0,1' : formatM(m);
 }
