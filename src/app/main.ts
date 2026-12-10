@@ -1,6 +1,5 @@
 import '@fontsource-variable/archivo/wdth.css';
 import './style.css';
-import placesData from '../../data/places.json' with { type: 'json' };
 import spotsFile from '../../data/spots.json' with { type: 'json' };
 import { isPayload, romeDate, type ForecastPayload } from '../data/forecast-payload.ts';
 import { FUTURE_ACTIVITIES, type FutureActivity } from '../data/votes.ts';
@@ -9,7 +8,7 @@ import { ACTIVITIES, dayVerdict, type Activity, type SpotDay, type Verdict, type
 import type { PlacesFile, SpotsFile } from '../types.ts';
 import { drawCard, type CardBox, type CardData } from './card.ts';
 import { cap, SEA_NAME, seaWord, UI, zoneLabel, type Lang, type Sea } from './i18n.ts';
-import { installMode, isIos, type InstallPromptEvent } from './install.ts';
+import { inAppBrowser, installMode, isIos, type InstallPromptEvent } from './install.ts';
 import { readLang } from './lang.ts';
 import { mapSvg, type SeaRole } from './map.ts';
 import { dropPins, onMotionChange, playAfterRender, reducedMotion, snapshot } from './motion.ts';
@@ -62,7 +61,14 @@ import {
 // --- Stato ---
 
 const file = spotsFile as SpotsFile;
-const places = placesData as PlacesFile;
+let places: PlacesFile = { generatedAt: '', source: '', spotIds: [], places: [] };
+const placesReady = import('../../data/places.json').then(
+  (m) => {
+    places = m.default as PlacesFile;
+    render();
+  },
+  () => undefined,
+);
 const zoneName = new Map(file.zones.map((z) => [z.id, z.name]));
 const STORE_KEY = 'previsioni-v1';
 const START_KEY = 'partenza-v1';
@@ -85,7 +91,8 @@ interface State {
   startMsg: string;
   voted: FutureActivity[];
   voteMsg: 'voteThanks' | 'voteError' | null;
-  shareError: boolean;
+  shareMsg: 'shareError' | 'shareReady' | null;
+  voting: FutureActivity | null;
   installHelp: boolean;
 }
 
@@ -135,7 +142,8 @@ const state: State = {
   startMsg: '',
   voted: readVotes(),
   voteMsg: null,
-  shareError: false,
+  shareMsg: null,
+  voting: null,
   installHelp: false,
 };
 
@@ -154,7 +162,7 @@ function currentVerdict(day: number = state.day): Verdict | null {
   const date = romeDate(new Date(), day);
   if (!p.days.includes(date)) return null;
   try {
-    return dayVerdict(file.spots, new Map(Object.entries(p.spots)), date, state.activity, p.sky ? new Map(Object.entries(p.sky)) : null);
+    return dayVerdict(file.spots, new Map(Object.entries(p.spots)), date, state.activity, p.sky ? new Map(Object.entries(p.sky)) : null, day === 0 ? Date.now() : null);
   } catch {
     return null;
   }
@@ -175,6 +183,10 @@ function duelBox(v: Verdict, sea: Sea): { reader: string; value: string; unit: s
     const what = sea === 'adriatico' ? u.sunrise : u.sunset;
     if (!m) return { reader: `${SEA_NAME[l][sea]}: ${what} –.`, value: '–', unit: '', word: what, rough: false };
     const time = timeLabel(new Date(m.ms).toISOString());
+    if (m.past) {
+      const over = sea === 'adriatico' ? u.sunrisePast : u.sunsetPast;
+      return { reader: `${SEA_NAME[l][sea]}: ${over} (${time}).`, value: time, unit: '', word: over, rough: false };
+    }
     return { reader: `${SEA_NAME[l][sea]}: ${what} ${time}, ${SKY[l][m.sky]}.`, value: time, unit: '', word: `${what} · ${SKY[l][m.sky]}`, rough: false };
   }
   if (v.activity === 'walk') {
@@ -302,7 +314,7 @@ function votesCard(): string {
   const names: Record<FutureActivity, string> = { surf: u.voteSurf, kite: u.voteKite, pesca: u.voteFish };
   const buttons = FUTURE.map((a) => {
     const done = state.voted.includes(a);
-    return `<button type="button" id="voto-${a}" data-vote="${a}" aria-pressed="${done}"${done ? ' disabled' : ''}>${esc(names[a])}</button>`;
+    return `<button type="button" id="voto-${a}" data-vote="${a}" aria-pressed="${done}"${done || state.voting === a ? ' disabled' : ''}>${esc(names[a])}</button>`;
   }).join('');
   return `<section class="scheda voti" aria-labelledby="voti-titolo"><h2 id="voti-titolo">${u.votesTitle}</h2>
 <p class="voti-testo">${u.votesText}</p>
@@ -351,7 +363,7 @@ function footer(): string {
   const updated = p ? updatedLabel(p.fetchedAt, new Date(), state.lang) : '';
   const stale = state.status === 'stale' ? ` ${u.staleNote}` : '';
   const ext = 'target="_blank" rel="noopener"';
-  const mode = installMode({ standalone: isStandalone(), hasPrompt: installPrompt !== null, ios: isIos(navigator.userAgent, navigator.platform, navigator.maxTouchPoints) });
+  const mode = installMode({ standalone: isStandalone(), hasPrompt: installPrompt !== null, ios: isIos(navigator.userAgent, navigator.platform, navigator.maxTouchPoints), inApp: inAppBrowser(navigator.userAgent) });
   const install = mode
     ? `<p class="installa"><button type="button" id="installa" data-install${mode === 'ios' ? ` aria-expanded="${state.installHelp}" aria-controls="installa-aiuto"` : ''}>${u.install}</button></p>${mode === 'ios' && state.installHelp ? `<p class="installa-aiuto" id="installa-aiuto">${u.installIos}</p>` : ''}`
     : '';
@@ -398,6 +410,8 @@ function fadeRows(): void {
   }
 }
 
+let revealed = '';
+
 function header(): void {
   const u = t();
   document.documentElement.lang = state.lang;
@@ -416,8 +430,12 @@ function header(): void {
   for (const b of document.querySelectorAll<HTMLButtonElement>('[data-day]')) b.setAttribute('aria-pressed', String(Number(b.dataset.day) === state.day));
   for (const b of document.querySelectorAll<HTMLButtonElement>('[data-activity]')) b.setAttribute('aria-pressed', String(b.dataset.activity === state.activity));
   set('#data', dayLabel(romeDate(new Date(), state.day), state.lang));
-  reveal('.giorni', `giorno-${state.day}`);
-  reveal('.attivita', `attivita-${state.activity}`);
+  const choice = `${state.day}-${state.activity}-${state.lang}`;
+  if (choice !== revealed) {
+    revealed = choice;
+    reveal('.giorni', `giorno-${state.day}`);
+    reveal('.attivita', `attivita-${state.activity}`);
+  } else fadeRows();
 }
 
 // --- Disegno ---
@@ -438,9 +456,10 @@ function render(): void {
   if (announce) announce.textContent = v ? `${verdictSentence(v.kind, v.activity, state.day, l, new Date(), v.sun)} ${explain(v, l)}` : state.status === 'loading' ? '' : u.notDownloaded;
 
   if (!v) {
+    const noSky = state.activity === 'sun' && !!state.payload && !state.payload.sky && state.payload.days.includes(romeDate(new Date(), state.day));
     const msg =
       state.status !== 'loading'
-        ? `${duelWaiting('?')}<h2 class="verdetto">${u.noData}</h2><p class="motivo">${u.noDataText}</p><button class="riprova" type="button" data-retry>${u.retry}</button>`
+        ? `${duelWaiting('?')}<h2 class="verdetto">${noSky ? u.noSky : u.noData}</h2><p class="motivo">${noSky ? u.noSkyText : u.noDataText}</p><button class="riprova" type="button" data-retry>${u.retry}</button>`
         : `${duelWaiting('…')}<h2 class="verdetto">${u.waiting}</h2><p class="motivo">${u.waitingText}</p>`;
     const prev = snapshot(content);
     content.innerHTML = msg;
@@ -462,7 +481,7 @@ function render(): void {
 ${warningsBlock(v)}
 ${temps}
 <p class="fiducia fiducia-${isRough(state.day) ? 'indicativa' : v.confidence}">${esc(confidenceText(v.confidence, l, state.day, v.activity))}</p>
-<p class="condividi-riga"><button type="button" class="condividi" id="condividi" data-share><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 10V2M4.5 5.5 8 2l3.5 3.5M3 9v4h10V9"/></svg>${u.share}</button>${state.shareError ? `<span class="condividi-msg" role="status">${u.shareError}</span>` : ''}</p>
+<p class="condividi-riga"><button type="button" class="condividi" id="condividi" data-share><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 10V2M4.5 5.5 8 2l3.5 3.5M3 9v4h10V9"/></svg>${u.share}</button>${state.shareMsg ? `<span class="condividi-msg" role="status">${u[state.shareMsg]}</span>` : ''}</p>
 ${hours(v)}
 ${spotsList(v)}
 ${votesCard()}`;
@@ -475,6 +494,7 @@ ${votesCard()}`;
     shownKey = map;
   }
   foot.innerHTML = footer();
+  prepareCard();
 }
 
 // --- Dati ---
@@ -501,6 +521,7 @@ const syncUrl = () => history.replaceState(null, '', choiceQuery(state.day, stat
 document.addEventListener('click', (e) => {
   const el = (e.target as HTMLElement).closest<HTMLElement>('[data-day],[data-activity],[data-retry],[data-lang]');
   if (!el) return;
+  state.shareMsg = null;
   if (el.dataset.day) state.day = Math.min(PARAMS.forecastDays - 1, Math.max(0, Number(el.dataset.day) || 0));
   else if (el.dataset.activity) state.activity = ACTIVITIES.find((a) => a === el.dataset.activity) ?? 'calm';
   else if (el.hasAttribute('data-lang')) {
@@ -535,11 +556,12 @@ function locate(): void {
   state.startMsg = t().locating;
   render();
   navigator.geolocation.getCurrentPosition(
-    (pos) => {
-      const p = nearestPlace(places.places, pos.coords.latitude, pos.coords.longitude);
-      state.startMsg = p ? `${t().nearest} ${p.name}.` : t().outside;
-      setStart(p ? p.id : state.start.place);
-    },
+    (pos) =>
+      void placesReady.then(() => {
+        const p = nearestPlace(places.places, pos.coords.latitude, pos.coords.longitude);
+        state.startMsg = p ? `${t().nearest} ${p.name}.` : t().outside;
+        setStart(p ? p.id : state.start.place);
+      }),
     (err) => {
       state.startMsg = geoErrorText(err.code, state.lang);
       render();
@@ -612,22 +634,52 @@ function download(blob: Blob, name: string): void {
   setTimeout(() => URL.revokeObjectURL(a.href), 10_000);
 }
 
+let cardReady: { key: string; blob: Blob } | null = null;
+let cardTimer = 0;
+
+function prepareCard(): void {
+  clearTimeout(cardTimer);
+  cardTimer = window.setTimeout(() => {
+    const v = currentVerdict();
+    if (!v) return;
+    const data = cardData(v);
+    const key = JSON.stringify(data);
+    if (cardReady?.key === key) return;
+    void drawCard(data).then((blob) => {
+      cardReady = { key, blob };
+    }, () => undefined);
+  }, 800);
+}
+
+function setShareMsg(msg: State['shareMsg']): void {
+  state.shareMsg = msg;
+  render();
+}
+
 async function share(): Promise<void> {
   const v = currentVerdict();
   if (!v) return;
-  state.shareError = false;
+  if (state.shareMsg) setShareMsg(null);
   const url = `${location.origin}/${choiceQuery(state.day, state.activity, state.langExplicit ? state.lang : null)}`;
   const text = `${verdictSentence(v.kind, v.activity, state.day, state.lang, new Date(), v.sun)} ${url}`;
+  const data = cardData(v);
+  const key = JSON.stringify(data);
+  let blob: Blob;
   try {
-    const blob = await drawCard(cardData(v));
-    const file = new File([blob], 'ionio-o-adriatico.png', { type: 'image/png' });
+    blob = cardReady?.key === key ? cardReady.blob : await drawCard(data);
+    cardReady = { key, blob };
+  } catch {
+    setShareMsg('shareError');
+    return;
+  }
+  const file = new File([blob], 'ionio-o-adriatico.png', { type: 'image/png' });
+  try {
     if (navigator.canShare?.({ files: [file] })) await navigator.share({ files: [file], text });
     else if (typeof navigator.share === 'function') await navigator.share({ text });
     else download(blob, file.name);
   } catch (err) {
     if (err instanceof DOMException && err.name === 'AbortError') return;
-    state.shareError = true;
-    render();
+    setShareMsg(err instanceof DOMException && err.name === 'NotAllowedError' ? 'shareReady' : 'shareError');
   }
 }
 
@@ -667,6 +719,8 @@ document.addEventListener('click', (e) => {
 // --- Voti ---
 
 async function vote(a: FutureActivity): Promise<void> {
+  state.voting = a;
+  render();
   try {
     const res = await fetch('/api/voto', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ attivita: a }) });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -676,13 +730,14 @@ async function vote(a: FutureActivity): Promise<void> {
   } catch {
     state.voteMsg = 'voteError';
   }
+  state.voting = null;
   render();
 }
 
 document.addEventListener('click', (e) => {
   const el = (e.target as HTMLElement).closest<HTMLElement>('[data-vote]');
   const a = FUTURE.find((x) => x === el?.dataset.vote);
-  if (!a || state.voted.includes(a)) return;
+  if (!a || state.voted.includes(a) || state.voting) return;
   void vote(a);
 });
 

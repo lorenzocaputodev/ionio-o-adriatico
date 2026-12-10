@@ -101,7 +101,9 @@ export async function fetchForecasts(spots: Spot[], range: Range, opt: { histori
       if (windKmh === null || windFromDeg === null) return;
       const mk = mIndex.get(time);
       const mv = (name: string) => (m && mk !== undefined ? num(m[name]?.[mk]) : null);
-      const clouds = ['cloud_cover_low', 'cloud_cover_mid', 'cloud_cover_high'].map((n) => pick(n, k));
+      const cloudsOf = (model: string) => ['cloud_cover_low', 'cloud_cover_mid', 'cloud_cover_high'].map((n) => num(w[`${n}_${model}`]?.[k]));
+      const main = cloudsOf(MAIN_MODEL);
+      const clouds = main.every((c) => c !== null) ? main : cloudsOf(ALT_MODEL);
       hours.push({
         time,
         windKmh,

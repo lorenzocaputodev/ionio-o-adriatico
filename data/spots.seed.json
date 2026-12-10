@@ -14,7 +14,7 @@
     { "id": "torre-chianca", "name": "Torre Chianca", "zone": "adriatico-nord", "lat": 40.4629, "lon": 18.2022, "bottom": "sabbia" },
     { "id": "san-cataldo", "name": "San Cataldo", "zone": "adriatico-nord", "lat": 40.3902, "lon": 18.3062, "bottom": "sabbia" },
     { "id": "le-cesine", "name": "Le Cesine", "zone": "adriatico-nord", "lat": 40.3562, "lon": 18.3407, "bottom": "sabbia" },
-    { "id": "san-foca", "name": "San Foca", "zone": "adriatico-nord", "lat": 40.3019, "lon": 18.4038, "bottom": "misto" },
+    { "id": "san-foca", "name": "San Foca", "zone": "adriatico-nord", "lat": 40.2986, "lon": 18.4072, "bottom": "misto" },
     { "id": "roca", "name": "Roca e Grotta della Poesia", "zone": "roca-otranto", "lat": 40.2912, "lon": 18.4232, "bottom": "scoglio" },
     { "id": "torre-dell-orso", "name": "Torre dell'Orso", "zone": "roca-otranto", "lat": 40.2714, "lon": 18.4323, "bottom": "sabbia" },
     { "id": "torre-sant-andrea", "name": "Torre Sant'Andrea", "zone": "roca-otranto", "lat": 40.2551, "lon": 18.4445, "bottom": "misto" },

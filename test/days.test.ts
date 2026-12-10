@@ -34,7 +34,7 @@ describe('sette giorni', () => {
 
   it('dal quarto giorno la previsione è indicativa', () => {
     expect(confidenceText('alta', 'it', 2)).toBe('Previsione affidabile: due modelli meteo dicono la stessa cosa.');
-    expect(confidenceText('alta', 'it', 3)).toBe('Previsione indicativa: a più di 3 giorni può cambiare. Ricontrolla il giorno prima.');
+    expect(confidenceText('alta', 'it', 3)).toBe('Previsione indicativa: a più di 3\u00a0giorni può cambiare. Ricontrolla il giorno prima.');
   });
 });
 
@@ -63,5 +63,26 @@ describe('un solo modello', () => {
       [10, 0, 20, 90],
       [30, 180, null, null],
     ]);
+  });
+
+  it('le tre quote di nuvole vengono tutte dallo stesso modello', async () => {
+    const spot = (JSON.parse(readFileSync('data/spots.json', 'utf8')) as SpotsFile).spots[0]!;
+    const weather = {
+      hourly: {
+        time: ['2026-12-12T10:00'],
+        [`wind_speed_10m_${MAIN_MODEL}`]: [10],
+        [`wind_direction_10m_${MAIN_MODEL}`]: [0],
+        [`cloud_cover_low_${MAIN_MODEL}`]: [90],
+        [`cloud_cover_mid_${MAIN_MODEL}`]: [null],
+        [`cloud_cover_high_${MAIN_MODEL}`]: [80],
+        [`cloud_cover_low_${ALT_MODEL}`]: [10],
+        [`cloud_cover_mid_${ALT_MODEL}`]: [20],
+        [`cloud_cover_high_${ALT_MODEL}`]: [30],
+      },
+    };
+    const marine = { hourly: { time: ['2026-12-12T10:00'], wave_height: [0.5] } };
+    vi.stubGlobal('fetch', async (url: string) => new Response(JSON.stringify(url.includes('marine') ? marine : weather)));
+    const hours = (await fetchForecasts([spot], { startDate: '2026-12-12', endDate: '2026-12-12' })).get(spot.id)!;
+    expect(hours[0]?.cloudPct).toEqual([10, 20, 30]);
   });
 });

@@ -124,7 +124,9 @@ export function spotLine(d: SpotDay, lang: Lang = 'it', activity: Activity = 'ca
   if (activity === 'walk') return `${lang === 'it' ? 'vento' : 'wind'} ${Math.round(d.windKmh)}\u00a0km/h`;
   if (activity === 'sun' && d.sun) {
     const what = d.side === 'adriatico' ? (lang === 'it' ? 'alba' : 'sunrise') : lang === 'it' ? 'tramonto' : 'sunset';
-    return `${what} ${timeLabel(new Date(d.sun.ms).toISOString())}, ${SKY[lang][d.sun.sky]}`;
+    const time = timeLabel(new Date(d.sun.ms).toISOString());
+    if (d.sun.past) return lang === 'en' ? `${what} ${time}, already over` : `${what} ${time}, già ${d.side === 'adriatico' ? 'passata' : 'passato'}`;
+    return `${what} ${time}, ${SKY[lang][d.sun.sky]}`;
   }
   const word = seaWord(d.localWaveM, lang);
   if (lang === 'en') return d.localWaveM < 0.1 ? `${word} sea` : `${word} sea, ${num1(d.localWaveM, lang)}\u00a0m waves`;
@@ -160,8 +162,8 @@ export function isRough(day: number): boolean {
 export function confidenceText(c: Confidence, lang: Lang = 'it', day = 0, activity: Activity = 'calm'): string {
   if (isRough(day)) {
     return lang === 'it'
-      ? `Previsione indicativa: a più di ${PARAMS.preciseDays} giorni può cambiare. Ricontrolla il giorno prima.`
-      : `Rough forecast: more than ${PARAMS.preciseDays} days ahead it can change. Check again the day before.`;
+      ? `Previsione indicativa: a più di ${PARAMS.preciseDays}\u00a0giorni può cambiare. Ricontrolla il giorno prima.`
+      : `Rough forecast: more than ${PARAMS.preciseDays}\u00a0days ahead it can change. Check again the day before.`;
   }
   if (activity === 'sun') {
     return lang === 'it' ? 'Le nuvole sono difficili da prevedere: ricontrolla il giorno stesso.' : 'Clouds are hard to forecast: check again on the day.';
@@ -236,6 +238,11 @@ const SEA_FOR: Record<Activity, Record<Sea, string>> = {
 
 export function verdictSentence(kind: VerdictKind, activity: Activity, day: number, lang: Lang = 'it', now: Date = new Date(), sun: Verdict['sun'] = null): string {
   const d = dayWord(day, lang, now);
+  if (activity === 'sun' && kind === 'nessuno' && sun?.rise?.past) {
+    const it = lang === 'it';
+    if (sun.set?.past) return it ? `${d} alba e tramonto sono già passati: guarda domani.` : `${d} sunrise and sunset are over: look at tomorrow.`;
+    return it ? `${d} nuvole al tramonto.` : `${d} clouds at sunset.`;
+  }
   const sea = kind === 'ionio' || kind === 'adriatico' ? (lang === 'it' ? SEA_FOR[activity][kind] : SEA_NAME.en[kind]) : '';
   const moment = kind === 'ionio' ? sun?.set : kind === 'adriatico' ? sun?.rise : null;
   const time = moment ? timeLabel(new Date(moment.ms).toISOString()) : '';
@@ -278,6 +285,10 @@ function sunText(v: Verdict, lang: Lang): string {
   const part = (m: SunMoment | null | undefined, rise: boolean) => {
     if (!m) return '';
     const t = timeLabel(new Date(m.ms).toISOString());
+    if (m.past) {
+      if (it) return rise ? `Alba già passata (${t}).` : `Tramonto già passato (${t}).`;
+      return rise ? `Sunrise already over (${t}).` : `Sunset already over (${t}).`;
+    }
     const sky = SKY[lang][m.sky];
     if (it) return rise ? `Alba alle ${t} sull’Adriatico: ${sky}.` : `Tramonto alle ${t} sullo Ionio: ${sky}.`;
     return rise ? `Sunrise at ${t} over the Adriatic: ${sky}.` : `Sunset at ${t} over the Ionian: ${sky}.`;

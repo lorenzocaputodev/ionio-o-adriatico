@@ -99,6 +99,7 @@ export const PARAMS = {
   skyRainMm: 0.2,
   windWordKmh: { light: 12, breezy: 25, windy: 40 },
   sunSeaKm: 15,
+  leucaSplitDeg: 180,
 
   confidence: { lowDirDeg: 45, midDirDeg: 25, lowSpeedRatio: 1.6, midSpeedRatio: 1.3, minKmh: 15 },
 } as const;

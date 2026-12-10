@@ -28,6 +28,7 @@ export interface SpotDay {
 export interface SunMoment {
   ms: number;
   sky: SkyWord;
+  past: boolean;
 }
 
 export interface SideSummary {
@@ -147,7 +148,7 @@ export function pickSpots(days: SpotDay[], n: number = PARAMS.topSpotsPerSide): 
 
 export function activitySide(spot: Spot, activity: Activity): Side {
   if (spot.side !== 'leuca' || (activity !== 'caves' && activity !== 'sun')) return spot.side;
-  return spot.facingDeg < 180 ? 'adriatico' : 'ionio';
+  return spot.facingDeg < PARAMS.leucaSplitDeg ? 'adriatico' : 'ionio';
 }
 
 function hourValue(h: HourScore, activity: Activity): number {
@@ -180,6 +181,7 @@ export function dayVerdict(
   date: string,
   activity: Activity,
   sky: Map<string, SkyHour[]> | null = null,
+  nowMs: number | null = null,
 ): Verdict {
   const { fromHour, toHour } = PARAMS.dayWindow;
   const days: SpotDay[] = [];
@@ -215,7 +217,7 @@ export function dayVerdict(
   }
   if (!days.length) throw new Error(`Nessuna previsione per ${date}`);
 
-  const sunDays = activity === 'sun' ? sunSpots(days, date, sky) : null;
+  const sunDays = activity === 'sun' ? sunSpots(days, date, sky, nowMs) : null;
   const pool = sunDays ?? days;
   const ranking = [...pool].sort((a, b) => b.score - a.score || tieBreak(a, b, activity));
   const own = (s: MainSide) => ranking.filter((d) => d.side === s);
@@ -267,7 +269,7 @@ export function dayVerdict(
 
 // --- Alba sull'Adriatico, tramonto sullo Ionio: voto al cielo dell'ora giusta ---
 
-function sunSpots(days: SpotDay[], date: string, sky: Map<string, SkyHour[]> | null): SpotDay[] {
+function sunSpots(days: SpotDay[], date: string, sky: Map<string, SkyHour[]> | null, nowMs: number | null): SpotDay[] {
   if (!sky) throw new Error(`Nessun dato sul cielo per ${date}`);
   const out: SpotDay[] = [];
   for (const d of days) {
@@ -277,7 +279,8 @@ function sunSpots(days: SpotDay[], date: string, sky: Map<string, SkyHour[]> | n
     if (!moment || !seesSun(d.spot, moment.azDeg)) continue;
     const h = sky.get(d.spot.id)?.find((x) => x.time === romeHour(moment.ms));
     if (!h) continue;
-    out.push({ ...d, score: skyScore(h), sun: { ms: moment.ms, sky: skyWord(h) } });
+    const past = nowMs !== null && moment.ms < nowMs;
+    out.push({ ...d, score: past ? 0 : skyScore(h), sun: { ms: moment.ms, sky: skyWord(h), past } });
   }
   if (!out.length) throw new Error(`Nessun dato sul cielo per ${date}`);
   return out;

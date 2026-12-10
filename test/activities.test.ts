@@ -121,6 +121,26 @@ describe('alba e tramonto: verdetto', () => {
     expect(spotLine(v.sides.adriatico.best[0]!, 'it', 'sun')).toMatch(/^alba 0[67]:\d\d, cielo sereno$/);
   });
 
+  it('oggi alle 10 l’alba è passata: conta solo il tramonto', () => {
+    const at10 = Date.parse(`${DATE}T09:00:00Z`);
+    const v = dayVerdict(file.spots, hours(), DATE, 'sun', new Map(Object.entries(clearAdriatic)), at10);
+    expect(v.sun?.rise?.past).toBe(true);
+    expect(v.sun?.set?.past).toBe(false);
+    expect(v.kind).toBe('nessuno');
+    expect(spotLine(v.sides.adriatico.best[0]!, 'it', 'sun')).toMatch(/^alba 0[67]:\d\d, già passata$/);
+    expect(verdictSentence(v.kind, v.activity, 0, 'it', new Date(at10), v.sun)).toBe('Oggi nuvole al tramonto.');
+    expect(explain(v, 'it')).toMatch(/^Alba già passata \(0[67]:\d\d\)\. Tramonto alle 16:\d\d sullo Ionio: cielo coperto\.$/);
+    const clearIonian = skyHours(file.spots, allDay((id) => (activitySide(spot(id), 'sun') === 'ionio' ? 0 : 100)), [DATE]);
+    expect(dayVerdict(file.spots, hours(), DATE, 'sun', new Map(Object.entries(clearIonian)), at10).kind).toBe('ionio');
+  });
+
+  it('dopo il tramonto rimanda a domani', () => {
+    const at18 = Date.parse(`${DATE}T17:00:00Z`);
+    const v = dayVerdict(file.spots, hours(), DATE, 'sun', new Map(Object.entries(clearAdriatic)), at18);
+    expect(verdictSentence(v.kind, v.activity, 0, 'it', new Date(at18), v.sun)).toBe('Oggi alba e tramonto sono già passati: guarda domani.');
+    expect(verdictSentence(v.kind, v.activity, 0, 'en', new Date(at18), v.sun)).toBe('Today sunrise and sunset are over: look at tomorrow.');
+  });
+
   it('senza dati sul cielo non dà un verdetto', () => {
     expect(() => dayVerdict(file.spots, hours(), DATE, 'sun', null)).toThrow();
   });
@@ -196,7 +216,7 @@ function fakeDb(): VoteDb & { calls: unknown[][] } {
   const calls: unknown[][] = [];
   return { calls, prepare: () => ({ bind: (...v: unknown[]) => ({ run: async () => calls.push(v) }) }) };
 }
-const post = (body: string) => new Request('https://x/api/voto', { method: 'POST', body });
+const post = (body: string, type = 'application/json') => new Request('https://x/api/voto', { method: 'POST', headers: { 'content-type': type }, body });
 
 describe('voti', () => {
   it('accetta solo le attività in arrivo', () => {
@@ -215,6 +235,7 @@ describe('voti', () => {
     expect((await handleVote(post('{"attivita":"golf"}'), db)).status).toBe(400);
     expect((await handleVote(post('non json'), db)).status).toBe(400);
     expect((await handleVote(new Request('https://x/api/voto'), db)).status).toBe(405);
+    expect((await handleVote(post('{"attivita":"surf"}', 'text/plain'), db)).status).toBe(415);
     expect((await handleVote(post(`{"attivita":"surf","x":"${'a'.repeat(300)}"}`), db)).status).toBe(413);
     expect(db.calls).toEqual([]);
   });

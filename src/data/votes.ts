@@ -24,6 +24,7 @@ export function readVote(body: unknown): FutureActivity | null {
 
 export async function handleVote(request: Request, db: VoteDb | undefined): Promise<Response> {
   if (request.method !== 'POST') return reply(405, { error: 'Solo POST' });
+  if (!(request.headers.get('content-type') ?? '').toLowerCase().startsWith('application/json')) return reply(415, { error: 'Serve application/json' });
   const text = await request.text();
   if (text.length > 200) return reply(413, { error: 'Richiesta troppo grande' });
   let body: unknown = null;

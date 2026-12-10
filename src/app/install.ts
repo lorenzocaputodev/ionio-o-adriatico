@@ -7,10 +7,14 @@ export function isIos(userAgent: string, platform: string, touchPoints: number):
   return platform === 'MacIntel' && touchPoints > 1;
 }
 
-export function installMode(o: { standalone: boolean; hasPrompt: boolean; ios: boolean }): InstallMode {
+export function inAppBrowser(userAgent: string): boolean {
+  return /FBAN|FBAV|Instagram|musical_ly|BytedanceWebview|LinkedInApp/.test(userAgent);
+}
+
+export function installMode(o: { standalone: boolean; hasPrompt: boolean; ios: boolean; inApp?: boolean }): InstallMode {
   if (o.standalone) return null;
   if (o.hasPrompt) return 'prompt';
-  return o.ios ? 'ios' : null;
+  return o.ios && !o.inApp ? 'ios' : null;
 }
 
 export interface InstallPromptEvent extends Event {

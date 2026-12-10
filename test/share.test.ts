@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { splitHighlight, wrapWords } from '../src/app/card.ts';
-import { installMode, isIos } from '../src/app/install.ts';
+import { inAppBrowser, installMode, isIos } from '../src/app/install.ts';
 
 // --- Card: testo a capo e mare colorato ---
 
@@ -49,5 +49,11 @@ describe('installazione', () => {
     expect(installMode({ standalone: false, hasPrompt: true, ios: false })).toBe('prompt');
     expect(installMode({ standalone: false, hasPrompt: false, ios: true })).toBe('ios');
     expect(installMode({ standalone: false, hasPrompt: false, ios: false })).toBeNull();
+  });
+  it('nel browser di Instagram su iPhone non si può installare: niente istruzioni', () => {
+    const insta = `${IPHONE} Instagram 360.0.0.0 (iPhone15,2; iOS 18_1; it_IT)`;
+    expect(inAppBrowser(insta)).toBe(true);
+    expect(inAppBrowser(IPHONE)).toBe(false);
+    expect(installMode({ standalone: false, hasPrompt: false, ios: true, inApp: true })).toBeNull();
   });
 });
