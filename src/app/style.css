@@ -165,6 +165,7 @@ a {
   border-bottom: 1px solid var(--linea);
 }
 .giorni button {
+  position: relative;
   flex-shrink: 0;
   white-space: nowrap;
   min-width: 44px;

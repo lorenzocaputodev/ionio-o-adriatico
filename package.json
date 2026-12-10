@@ -10,7 +10,7 @@
   "scripts": {
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
-    "lint": "oxlint --deny-warnings src scripts test functions vite.config.ts",
+    "lint": "oxlint --deny-warnings src scripts test e2e functions vite.config.ts playwright.config.ts",
     "check": "npm run lint && npm run typecheck && npm test && npm run build",
     "dev": "vite",
     "build": "vite build",
@@ -24,7 +24,8 @@
     "buoys": "node scripts/check-buoys.ts",
     "accuracy": "node scripts/check-accuracy.ts",
     "resorts": "node scripts/build-resorts.ts",
-    "event": "node scripts/record-event.ts"
+    "event": "node scripts/record-event.ts",
+    "test:e2e": "playwright test"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
