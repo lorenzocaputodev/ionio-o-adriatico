@@ -56,6 +56,12 @@ export const PARAMS = {
   windShift: { minKmh: 12, minDeg: 60 },
   rainNotePenalty: 35,
 
+  ripWaveM: 0.5,
+  ripMaxAngleDeg: 45,
+  ripMinHours: 2,
+  stormSpotShare: 0.2,
+  stormBathHours: 3,
+
   confidence: { lowDirDeg: 45, midDirDeg: 25, lowSpeedRatio: 1.6, midSpeedRatio: 1.3, minKmh: 15 },
 } as const;
 

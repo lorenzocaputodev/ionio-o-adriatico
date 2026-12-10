@@ -1,6 +1,7 @@
 import { angleDiff, bearingVector, vectorBearing } from '../geo/projection.ts';
 import type { HourForecast, Spot } from '../types.ts';
 import { curve, PARAMS } from './params.ts';
+import { median, safetyWarnings, stormHours, type Warning } from './safety.ts';
 import { scoreHour, type HourScore } from './score.ts';
 import { windName } from './wind.ts';
 
@@ -41,7 +42,7 @@ export interface Verdict {
   confidence: Confidence;
   reason: string;
   note: string | null;
-  warnings: string[];
+  warnings: Warning[];
   temps: { airC: number; seaC: number | null };
   hourly: HourVerdict[];
 }
@@ -54,12 +55,6 @@ export interface HourVerdict {
 // --- Utilità ---
 
 const mean = (xs: number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : 0);
-
-function median(xs: number[]): number {
-  const s = [...xs].sort((a, b) => a - b);
-  const m = Math.floor(s.length / 2);
-  return s.length % 2 ? (s[m] ?? 0) : ((s[m - 1] ?? 0) + (s[m] ?? 0)) / 2;
-}
 
 export function formatM(m: number): string {
   return m.toFixed(1).replace('.', ',');
@@ -177,7 +172,9 @@ export function dayVerdict(spots: Spot[], forecasts: Map<string, HourForecast[]>
     best: pickSpots(own(s)),
   });
   const sides = { adriatico: side('adriatico'), ionio: side('ionio') };
-  const kind = decideKind(sides.adriatico.score, sides.ionio.score);
+  const storms = stormHours(days);
+  const stormDay = activity === 'bath' && storms.length >= PARAMS.stormBathHours;
+  const kind = stormDay ? 'nessuno' : decideKind(sides.adriatico.score, sides.ionio.score);
 
   const hourly: HourVerdict[] = [];
   for (let hour = fromHour; hour <= toHour; hour++) {
@@ -195,11 +192,8 @@ export function dayVerdict(spots: Spot[], forecasts: Map<string, HourForecast[]>
   const windLater = late.kmh >= PARAMS.windShift.minKmh && angleDiff(early.fromDeg, late.fromDeg) > PARAMS.windShift.minDeg ? late : null;
   const confidence = compareModels(wind, windAlt.length ? dominantWind(windAlt) : null);
 
-  const warnings: string[] = [];
   const top = kind === 'adriatico' || kind === 'ionio' ? sides[kind].best[0] : ranking[0];
-  if (top?.hours.some((h) => h.wind === 'da terra' && h.windKmh > PARAMS.offshoreWarnKmh)) {
-    warnings.push(`Vento da terra a ${top.spot.name}: occhio a materassini e SUP, il vento spinge al largo.`);
-  }
+  const warnings = safetyWarnings(days, top);
 
   const airC = mean(temps.air);
   const seaC = temps.sea.length ? mean(temps.sea) : null;
@@ -207,6 +201,7 @@ export function dayVerdict(spots: Spot[], forecasts: Map<string, HourForecast[]>
     air: airC,
     sea: seaC,
     rain: Math.max(0, ...temps.rain),
+    storm: stormDay,
     bestCalm: Math.max(...days.map((d) => mean(d.hours.map((h) => h.calm)))),
   });
 
@@ -221,7 +216,7 @@ function buildReason(
   sides: Record<MainSide, SideSummary>,
   wind: WindSummary,
   windLater: WindSummary | null,
-  t: { air: number; sea: number | null; rain: number; bestCalm: number },
+  t: { air: number; sea: number | null; rain: number; bestCalm: number; storm: boolean },
 ): { reason: string; note: string | null } {
   const parts: string[] = [];
   let note: string | null = null;
@@ -230,7 +225,10 @@ function buildReason(
   const i = sides.ionio.typicalWaveM;
   parts.push(`${windText}: Adriatico ${seaState(a)} (${formatWave(a)}), Ionio ${seaState(i)} (${formatWave(i)}).`);
   if (windLater) parts.push(`Nel pomeriggio gira a ${windLater.name}.`);
-  if (activity === 'bath' && kind === 'nessuno' && t.bestCalm >= PARAMS.veryGoodScore) {
+  if (t.storm) {
+    note = 'Temporali previsti.';
+    parts.push(note);
+  } else if (activity === 'bath' && kind === 'nessuno' && t.bestCalm >= PARAMS.veryGoodScore) {
     if (curve(PARAMS.rainPenalty, t.rain) >= PARAMS.rainNotePenalty) {
       note = 'Pioggia prevista.';
       parts.push(note);

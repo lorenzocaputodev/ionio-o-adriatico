@@ -1,6 +1,7 @@
 import { PARAMS } from '../engine/params.ts';
 import { formatM, pickSpots, seaState, windLabel, type Activity, type Confidence, type HourVerdict, type SpotDay, type Verdict, type VerdictKind } from '../engine/verdict.ts';
 import { romeDate } from '../data/forecast-payload.ts';
+import type { Warning } from '../engine/safety.ts';
 import type { Spot } from '../types.ts';
 
 // --- Scelte iniziali ---
@@ -153,6 +154,21 @@ export function hourSummary(hourly: HourVerdict[], activity: Activity): string |
   if (change < 0 || !at) return null;
   const a = HOUR_PHRASE[first.kind](activity);
   return `${a[0]?.toUpperCase()}${a.slice(1)} fino alle ${at.hour}, poi ${HOUR_PHRASE[at.kind](activity)}.`;
+}
+
+// --- Avvisi da mostrare: quelli del giorno, più la mareggiata di domani se oggi non c'è ---
+
+export function shownWarnings(v: Verdict, tomorrow: Verdict | null): Warning[] {
+  const out = [...v.warnings];
+  const next = tomorrow?.warnings.find((w) => w.kind === 'mareggiata');
+  if (next && !out.some((w) => w.kind === 'mareggiata')) out.push({ kind: 'mareggiata', text: `Domani ${next.text[0]?.toLowerCase() ?? ''}${next.text.slice(1)}` });
+  return out;
+}
+
+export const OFFICIAL_ALERTS_URL = 'https://protezionecivile.regione.puglia.it/messaggi-di-allerta';
+
+export function needsOfficialLink(warnings: Warning[]): boolean {
+  return warnings.some((w) => w.kind === 'temporale' || w.kind === 'mareggiata');
 }
 
 export function duelWave(m: number): string {

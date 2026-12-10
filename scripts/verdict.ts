@@ -32,7 +32,7 @@ function print(v: Verdict, title: string) {
   const kind = v.kind === 'nessuno' && v.activity === 'bath' ? 'NIENTE BAGNO' : KIND[v.kind];
   console.log(`  ${title}: ${kind}   (Adriatico ${v.sides.adriatico.score}, Ionio ${v.sides.ionio.score}; affidabilità ${v.confidence})`);
   console.log(`    ${v.reason}`);
-  for (const w of v.warnings) console.log(`    ! ${w}`);
+  for (const w of v.warnings) console.log(`    ! ${w.text}`);
 }
 
 const file = JSON.parse(readFileSync('data/spots.json', 'utf8')) as SpotsFile;

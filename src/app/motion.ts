@@ -127,7 +127,7 @@ export function playAfterRender(main: HTMLElement, prev: Snapshot): { pins: bool
     fillBars(main);
     return { pins: true };
   }
-  if (now.texts !== prev.texts) rise([...main.querySelectorAll('.verdetto, .motivo, .temperature, .fiducia, .avviso')], 40, 260, 4);
+  if (now.texts !== prev.texts) rise([...main.querySelectorAll('.verdetto, .motivo, .avvisi > *, .temperature, .fiducia')], 40, 260, 4);
   if (now.hours !== prev.hours) {
     fillBars(main);
     rise([...main.querySelectorAll('.legenda, .ore-sintesi')], 40, 260, 4);

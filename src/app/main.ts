@@ -15,6 +15,9 @@ import {
   explain,
   hourPhrase,
   hourSummary,
+  needsOfficialLink,
+  OFFICIAL_ALERTS_URL,
+  shownWarnings,
   readChoice,
   spotLine,
   spotsHeading,
@@ -60,10 +63,10 @@ const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`)
 
 // --- Calcolo ---
 
-function currentVerdict(): Verdict | null {
+function currentVerdict(day: 0 | 1 = state.day): Verdict | null {
   const p = state.payload;
   if (!p) return null;
-  const date = romeDate(new Date(), state.day);
+  const date = romeDate(new Date(), day);
   if (!p.days.includes(date)) return null;
   try {
     return dayVerdict(file.spots, new Map(Object.entries(p.spots)), date, state.activity);
@@ -156,7 +159,7 @@ function footer(): string {
   const p = state.payload;
   const updated = p ? updatedLabel(p.fetchedAt, new Date()) : '';
   const stale = state.status === 'stale' ? ' Aggiornamento non riuscito: questi sono gli ultimi dati scaricati.' : '';
-  return `<p class="sicurezza">È una previsione: guarda sempre il mare prima di entrare in acqua e segui la bandiera del bagnino.</p>
+  return `<p class="sicurezza">È una previsione: guarda sempre il mare prima di entrare in acqua e segui la bandiera del bagnino. Emergenze in mare: <a href="tel:1530">1530</a> (Guardia Costiera) o <a href="tel:112">112</a>.</p>
 <p>Calcolato sulle ore 10-17. ${updated}${stale}</p>
 <p>Previsioni: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a> (CC BY 4.0), modelli ICON-2I ed ECMWF. Costa: © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>.</p>`;
 }
@@ -195,14 +198,16 @@ function render(): void {
 
   const sentence = esc(verdictSentence(v.kind, v.activity, state.day)).replace(/(Ionio|Adriatico)/, '<b>$1</b>');
   const temps = v.activity === 'bath' ? `<p class="temperature">${esc(tempsLine(v))}</p>` : '';
-  const warnings = v.warnings.map((w) => `<p class="avviso">${esc(w)}</p>`).join('');
+  const shown = shownWarnings(v, state.day === 0 ? currentVerdict(1) : null);
+  const official = needsOfficialLink(shown) ? `<p class="avviso-link">Allerte ufficiali: <a href="${OFFICIAL_ALERTS_URL}" target="_blank" rel="noopener">Protezione Civile Puglia</a></p>` : '';
+  const warnings = shown.length ? `<div class="avvisi" role="note" aria-label="Avvisi di sicurezza">${shown.map((w) => `<p class="avviso avviso-${w.kind}">${esc(w.text)}</p>`).join('')}${official}</div>` : '';
   const prev = snapshot(content);
   content.innerHTML = `${duel(v)}
 <h2 class="verdetto verdetto-${v.kind}">${sentence}</h2>
 <p class="motivo">${esc(explain(v))}</p>
+${warnings}
 ${temps}
 <p class="fiducia fiducia-${v.confidence}">${esc(confidenceText(v.confidence))}</p>
-${warnings}
 ${hours(v)}
 ${spotsList(v)}`;
   const { pins } = playAfterRender(content, prev);

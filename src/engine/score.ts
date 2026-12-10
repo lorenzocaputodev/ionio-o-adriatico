@@ -29,6 +29,9 @@ export interface HourScore {
   wind: WindRelation;
   windKmh: number;
   windFromDeg: number;
+  seaWaveM: number | null;
+  waveFromDeg: number | null;
+  storm: boolean;
 }
 
 export function scoreHour(spot: Pick<Spot, 'fetchKm' | 'facingDeg'>, h: HourForecast): HourScore {
@@ -37,7 +40,8 @@ export function scoreHour(spot: Pick<Spot, 'fetchKm' | 'facingDeg'>, h: HourFore
   let bath = calm - curve(PARAMS.rainPenalty, h.precipMm) - curve(PARAMS.airTempPenalty, h.tempC);
   if (h.seaTempC !== null) bath -= curve(PARAMS.seaTempPenalty, h.seaTempC);
   bath = Math.max(0, bath);
-  if ((PARAMS.thunderstormCodes as readonly number[]).includes(h.weatherCode)) bath = Math.min(bath, PARAMS.thunderstormCap);
+  const storm = (PARAMS.thunderstormCodes as readonly number[]).includes(h.weatherCode);
+  if (storm) bath = Math.min(bath, PARAMS.thunderstormCap);
   return {
     time: h.time,
     calm: Math.round(calm),
@@ -46,5 +50,8 @@ export function scoreHour(spot: Pick<Spot, 'fetchKm' | 'facingDeg'>, h: HourFore
     wind: windRelation(h.windFromDeg, spot.facingDeg),
     windKmh: h.windKmh,
     windFromDeg: h.windFromDeg,
+    seaWaveM: h.waveM,
+    waveFromDeg: h.waveFromDeg,
+    storm,
   };
 }
