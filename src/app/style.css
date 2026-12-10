@@ -918,6 +918,15 @@ p.partenza-campo {
   color: var(--ink-2);
   font-size: 0.9rem;
 }
+.spiaggia-acqua {
+  margin-top: 0.125rem;
+  color: var(--mute);
+  font-size: 0.8rem;
+}
+.spiaggia-acqua.fuori {
+  color: var(--avviso-ink);
+  font-weight: 600;
+}
 .spiaggia-tempo {
   color: var(--ink);
   font-weight: 600;

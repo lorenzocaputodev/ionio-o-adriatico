@@ -3,7 +3,7 @@ import type { Warning } from '../engine/safety.ts';
 import type { SkyWord } from '../engine/sun.ts';
 import { ACTIVITIES, type Activity, type Confidence, type HourVerdict, type NoteKind, type SpotDay, type SunMoment, type Verdict, type VerdictKind } from '../engine/verdict.ts';
 import { payloadDays, romeDate } from '../data/forecast-payload.ts';
-import type { Spot } from '../types.ts';
+import type { AlgaeSample, Spot, WaterSample } from '../types.ts';
 import { cap, num1, SEA_NAME, seaWord, windName, windText, type Lang, type Sea } from './i18n.ts';
 
 // --- Scelte iniziali ---
@@ -88,6 +88,32 @@ export function dayChip(day: number, lang: Lang = 'it', now: Date = new Date()):
 export function dayLabel(date: string, lang: Lang = 'it'): string {
   const [y, m, d] = date.split('-').map(Number) as [number, number, number];
   return new Intl.DateTimeFormat(lang === 'it' ? 'it-IT' : 'en-GB', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' }).format(new Date(Date.UTC(y, m - 1, d)));
+}
+
+// --- Qualità dell'acqua (ARPA Puglia) ---
+
+export function shortDate(date: string, lang: Lang = 'it'): string {
+  const [y, m, d] = date.split('-').map(Number) as [number, number, number];
+  return new Intl.DateTimeFormat(lang === 'it' ? 'it-IT' : 'en-GB', { day: 'numeric', month: 'long', timeZone: 'UTC' }).format(new Date(Date.UTC(y, m - 1, d)));
+}
+
+export function waterText(w: WaterSample, lang: Lang = 'it'): string {
+  const when = shortDate(w.date, lang);
+  if (lang === 'en') return w.ok ? `Water within limits (ARPA, ${when})` : `Water over limits (ARPA, ${when})`;
+  return w.ok ? `Acqua nella norma (ARPA, ${when})` : `Acqua fuori norma (ARPA, ${when})`;
+}
+
+export function algaeText(a: AlgaeSample, lang: Lang = 'it'): string {
+  const km = a.km < 1 ? (lang === 'it' ? 'qui vicino' : 'close by') : lang === 'it' ? `a ${num1(a.km, lang)}\u00a0km` : `${num1(a.km, lang)}\u00a0km away`;
+  const when = shortDate(a.date, lang);
+  return lang === 'it' ? `Alga tossica abbondante ${km} (ARPA, ${when}): evita di stare a lungo in acqua e sugli scogli bagnati.` : `Toxic algae abundant ${km} (ARPA, ${when}): avoid long swims and wet rocks.`;
+}
+
+export function closedNote(names: string[], lang: Lang = 'it'): string {
+  if (!names.length) return '';
+  const and = lang === 'it' ? ' e ' : ' and ';
+  const list = names.length === 1 ? names[0] : `${names.slice(0, -1).join(', ')}${and}${names[names.length - 1]}`;
+  return lang === 'it' ? `Bagno sconsigliato a ${list}: analisi ARPA recente fuori norma.` : `Swimming not advised at ${list}: recent ARPA water test over limits.`;
 }
 
 export function updatedLabel(iso: string, now: Date, lang: Lang = 'it'): string {

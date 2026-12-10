@@ -83,3 +83,17 @@ export interface PlacesFile {
   spotIds: string[];
   places: Place[];
 }
+
+export interface WaterSample {
+  date: string;
+  ok: boolean;
+  place: string;
+  km: number;
+}
+
+export interface AlgaeSample {
+  date: string;
+  abundant: boolean;
+  place: string;
+  km: number;
+}

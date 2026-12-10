@@ -27,7 +27,7 @@ function reply(body: string, status: 'fresh' | 'stale'): Response {
 }
 
 export async function handleForecast(request: Request, deps: ForecastDeps): Promise<Response> {
-  const key = new Request(new URL(`/__cache/forecast/v3/${romeDate(deps.now)}`, request.url).toString());
+  const key = new Request(new URL(`/__cache/forecast/v4/${romeDate(deps.now)}`, request.url).toString());
   const hit = await deps.cache.match(key);
   const age = hit ? deps.now.getTime() - Date.parse(hit.headers.get('x-fetched-at') ?? '') : Infinity;
   if (hit && age < FRESH_MS) return reply(await hit.text(), 'fresh');

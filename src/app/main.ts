@@ -4,8 +4,9 @@ import spotsFile from '../../data/spots.json' with { type: 'json' };
 import { isPayload, romeDate, type ForecastPayload } from '../data/forecast-payload.ts';
 import { FUTURE_ACTIVITIES, type FutureActivity } from '../data/votes.ts';
 import { PARAMS } from '../engine/params.ts';
+import { algaeAlert, closedForBath } from '../engine/water.ts';
 import { ACTIVITIES, dayVerdict, type Activity, type SpotDay, type Verdict, type VerdictKind } from '../engine/verdict.ts';
-import type { PlacesFile, SpotsFile } from '../types.ts';
+import type { AlgaeSample, PlacesFile, SpotsFile, WaterSample } from '../types.ts';
 import { drawCard, type CardBox, type CardData } from './card.ts';
 import { cap, SEA_NAME, seaWord, UI, zoneLabel, type Lang, type Sea } from './i18n.ts';
 import { inAppBrowser, installMode, isIos, type InstallPromptEvent } from './install.ts';
@@ -32,6 +33,8 @@ import {
 } from './start.ts';
 import {
   choiceQuery,
+  algaeText,
+  closedNote,
   confidenceText,
   dayChip,
   dayLabel,
@@ -54,6 +57,7 @@ import {
   verdictSentence,
   warningText,
   waveText,
+  waterText,
   waveTexture,
   windWord,
 } from './view-model.ts';
@@ -162,7 +166,8 @@ function currentVerdict(day: number = state.day): Verdict | null {
   const date = romeDate(new Date(), day);
   if (!p.days.includes(date)) return null;
   try {
-    return dayVerdict(file.spots, new Map(Object.entries(p.spots)), date, state.activity, p.sky ? new Map(Object.entries(p.sky)) : null, day === 0 ? Date.now() : null);
+    const open = state.activity === 'bath' ? file.spots.filter((s) => !closedForBath(p.water?.[s.id], date)) : file.spots;
+    return dayVerdict(open, new Map(Object.entries(p.spots)), date, state.activity, p.sky ? new Map(Object.entries(p.sky)) : null, day === 0 ? Date.now() : null);
   } catch {
     return null;
   }
@@ -284,10 +289,21 @@ function bottomRow(): string {
   return `<div class="partenza-tempo fondo" role="group" aria-label="${u.bottomGroup}">${buttons}</div>`;
 }
 
+function waterLines(w: WaterSample | undefined, a: AlgaeSample | undefined, day: string): string {
+  const l = state.lang;
+  const quality = w ? `<p class="spiaggia-acqua${w.ok ? '' : ' fuori'}">${esc(waterText(w, l))}</p>` : '';
+  const alga = a && algaeAlert(a, day) ? `<p class="spiaggia-acqua fuori">${esc(algaeText(a, l))}</p>` : '';
+  return quality + alga;
+}
+
 function spotsList(v: Verdict): string {
   const l = state.lang;
   const r = reach();
-  const { spots, note } = shownSpots(v, r);
+  const { spots, note: reachNote } = shownSpots(v, r);
+  const water = usesBottom(v.activity) ? (state.payload?.water ?? {}) : {};
+  const algae = usesBottom(v.activity) ? (state.payload?.algae ?? {}) : {};
+  const closed = v.activity === 'bath' ? file.spots.filter((s) => closedForBath(water[s.id], v.date)).map((s) => s.name) : [];
+  const note = [reachNote, closedNote(closed, l)].filter(Boolean).join(' ');
   const items = spots
     .map((d, i) => {
       const minutes = r?.minutes.get(d.spot.id);
@@ -295,7 +311,7 @@ function spotsList(v: Verdict): string {
       const bottom = usesBottom(v.activity) ? ` · ${esc(bottomText(d.spot.bottom, l))}` : '';
       return `<li data-rank="${i + 1}">
 <span class="num" aria-hidden="true">${i + 1}</span>
-<div class="spiaggia-testo"><p class="spiaggia-nome">${esc(d.spot.name)}</p><p class="spiaggia-info">${esc(zoneLabel(d.spot.zone, zoneName.get(d.spot.zone) ?? '', l))}${bottom} · ${esc(spotLine(d, l, v.activity))}${time}</p></div>
+<div class="spiaggia-testo"><p class="spiaggia-nome">${esc(d.spot.name)}</p><p class="spiaggia-info">${esc(zoneLabel(d.spot.zone, zoneName.get(d.spot.zone) ?? '', l))}${bottom} · ${esc(spotLine(d, l, v.activity))}${time}</p>${waterLines(water[d.spot.id], algae[d.spot.id], v.date)}</div>
 <a class="spiaggia-link" href="${directionsUrl(d.spot)}" target="_blank" rel="noopener" aria-label="${t().directionsTo} ${esc(d.spot.name)}">${t().go}<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 3l5 5-5 5"/></svg></a>
 </li>`;
     })
@@ -369,7 +385,7 @@ function footer(): string {
     : '';
   return `${install}<p class="sicurezza">${u.safety} ${u.emergency} <a href="tel:1530">1530</a> (${u.coastGuard}) ${u.or} <a href="tel:112">112</a>.</p>
 <p>${state.activity === 'sun' ? u.windowSun : u.window} ${updated}${stale}</p>
-<p>${u.forecasts} <a href="https://open-meteo.com/" ${ext}>Open-Meteo.com</a> (CC BY 4.0), ${u.models} ${u.mapData} © <a href="https://www.openstreetmap.org/copyright" ${ext}>OpenStreetMap</a>; ${u.driveTimes} <a href="https://project-osrm.org/" ${ext}>OSRM</a>.</p>
+<p>${u.forecasts} <a href="https://open-meteo.com/" ${ext}>Open-Meteo.com</a> (CC BY 4.0), ${u.models} ${u.mapData} © <a href="https://www.openstreetmap.org/copyright" ${ext}>OpenStreetMap</a>; ${u.driveTimes} <a href="https://project-osrm.org/" ${ext}>OSRM</a>; ${u.waterData} <a href="https://www.arpa.puglia.it/" ${ext}>ARPA Puglia</a> (CC BY 4.0).</p>
 <p><a href="/privacy.html?lingua=${state.lang}">${u.privacy}</a></p>`;
 }
 

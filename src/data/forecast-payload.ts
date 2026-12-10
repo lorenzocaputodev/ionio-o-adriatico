@@ -1,6 +1,8 @@
 import { PARAMS } from '../engine/params.ts';
 import { skyHours } from '../engine/sun.ts';
-import type { HourForecast, SkyHour, Spot } from '../types.ts';
+import { algaeBySpot, waterBySpot } from '../engine/water.ts';
+import type { AlgaeSample, HourForecast, SkyHour, Spot, WaterSample } from '../types.ts';
+import { fetchArpa } from './arpa.ts';
 import { fetchForecasts } from './openmeteo.ts';
 
 // --- Dati inviati al telefono: i prossimi giorni, solo le ore che servono ---
@@ -10,6 +12,8 @@ export interface ForecastPayload {
   days: string[];
   spots: Record<string, HourForecast[]>;
   sky?: Record<string, SkyHour[]>;
+  water?: Record<string, WaterSample>;
+  algae?: Record<string, AlgaeSample>;
 }
 
 export function isPayload(x: unknown): x is ForecastPayload {
@@ -58,8 +62,9 @@ export function payloadDays(now: Date): string[] {
 
 export async function buildPayload(spots: Spot[], now: Date): Promise<ForecastPayload> {
   const days = payloadDays(now);
-  const forecasts = await fetchForecasts(spots, { startDate: days[0] as string, endDate: days[days.length - 1] as string });
+  const [forecasts, arpa] = await Promise.all([fetchForecasts(spots, { startDate: days[0] as string, endDate: days[days.length - 1] as string }), fetchArpa()]);
   const out: Record<string, HourForecast[]> = {};
   for (const [id, hours] of forecasts) out[id] = compactHours(hours);
-  return { fetchedAt: now.toISOString(), days, spots: out, sky: skyHours(spots, forecasts, days) };
+  const water = arpa ? { water: waterBySpot(spots, arpa.bathing), algae: algaeBySpot(spots, arpa.algae) } : {};
+  return { fetchedAt: now.toISOString(), days, spots: out, sky: skyHours(spots, forecasts, days), ...water };
 }
