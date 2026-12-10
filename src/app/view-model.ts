@@ -1,5 +1,6 @@
 import { PARAMS } from '../engine/params.ts';
-import { formatM, pickSpots, seaState, type Activity, type Confidence, type HourVerdict, type SpotDay, type Verdict, type VerdictKind } from '../engine/verdict.ts';
+import { formatM, pickSpots, seaState, windLabel, type Activity, type Confidence, type HourVerdict, type SpotDay, type Verdict, type VerdictKind } from '../engine/verdict.ts';
+import { romeDate } from '../data/forecast-payload.ts';
 import type { Spot } from '../types.ts';
 
 // --- Scelte iniziali ---
@@ -42,14 +43,14 @@ export function suggestedSpots(v: Verdict): SpotDay[] {
 export type Level = 'good' | 'ok' | 'bad';
 
 export function scoreLevel(score: number): Level {
-  if (score >= PARAMS.minGoodScore + 20) return 'good';
+  if (score >= PARAMS.veryGoodScore) return 'good';
   if (score >= PARAMS.minGoodScore) return 'ok';
   return 'bad';
 }
 
 export function waveTexture(m: number): 0 | 1 | 2 {
-  if (m < 0.5) return 0;
-  if (m < 1.25) return 1;
+  if (m < PARAMS.seaStateM.slight) return 0;
+  if (m < PARAMS.seaStateM.rough) return 1;
   return 2;
 }
 
@@ -68,6 +69,14 @@ export function tempsLine(v: Verdict): string {
 export function timeLabel(iso: string): string {
   const { hour, minute } = romeParts(new Date(iso));
   return `${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}`;
+}
+
+export function updatedLabel(iso: string, now: Date): string {
+  const fetched = romeDate(new Date(iso));
+  const time = timeLabel(iso);
+  if (fetched === romeDate(now)) return `Aggiornato alle ${time}.`;
+  if (fetched === romeDate(now, -1)) return `Aggiornato ieri alle ${time}.`;
+  return `Aggiornato ${dayLabel(fetched)} alle ${time}.`;
 }
 
 export function dayLabel(date: string): string {
@@ -110,19 +119,19 @@ export function verdictSentence(kind: VerdictKind, activity: Activity, day: 0 | 
 }
 
 export function explain(v: Verdict): string {
-  const w = v.wind;
-  const windText = w.kmh < 8 ? 'Vento debole' : `${w.name[0]?.toUpperCase()}${w.name.slice(1)} a ${w.kmh}\u00a0km/h`;
+  const windText = windLabel(v.wind);
+  const later = v.windLater ? ` Nel pomeriggio gira a ${v.windLater.name}.` : '';
+  const note = v.note ? `${v.note} ` : '';
   if (v.kind !== 'ionio' && v.kind !== 'adriatico') {
-    const seas = `${windText}: Ionio ${seaState(v.sides.ionio.typicalWaveM)}, Adriatico ${seaState(v.sides.adriatico.typicalWaveM)}.`;
-    return v.note ? `${v.note} ${seas}` : seas;
+    return `${note}${windText}: Ionio ${seaState(v.sides.ionio.typicalWaveM)}, Adriatico ${seaState(v.sides.adriatico.typicalWaveM)}.${later}`;
   }
   const counts = new Map<string, number>();
   for (const d of v.sides[v.kind].best) for (const h of d.hours) counts.set(h.wind, (counts.get(h.wind) ?? 0) + 1);
   const rel = [...counts.entries()].sort((a, b) => b[1] - a[1])[0]?.[0];
   const how = rel === 'da terra' ? 'arriva da terra' : rel === 'di lato' ? 'soffia di lato' : 'arriva dal mare';
   const sea = seaState(v.sides[v.kind].typicalWaveM);
-  const first = w.kmh < 8 ? `${windText}: ${SEA_IN[v.kind]} mare ${sea}.` : `${windText}: ${SEA_IN[v.kind]} ${how}, mare ${sea}.`;
-  return v.note ? `${v.note} ${first}` : first;
+  const first = v.wind.kmh < PARAMS.lightWindKmh ? `${windText}: ${SEA_IN[v.kind]} mare ${sea}.` : `${windText}: ${SEA_IN[v.kind]} ${how}, mare ${sea}.`;
+  return `${note}${first}${later}`;
 }
 
 const HOUR_PHRASE: Record<VerdictKind, (a: Activity) => string> = {

@@ -1,7 +1,6 @@
 import { bearingVector, vectorBearing, type Point } from './projection.ts';
 
-// --- Segmenti di costa ---
-// Convenzione OpenStreetMap per natural=coastline: terra a sinistra, mare a destra del verso del tratto.
+// --- Segmenti di costa (OpenStreetMap: terra a sinistra, mare a destra del verso del tratto) ---
 
 export interface Segment {
   a: Point;

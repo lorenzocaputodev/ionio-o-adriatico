@@ -1,7 +1,7 @@
 import '@fontsource-variable/archivo/wdth.css';
 import './style.css';
 import spotsFile from '../../data/spots.json' with { type: 'json' };
-import { romeDate, type ForecastPayload } from '../data/forecast-payload.ts';
+import { isPayload, romeDate, type ForecastPayload } from '../data/forecast-payload.ts';
 import { dayVerdict, formatWave, seaState, type Activity, type Verdict, type VerdictKind } from '../engine/verdict.ts';
 import type { SpotsFile } from '../types.ts';
 import { mapSvg, type SeaRole } from './map.ts';
@@ -20,7 +20,7 @@ import {
   spotsHeading,
   suggestedSpots,
   tempsLine,
-  timeLabel,
+  updatedLabel,
   verdictSentence,
   waveTexture,
 } from './view-model.ts';
@@ -47,7 +47,8 @@ const state: State = { payload: readStored(), status: 'loading', ...readChoice(l
 function readStored(): ForecastPayload | null {
   try {
     const raw = localStorage.getItem(STORE_KEY);
-    return raw ? (JSON.parse(raw) as ForecastPayload) : null;
+    const data: unknown = raw ? JSON.parse(raw) : null;
+    return isPayload(data) ? data : null;
   } catch {
     return null;
   }
@@ -153,7 +154,7 @@ function mapCard(v: Verdict): string {
 
 function footer(): string {
   const p = state.payload;
-  const updated = p ? `Aggiornato alle ${timeLabel(p.fetchedAt)}.` : '';
+  const updated = p ? updatedLabel(p.fetchedAt, new Date()) : '';
   const stale = state.status === 'stale' ? ' Aggiornamento non riuscito: questi sono gli ultimi dati scaricati.' : '';
   return `<p class="sicurezza">È una previsione: guarda sempre il mare prima di entrare in acqua e segui la bandiera del bagnino.</p>
 <p>Calcolato sulle ore 10-17. ${updated}${stale}</p>
@@ -176,12 +177,12 @@ function render(): void {
 
   const v = currentVerdict();
   const announce = document.getElementById('annuncio');
-  if (announce) announce.textContent = v ? `${verdictSentence(v.kind, v.activity, state.day)} ${explain(v)}` : state.status === 'error' ? 'Previsioni non scaricate.' : '';
+  if (announce) announce.textContent = v ? `${verdictSentence(v.kind, v.activity, state.day)} ${explain(v)}` : state.status === 'loading' ? '' : 'Previsioni non scaricate.';
 
   if (!v) {
     const msg =
-      state.status === 'error'
-        ? `${duelWaiting('?')}<h2 class="verdetto">Niente dati.</h2><p class="motivo">Previsioni non scaricate. Controlla la connessione e riprova.</p><button class="riprova" type="button" data-retry>Riprova</button>`
+      state.status !== 'loading'
+        ? `${duelWaiting('?')}<h2 class="verdetto">Niente dati.</h2><p class="motivo">Le previsioni per questo giorno non sono state scaricate. Controlla la connessione e riprova.</p><button class="riprova" type="button" data-retry>Riprova</button>`
         : `${duelWaiting('…')}<h2 class="verdetto">Un momento…</h2><p class="motivo">Previsioni di vento e mare in arrivo…</p>`;
     const prev = snapshot(content);
     content.innerHTML = msg;
@@ -192,7 +193,7 @@ function render(): void {
     return;
   }
 
-  const sentence = esc(verdictSentence(v.kind, v.activity, state.day)).replace(/(lo Ionio|l’Adriatico)/, '<b>$1</b>');
+  const sentence = esc(verdictSentence(v.kind, v.activity, state.day)).replace(/(Ionio|Adriatico)/, '<b>$1</b>');
   const temps = v.activity === 'bath' ? `<p class="temperature">${esc(tempsLine(v))}</p>` : '';
   const warnings = v.warnings.map((w) => `<p class="avviso">${esc(w)}</p>`).join('');
   const prev = snapshot(content);
@@ -220,7 +221,8 @@ async function load(): Promise<void> {
   try {
     const res = await fetch('/api/forecast');
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    const payload = (await res.json()) as ForecastPayload;
+    const payload: unknown = await res.json();
+    if (!isPayload(payload)) throw new Error('Dati non validi');
     state.payload = payload;
     state.status = res.headers.get('x-data-status') === 'stale' ? 'stale' : 'ready';
     try {
@@ -264,8 +266,9 @@ onMotionChange(() => {
 });
 
 document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState !== 'visible' || !state.payload) return;
-  if (Date.now() - Date.parse(state.payload.fetchedAt) > 60 * 60 * 1000) void load();
+  if (document.visibilityState !== 'visible') return;
+  render();
+  if (state.status !== 'loading' && (!state.payload || Date.now() - Date.parse(state.payload.fetchedAt) > 60 * 60 * 1000)) void load();
 });
 
 render();

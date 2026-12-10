@@ -3,8 +3,7 @@ import { fetchForecasts } from '../src/data/openmeteo.ts';
 import { PARAMS } from '../src/engine/params.ts';
 import type { HourForecast, SpotsFile } from '../src/types.ts';
 
-// --- Registra una giornata passata come dato di prova fisso ---
-// Uso: node scripts/record-event.ts --date 2026-01-21 --name scirocco --source "URL dell'articolo"
+// --- Registra una giornata passata come dato di prova fisso. Uso: node scripts/record-event.ts --date 2026-01-21 --name scirocco --source "URL dell'articolo" ---
 
 const arg = (name: string) => {
   const i = process.argv.indexOf(name);

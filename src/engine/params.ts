@@ -1,17 +1,13 @@
 // --- Parametri del modello (unico posto dove si tarano) ---
-// Le curve sono coppie [valore, penalità]: tra due punti si interpola, fuori si prende l'estremo.
 
 export type Curve = [number, number][];
 
 export const PARAMS = {
-  // Onde: quanta parte dell'onda del largo arriva a riva.
   shelterFullKm: 8,
   shelterMinFactor: 0.2,
   angleMinFactor: 0.1,
-  // Punto in cui leggere le onde: verso il largo, lungo la direzione della spiaggia.
   marineOffshoreKm: 4,
 
-  // Penalità (0-100) per il mare calmo.
   wavePenalty: [
     [0, 0],
     [0.25, 5],
@@ -27,7 +23,6 @@ export const PARAMS = {
     [50, 45],
   ] as Curve,
 
-  // Penalità aggiuntive per il bagno.
   rainPenalty: [
     [0, 0],
     [0.1, 10],
@@ -49,16 +44,22 @@ export const PARAMS = {
   thunderstormCodes: [95, 96, 99],
   thunderstormCap: 5,
 
-  // Verdetto.
   dayWindow: { fromHour: 10, toHour: 17 },
   topSpotsPerSide: 3,
   minGoodScore: 40,
   tieMargin: 8,
   offshoreWarnKmh: 20,
+  veryGoodScore: 60,
+  lightWindKmh: 8,
+  sideWindCos: 0.38,
+  seaStateM: { flat: 0.15, slight: 0.5, rough: 1.25, veryRough: 2.5 },
+  windShift: { minKmh: 12, minDeg: 60 },
+  rainNotePenalty: 35,
 
-  // Affidabilità: confronto tra due modelli.
   confidence: { lowDirDeg: 45, midDirDeg: 25, lowSpeedRatio: 1.6, midSpeedRatio: 1.3, minKmh: 15 },
 } as const;
+
+// --- Curve: coppie [valore, penalità], interpolate tra i punti, costanti fuori ---
 
 export function curve(points: Curve, x: number): number {
   const first = points[0];

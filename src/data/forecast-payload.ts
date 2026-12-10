@@ -10,6 +10,12 @@ export interface ForecastPayload {
   spots: Record<string, HourForecast[]>;
 }
 
+export function isPayload(x: unknown): x is ForecastPayload {
+  if (typeof x !== 'object' || x === null) return false;
+  const p = x as Partial<ForecastPayload>;
+  return typeof p.fetchedAt === 'string' && Array.isArray(p.days) && typeof p.spots === 'object' && p.spots !== null;
+}
+
 export function romeDate(now: Date, addDays = 0): string {
   const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Rome', year: 'numeric', month: '2-digit', day: '2-digit' }).format(now);
   if (!addDays) return today;

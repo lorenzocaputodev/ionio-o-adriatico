@@ -118,22 +118,20 @@ a {
 }
 
 .giorni {
-  gap: 0.25rem;
+  gap: 1.5rem;
   margin-top: 0.75rem;
   border-bottom: 1px solid var(--linea);
 }
 .giorni button {
+  min-width: 44px;
   min-height: 44px;
-  padding: 0 0.875rem;
+  padding: 0;
   border: 0;
   background: none;
   color: var(--mute);
   font: inherit;
   font-size: 1rem;
   cursor: pointer;
-}
-.giorni button:first-child {
-  padding-left: 0;
 }
 .giorni button[aria-pressed='true'] {
   color: var(--ink);

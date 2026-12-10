@@ -80,9 +80,9 @@ export async function fetchForecasts(spots: Spot[], range: Range, opt: { histori
         range,
         { hourly: MARINE_VARS.join(',') },
       )}`,
-    );
+    ).catch(() => []);
     missing.forEach((i, k) => {
-      marine[i] = retry[k];
+      if (retry[k]) marine[i] = retry[k];
     });
   }
 

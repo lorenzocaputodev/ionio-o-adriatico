@@ -1,9 +1,10 @@
 // --- Service worker: app disponibile anche senza rete ---
 
-const CACHE = 'app-v1';
+const CACHE = 'app-v2';
+const PRECACHE = ['/', '/manifest.webmanifest', '/icons/icon-192.png', '/icons/apple-touch-icon.png', '/icons/icon.svg'];
 
 self.addEventListener('install', (event) => {
-  event.waitUntil(caches.open(CACHE).then((c) => c.addAll(['/', '/manifest.webmanifest', '/icons/icon-192.png'])));
+  event.waitUntil(caches.open(CACHE).then((c) => c.addAll(PRECACHE)));
   self.skipWaiting();
 });
 
@@ -16,35 +17,41 @@ self.addEventListener('activate', (event) => {
   );
 });
 
+// --- Prima la rete, poi la copia salvata (pagina, icone, manifest) ---
+
+function networkFirst(req, key) {
+  return fetch(req)
+    .then((res) => {
+      if (res.ok) {
+        const copy = res.clone();
+        caches.open(CACHE).then((c) => c.put(key, copy));
+      }
+      return res;
+    })
+    .catch(() => caches.match(key).then((hit) => hit || Response.error()));
+}
+
+// --- File con l'impronta nel nome (/assets/): non cambiano mai, prima la copia salvata ---
+
+function cacheFirst(req) {
+  return caches.match(req).then(
+    (hit) =>
+      hit ||
+      fetch(req).then((res) => {
+        if (res.ok) {
+          const copy = res.clone();
+          caches.open(CACHE).then((c) => c.put(req, copy));
+        }
+        return res;
+      }),
+  );
+}
+
 self.addEventListener('fetch', (event) => {
   const req = event.request;
   const url = new URL(req.url);
   if (req.method !== 'GET' || url.origin !== location.origin || url.pathname.startsWith('/api/')) return;
-
-  if (req.mode === 'navigate') {
-    event.respondWith(
-      fetch(req)
-        .then((res) => {
-          const copy = res.clone();
-          caches.open(CACHE).then((c) => c.put('/', copy));
-          return res;
-        })
-        .catch(() => caches.match('/')),
-    );
-    return;
-  }
-
-  event.respondWith(
-    caches.match(req).then(
-      (hit) =>
-        hit ||
-        fetch(req).then((res) => {
-          if (res.ok && (url.pathname.startsWith('/assets/') || url.pathname.startsWith('/icons/'))) {
-            const copy = res.clone();
-            caches.open(CACHE).then((c) => c.put(req, copy));
-          }
-          return res;
-        }),
-    ),
-  );
+  if (req.mode === 'navigate') event.respondWith(networkFirst(req, '/'));
+  else if (url.pathname.startsWith('/assets/')) event.respondWith(cacheFirst(req));
+  else event.respondWith(networkFirst(req, req));
 });

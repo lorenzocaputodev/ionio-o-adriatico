@@ -100,8 +100,7 @@ describe('punto in mare', () => {
     expect(Math.hypot(p!.x, p!.y - 0.6)).toBeLessThan(0.9);
   });
 
-  it('scarta un bacino chiuso e sceglie il mare aperto', () => {
-    // Laguna chiusa 0,6 x 0,6 km a nord della costa: anello in senso orario, acqua dentro.
+  it('scarta un bacino chiuso (laguna di 0,6 km a nord della costa) e sceglie il mare aperto', () => {
     const lagoon = segmentsFromLines([
       [
         { x: -0.3, y: 0.3 },

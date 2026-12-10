@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { FRESH_MS, handleForecast, type CacheLike } from '../src/data/forecast-cache.ts';
-import { compactHours, romeDate, type ForecastPayload } from '../src/data/forecast-payload.ts';
+import { compactHours, isPayload, romeDate, type ForecastPayload } from '../src/data/forecast-payload.ts';
 import { pickSpots, type SpotDay } from '../src/engine/verdict.ts';
-import { choiceQuery, duelWave, hourSummary, verdictSentence, dayLabel, defaultActivity, defaultDay, readChoice, spotLine, timeLabel } from '../src/app/view-model.ts';
+import { choiceQuery, duelWave, hourSummary, verdictSentence, dayLabel, defaultActivity, defaultDay, readChoice, spotLine, timeLabel, updatedLabel } from '../src/app/view-model.ts';
 import type { HourForecast, Spot } from '../src/types.ts';
 
 // --- Spiagge da consigliare ---
@@ -49,6 +49,10 @@ describe('date', () => {
   it('etichette in italiano', () => {
     expect(dayLabel('2026-12-10')).toBe('giovedì 10 dicembre');
     expect(timeLabel('2026-12-10T23:53:00Z')).toBe('00:53');
+    const morning = new Date('2026-12-11T08:00:00Z');
+    expect(updatedLabel('2026-12-11T07:30:00Z', morning)).toBe('Aggiornato alle 08:30.');
+    expect(updatedLabel('2026-12-10T22:00:00Z', morning)).toBe('Aggiornato ieri alle 23:00.');
+    expect(updatedLabel('2026-12-08T09:00:00Z', morning)).toBe('Aggiornato martedì 8 dicembre alle 10:00.');
     expect(verdictSentence('nessuno', 'bath', 0)).toBe('Oggi niente bagno.');
     expect(verdictSentence('adriatico', 'bath', 1)).toBe('Domani vai sull’Adriatico.');
     expect(verdictSentence('ionio', 'calm', 0)).toBe('Oggi il mare più calmo è lo Ionio.');
@@ -58,6 +62,13 @@ describe('date', () => {
 // --- Dati inviati al telefono ---
 
 describe('dati compatti', () => {
+  it('riconosce i dati salvati rovinati o di un formato vecchio', () => {
+    expect(isPayload({ fetchedAt: '2026-12-10T08:00:00Z', days: ['2026-12-10'], spots: {} })).toBe(true);
+    expect(isPayload({})).toBe(false);
+    expect(isPayload(null)).toBe(false);
+    expect(isPayload({ fetchedAt: '2026-12-10T08:00:00Z', days: '2026-12-10', spots: {} })).toBe(false);
+  });
+
   it('tiene solo le ore 10-17 e arrotonda', () => {
     const h = (time: string): HourForecast => ({
       time,

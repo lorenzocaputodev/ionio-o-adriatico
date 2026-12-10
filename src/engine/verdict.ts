@@ -81,11 +81,16 @@ function sideScore(days: SpotDay[], value: (d: SpotDay) => number | undefined): 
   return mean(medians);
 }
 
+export function windLabel(w: WindSummary): string {
+  return w.kmh < PARAMS.lightWindKmh ? 'Vento debole' : `${w.name[0]?.toUpperCase()}${w.name.slice(1)} a ${w.kmh}\u00a0km/h`;
+}
+
 export function seaState(m: number): string {
-  if (m < 0.15) return 'piatto';
-  if (m < 0.5) return 'poco mosso';
-  if (m < 1.25) return 'mosso';
-  if (m < 2.5) return 'molto mosso';
+  const t = PARAMS.seaStateM;
+  if (m < t.flat) return 'piatto';
+  if (m < t.slight) return 'poco mosso';
+  if (m < t.rough) return 'mosso';
+  if (m < t.veryRough) return 'molto mosso';
   return 'agitato';
 }
 
@@ -187,7 +192,7 @@ export function dayVerdict(spots: Spot[], forecasts: Map<string, HourForecast[]>
   const wind = dominantWind(windNow);
   const early = dominantWind(windEarly);
   const late = dominantWind(windLate);
-  const windLater = late.kmh >= 12 && angleDiff(early.fromDeg, late.fromDeg) > 60 ? late : null;
+  const windLater = late.kmh >= PARAMS.windShift.minKmh && angleDiff(early.fromDeg, late.fromDeg) > PARAMS.windShift.minDeg ? late : null;
   const confidence = compareModels(wind, windAlt.length ? dominantWind(windAlt) : null);
 
   const warnings: string[] = [];
@@ -220,13 +225,13 @@ function buildReason(
 ): { reason: string; note: string | null } {
   const parts: string[] = [];
   let note: string | null = null;
-  const windText = wind.kmh < 8 ? 'Vento debole' : `${wind.name[0]?.toUpperCase()}${wind.name.slice(1)} a ${wind.kmh}\u00a0km/h`;
+  const windText = windLabel(wind);
   const a = sides.adriatico.typicalWaveM;
   const i = sides.ionio.typicalWaveM;
   parts.push(`${windText}: Adriatico ${seaState(a)} (${formatWave(a)}), Ionio ${seaState(i)} (${formatWave(i)}).`);
   if (windLater) parts.push(`Nel pomeriggio gira a ${windLater.name}.`);
-  if (activity === 'bath' && kind === 'nessuno' && t.bestCalm >= PARAMS.minGoodScore + 20) {
-    if (curve(PARAMS.rainPenalty, t.rain) >= 35) {
+  if (activity === 'bath' && kind === 'nessuno' && t.bestCalm >= PARAMS.veryGoodScore) {
+    if (curve(PARAMS.rainPenalty, t.rain) >= PARAMS.rainNotePenalty) {
       note = 'Pioggia prevista.';
       parts.push(note);
     } else {

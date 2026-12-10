@@ -4,9 +4,7 @@ import { dayVerdict } from '../src/engine/verdict.ts';
 import { explain } from '../src/app/view-model.ts';
 import type { HourForecast, SpotsFile } from '../src/types.ts';
 
-// --- Regole salentine documentate (fonti in docs/data-sources.md) ---
-// Spiagge vere, mare uniforme: vento a 35 km/h e onda di 1,2 m dalla stessa direzione ovunque.
-// Così si verifica solo la geometria della costa, non il modello meteo-marino.
+// --- Regole salentine (fonti in docs/data-sources.md): spiagge vere, stesso vento e stessa onda ovunque ---
 
 const file = JSON.parse(readFileSync('data/spots.json', 'utf8')) as SpotsFile;
 const DATE = '2026-07-15';
@@ -56,9 +54,7 @@ describe('regole salentine', () => {
     expect(verdict(deg).kind).toBe('adriatico');
   });
 
-  // Scirocco: SalentoCab e Ozanews dicono «Adriatico calmo, Ionio mosso», italymagazine dice «Ionio calmo».
-  // Il conflitto si risolve per tratto: Adriatico nord calmo, Ionio sud mosso, Gallipoli (rivolta a ovest) riparata.
-  it('scirocco: ogni fonte ha ragione nel suo tratto di costa', () => {
+  it('scirocco: Adriatico nord calmo, Ionio sud mosso, Gallipoli (rivolta a ovest) riparata', () => {
     const v = verdict(135);
     const zoneScore = (zone: string) => {
       const own = v.ranking.filter((d) => d.spot.zone === zone).map((d) => d.score);
@@ -103,6 +99,10 @@ describe('verdetto ora per ora', () => {
 describe('motivo', () => {
   it('levante: le spiagge ioniche hanno il vento alle spalle', () => {
     expect(explain(verdict(90))).toMatch(/^Levante a 35\u00a0km\/h: sullo Ionio arriva da terra, mare /);
+  });
+
+  it('tramontana che dalle 14 gira a scirocco: il motivo lo dice', () => {
+    expect(explain(dayVerdict(file.spots, turningSea(0, 135, 14), DATE, 'calm'))).toMatch(/ Nel pomeriggio gira a scirocco\.$/);
   });
 
   it('giornata fredda e calma: prima il freddo, poi i due mari, senza numeri ripetuti', () => {

@@ -12,9 +12,8 @@ function load(name: string) {
   return dayVerdict(file.spots, new Map(Object.entries(fx.spots)), fx.date, 'calm');
 }
 
-// Corriere Salentino, 22 gennaio 2026 (fonte: Compartimento marittimo di Gallipoli): vento e onde da sud-est,
-// danni a Leuca, Castro e Tricase; porti di Otranto, San Foca, San Cataldo, Gallipoli e Porto Cesareo non colpiti
-// in modo rilevante. Ugento escluso: il porto di Torre San Giovanni ha dighe, la spiaggia no.
+// --- Corriere Salentino, 22 gennaio 2026 (in docs/data-sources.md); Ugento escluso: il porto ha dighe, la spiaggia no ---
+
 describe('scirocco del 21 gennaio 2026', () => {
   const v = load('2026-01-21-scirocco');
   const wave = (id: string) => {

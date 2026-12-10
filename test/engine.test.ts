@@ -73,10 +73,9 @@ describe('venti', () => {
 // --- Riparo dalle onde ---
 
 describe('riparo', () => {
-  it('l\'onda dal mare aperto arriva tutta, quella da terra quasi niente', () => {
+  it('l\'onda dal mare aperto arriva tutta, quella da terra quasi niente (0,21 per il fetch × 0,1 per l\'angolo)', () => {
     expect(shelterFactor(south, 180)).toBeCloseTo(1, 9);
     expect(shelterFactor(south, 90)).toBeCloseTo(0.5, 9);
-    // fetch 0,1 km → 0,2 + 0,8 × 0,1/8 = 0,21; angolo 180° → minimo 0,1
     expect(shelterFactor(south, 0)).toBeCloseTo(0.021, 9);
   });
 });
