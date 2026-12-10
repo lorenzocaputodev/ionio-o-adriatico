@@ -1,13 +1,24 @@
 import '@fontsource-variable/archivo/wdth.css';
 import './style.css';
+import placesData from '../../data/places.json' with { type: 'json' };
 import spotsFile from '../../data/spots.json' with { type: 'json' };
 import { isPayload, romeDate, type ForecastPayload } from '../data/forecast-payload.ts';
-import { dayVerdict, formatWave, seaState, type Activity, type Verdict, type VerdictKind } from '../engine/verdict.ts';
-import type { SpotsFile } from '../types.ts';
+import { dayVerdict, formatWave, seaState, type Activity, type SpotDay, type Verdict, type VerdictKind } from '../engine/verdict.ts';
+import type { PlacesFile, SpotsFile } from '../types.ts';
 import { mapSvg, type SeaRole } from './map.ts';
 import { dropPins, onMotionChange, playAfterRender, reducedMotion, snapshot } from './motion.ts';
 import {
   choiceQuery,
+  closestSpot,
+  MAX_MINUTES,
+  minutesText,
+  nearestPlace,
+  noneInReach,
+  reachFrom,
+  readStart,
+  startLabel,
+  type Reach,
+  type StartChoice,
   confidenceText,
   dayLabel,
   directionsUrl,
@@ -33,6 +44,8 @@ import {
 const file = spotsFile as SpotsFile;
 const zoneName = new Map(file.zones.map((z) => [z.id, z.name]));
 const STORE_KEY = 'previsioni-v1';
+const START_KEY = 'partenza-v1';
+const places = placesData as PlacesFile;
 type Sea = 'ionio' | 'adriatico';
 const SEAS: Sea[] = ['ionio', 'adriatico'];
 const SEA_NAME: Record<Sea, string> = { ionio: 'Ionio', adriatico: 'Adriatico' };
@@ -42,10 +55,36 @@ interface State {
   status: 'loading' | 'ready' | 'stale' | 'error';
   day: 0 | 1;
   activity: Activity;
+  start: StartChoice;
+  startOpen: boolean;
+  startMsg: string;
 }
 
 const now = new Date();
-const state: State = { payload: readStored(), status: 'loading', ...readChoice(location.search, now) };
+const state: State = {
+  payload: readStored(),
+  status: 'loading',
+  ...readChoice(location.search, now),
+  start: readStart(safeGet(START_KEY)),
+  startOpen: false,
+  startMsg: '',
+};
+
+function safeGet(key: string): string | null {
+  try {
+    return localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+
+function saveStart(): void {
+  try {
+    localStorage.setItem(START_KEY, JSON.stringify(state.start));
+  } catch {}
+}
+
+const reach = (): Reach | null => reachFrom(places, state.start);
 
 function readStored(): ForecastPayload | null {
   try {
@@ -119,17 +158,51 @@ ${summary ? `<p class="ore-sintesi">${esc(summary)}</p>` : ''}
 
 const cap = (s: string) => `${s[0]?.toUpperCase() ?? ''}${s.slice(1)}`;
 
+function shownSpots(v: Verdict, r: Reach | null): { spots: SpotDay[]; note: string } {
+  const spots = suggestedSpots(v, r);
+  if (spots.length || !r) return { spots, note: '' };
+  const closest = closestSpot(v, r);
+  return closest ? { spots: [closest], note: noneInReach(v, r, closest) } : { spots: [], note: '' };
+}
+
+function startPanel(r: Reach | null): string {
+  const options = places.places
+    .map((p) => `<option value="${p.id}"${p.id === r?.place.id ? ' selected' : ''}>${esc(p.name)}</option>`)
+    .join('');
+  const times = r
+    ? `<div class="partenza-tempo" role="group" aria-label="Tempo massimo in auto">${[...MAX_MINUTES, null]
+        .map((m) => {
+          const id = m === null ? 'tempo-tutto' : `tempo-${m}`;
+          return `<button type="button" id="${id}" data-start-max="${m ?? ''}" aria-pressed="${state.start.maxMin === m}">${m === null ? 'Nessun limite' : esc(minutesText(m))}</button>`;
+        })
+        .join('')}</div>`
+    : '';
+  return `<div class="partenza" id="partenza">
+<label class="partenza-campo" for="partenza-luogo">Parti da</label>
+<div class="partenza-riga"><select id="partenza-luogo" data-start-place><option value="">Scegli una località</option>${options}</select>
+<button type="button" class="partenza-gps" id="partenza-gps" data-start-gps>Usa la mia posizione</button></div>
+<p class="partenza-msg" role="status">${esc(state.startMsg)}</p>
+${times ? `<p class="partenza-campo">Al massimo in auto</p>${times}` : ''}
+<p class="partenza-nota">La posizione non lascia il telefono: l’app tiene solo la località più vicina. Tempi in auto senza traffico.</p>
+</div>`;
+}
+
 function spotsList(v: Verdict): string {
-  const items = suggestedSpots(v)
+  const r = reach();
+  const { spots, note } = shownSpots(v, r);
+  const items = spots
     .map(
       (d, i) => `<li data-rank="${i + 1}">
 <span class="num" aria-hidden="true">${i + 1}</span>
-<div class="spiaggia-testo"><p class="spiaggia-nome">${esc(d.spot.name)}</p><p class="spiaggia-info">${esc(zoneName.get(d.spot.zone) ?? '')}, ${esc(spotLine(d))}</p></div>
+<div class="spiaggia-testo"><p class="spiaggia-nome">${esc(d.spot.name)}</p><p class="spiaggia-info">${esc(zoneName.get(d.spot.zone) ?? '')}, ${esc(spotLine(d))}${r && r.minutes.has(d.spot.id) ? ` · <span class="spiaggia-tempo">${esc(minutesText(r.minutes.get(d.spot.id) ?? 0))}</span>` : ''}</p></div>
 <a class="spiaggia-link" href="${directionsUrl(d.spot)}" target="_blank" rel="noopener" aria-label="Indicazioni per ${esc(d.spot.name)}">Vai<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 3l5 5-5 5"/></svg></a>
 </li>`,
     )
     .join('');
-  return `<section class="scheda spiagge" aria-labelledby="spiagge-titolo"><h2 id="spiagge-titolo">${esc(spotsHeading(v.kind, v.activity))}</h2><ol>${items}</ol></section>`;
+  const toggle = `<button type="button" class="partenza-btn" id="partenza-btn" data-start-toggle aria-expanded="${state.startOpen}" aria-controls="partenza">${esc(startLabel(r))}</button>`;
+  return `<section class="scheda spiagge" aria-labelledby="spiagge-titolo"><div class="spiagge-testa"><h2 id="spiagge-titolo">${esc(spotsHeading(v.kind, v.activity))}</h2>${toggle}</div>
+${state.startOpen ? startPanel(r) : ''}
+${note ? `<p class="spiagge-nota">${esc(note)}</p>` : ''}<ol>${items}</ol></section>`;
 }
 
 function mapWaiting(): string {
@@ -138,7 +211,7 @@ function mapWaiting(): string {
 }
 
 function mapCard(v: Verdict): string {
-  const top = suggestedSpots(v);
+  const top = shownSpots(v, reach()).spots;
   const io = seaState(v.sides.ionio.typicalWaveM);
   const ad = seaState(v.sides.adriatico.typicalWaveM);
   const names = top.map((d, i) => `${i + 1} ${d.spot.name}`).join(', ');
@@ -161,7 +234,7 @@ function footer(): string {
   const stale = state.status === 'stale' ? ' Aggiornamento non riuscito: questi sono gli ultimi dati scaricati.' : '';
   return `<p class="sicurezza">È una previsione: guarda sempre il mare prima di entrare in acqua e segui la bandiera del bagnino. Emergenze in mare: <a href="tel:1530">1530</a> (Guardia Costiera) o <a href="tel:112">112</a>.</p>
 <p>Calcolato sulle ore 10-17. ${updated}${stale}</p>
-<p>Previsioni: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a> (CC BY 4.0), modelli ICON-2I ed ECMWF. Costa: © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>.</p>`;
+<p>Previsioni: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a> (CC BY 4.0), modelli ICON-2I ed ECMWF. Costa, località e strade: © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>; tempi in auto: <a href="https://project-osrm.org/" target="_blank" rel="noopener">OSRM</a>.</p>`;
 }
 
 // --- Disegno ---
@@ -202,6 +275,7 @@ function render(): void {
   const official = needsOfficialLink(shown) ? `<p class="avviso-link">Allerte ufficiali: <a href="${OFFICIAL_ALERTS_URL}" target="_blank" rel="noopener">Protezione Civile Puglia</a></p>` : '';
   const warnings = shown.length ? `<div class="avvisi" role="note" aria-label="Avvisi di sicurezza">${shown.map((w) => `<p class="avviso avviso-${w.kind}">${esc(w.text)}</p>`).join('')}${official}</div>` : '';
   const prev = snapshot(content);
+  const focused = document.activeElement?.id;
   content.innerHTML = `${duel(v)}
 <h2 class="verdetto verdetto-${v.kind}">${sentence}</h2>
 <p class="motivo">${esc(explain(v))}</p>
@@ -210,6 +284,7 @@ ${temps}
 <p class="fiducia fiducia-${v.confidence}">${esc(confidenceText(v.confidence))}</p>
 ${hours(v)}
 ${spotsList(v)}`;
+  if (focused) document.getElementById(focused)?.focus();
   const { pins } = playAfterRender(content, prev);
   const map = mapCard(v);
   if (map !== shownKey) {
@@ -254,6 +329,55 @@ document.addEventListener('click', (e) => {
   }
   history.replaceState(null, '', choiceQuery(state.day, state.activity));
   render();
+});
+
+// --- Punto di partenza ---
+
+function setStart(place: string | null, maxMin: number | null = state.start.maxMin): void {
+  state.start = { place, maxMin: place ? maxMin : null };
+  saveStart();
+  render();
+}
+
+function locate(): void {
+  if (!('geolocation' in navigator)) {
+    state.startMsg = 'Questo telefono non dà la posizione: scegli una località dall’elenco.';
+    render();
+    return;
+  }
+  state.startMsg = 'Cerco la posizione…';
+  render();
+  navigator.geolocation.getCurrentPosition(
+    (pos) => {
+      const p = nearestPlace(places.places, pos.coords.latitude, pos.coords.longitude);
+      state.startMsg = p ? `Località più vicina: ${p.name}.` : 'Sei fuori dal Salento: scegli una località dall’elenco.';
+      setStart(p ? p.id : state.start.place);
+    },
+    () => {
+      state.startMsg = 'Posizione non disponibile: scegli una località dall’elenco.';
+      render();
+    },
+    { enableHighAccuracy: false, timeout: 10_000, maximumAge: 10 * 60 * 1000 },
+  );
+}
+
+document.addEventListener('click', (e) => {
+  const t = (e.target as HTMLElement).closest<HTMLElement>('[data-start-toggle],[data-start-gps],[data-start-max]');
+  if (!t) return;
+  if (t.hasAttribute('data-start-toggle')) {
+    state.startOpen = !state.startOpen;
+    state.startMsg = '';
+    render();
+  } else if (t.hasAttribute('data-start-gps')) locate();
+  else setStart(state.start.place, t.dataset.startMax ? Number(t.dataset.startMax) : null);
+});
+
+document.addEventListener('change', (e) => {
+  const t = e.target as HTMLElement;
+  if (t instanceof HTMLSelectElement && t.hasAttribute('data-start-place')) {
+    state.startMsg = '';
+    setStart(t.value || null);
+  }
 });
 
 function lightPin(e: Event, on: boolean): void {

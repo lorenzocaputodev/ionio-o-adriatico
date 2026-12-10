@@ -58,3 +58,20 @@ export interface SpotForecast {
   spotId: string;
   hours: HourForecast[];
 }
+
+// --- Punti di partenza ---
+
+export interface Place {
+  id: string;
+  name: string;
+  lat: number;
+  lon: number;
+  minutes: (number | null)[];
+}
+
+export interface PlacesFile {
+  generatedAt: string;
+  source: string;
+  spotIds: string[];
+  places: Place[];
+}

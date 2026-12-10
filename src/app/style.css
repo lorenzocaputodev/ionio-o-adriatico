@@ -619,7 +619,8 @@ i.ora-nessuno {
     animation: none;
   }
   .pin .numero,
-  .pin .numero-testo {
+  .pin .numero-testo,
+  .partenza-btn::after {
     transition: none;
   }
 }
@@ -696,5 +697,132 @@ i.ora-nessuno {
   }
   .mari {
     height: 13rem;
+  }
+}
+
+/* --- Punto di partenza --- */
+
+.spiagge-testa {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.25rem 0.75rem;
+}
+.partenza-btn {
+  min-height: 44px;
+  margin-right: -0.5rem;
+  padding: 0 0.5rem;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: var(--ad);
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 700;
+  text-align: right;
+  cursor: pointer;
+}
+.partenza-btn::after {
+  content: '';
+  display: inline-block;
+  width: 0.45em;
+  height: 0.45em;
+  margin-left: 0.4em;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: translateY(-0.2em) rotate(45deg);
+  transition: transform 0.2s;
+}
+.partenza-btn[aria-expanded='true']::after {
+  transform: translateY(0.05em) rotate(-135deg);
+}
+.partenza {
+  margin: 0.25rem 0 0.75rem;
+  padding: 0.875rem;
+  border-radius: 14px;
+  background: var(--fondo);
+}
+.partenza-campo {
+  display: block;
+  color: var(--ink-2);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+.partenza-campo + .partenza-tempo {
+  margin-top: 0.375rem;
+}
+p.partenza-campo {
+  margin-top: 0.75rem;
+}
+.partenza-riga {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.375rem;
+}
+.partenza select {
+  flex: 1 1 11rem;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 0.75rem;
+  border: 1px solid #c9d5dc;
+  border-radius: 12px;
+  background: var(--scheda);
+  color: var(--ink);
+  font: inherit;
+  font-size: 1rem;
+}
+.partenza-gps,
+.partenza-tempo button {
+  min-height: 44px;
+  padding: 0 0.875rem;
+  border: 1px solid #c9d5dc;
+  border-radius: 999px;
+  background: var(--scheda);
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+.partenza-tempo {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+}
+.partenza-tempo button[aria-pressed='true'] {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: #fff;
+  font-weight: 600;
+}
+.partenza-msg:not(:empty) {
+  margin-top: 0.5rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+.partenza-nota {
+  margin-top: 0.75rem;
+  color: var(--mute);
+  font-size: 0.8rem;
+}
+.spiagge-nota {
+  margin: 0.25rem 0 0.5rem;
+  color: var(--ink-2);
+  font-size: 0.9rem;
+}
+.spiaggia-tempo {
+  color: var(--ink);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+@media (hover: hover) {
+  .partenza-btn:hover {
+    background: #edf3fd;
+  }
+  .partenza-gps:hover,
+  .partenza-tempo button:hover {
+    border-color: var(--ink);
   }
 }

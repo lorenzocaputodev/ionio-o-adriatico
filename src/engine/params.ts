@@ -55,6 +55,7 @@ export const PARAMS = {
   seaStateM: { flat: 0.15, slight: 0.5, rough: 1.25, veryRough: 2.5 },
   windShift: { minKmh: 12, minDeg: 60 },
   rainNotePenalty: 35,
+  nearestPlaceMaxKm: 8,
 
   ripWaveM: 0.5,
   ripMaxAngleDeg: 45,

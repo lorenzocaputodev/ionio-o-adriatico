@@ -2,7 +2,7 @@ import { PARAMS } from '../engine/params.ts';
 import { formatM, pickSpots, seaState, windLabel, type Activity, type Confidence, type HourVerdict, type SpotDay, type Verdict, type VerdictKind } from '../engine/verdict.ts';
 import { romeDate } from '../data/forecast-payload.ts';
 import type { Warning } from '../engine/safety.ts';
-import type { Spot } from '../types.ts';
+import type { Place, PlacesFile, Spot } from '../types.ts';
 
 // --- Scelte iniziali ---
 
@@ -36,9 +36,91 @@ export function spotsHeading(kind: VerdictKind, activity: Activity): string {
   return activity === 'bath' ? 'Il mare più calmo, per una passeggiata' : 'Le spiagge più riparate';
 }
 
-export function suggestedSpots(v: Verdict): SpotDay[] {
-  if (v.kind === 'ionio' || v.kind === 'adriatico') return v.sides[v.kind].best;
-  return pickSpots(v.ranking);
+export function suggestedSpots(v: Verdict, reach: Reach | null = null): SpotDay[] {
+  if (!reach || reach.maxMin === null) return v.kind === 'ionio' || v.kind === 'adriatico' ? v.sides[v.kind].best : pickSpots(v.ranking);
+  const max = reach.maxMin;
+  const near = candidates(v).filter((d) => (reach.minutes.get(d.spot.id) ?? Infinity) <= max);
+  return near.length ? pickSpots(near) : [];
+}
+
+function candidates(v: Verdict): SpotDay[] {
+  return v.kind === 'ionio' || v.kind === 'adriatico' ? v.ranking.filter((d) => d.spot.side === v.kind) : v.ranking;
+}
+
+// --- Punto di partenza: tempi in auto da una tabella pronta, posizione mai inviata ---
+
+export const MAX_MINUTES = [15, 30, 45, 60];
+
+export interface Reach {
+  place: Place;
+  maxMin: number | null;
+  minutes: Map<string, number>;
+}
+
+export interface StartChoice {
+  place: string | null;
+  maxMin: number | null;
+}
+
+export function readStart(raw: string | null): StartChoice {
+  try {
+    const x: unknown = raw ? JSON.parse(raw) : null;
+    if (typeof x !== 'object' || x === null) return { place: null, maxMin: null };
+    const o = x as Record<string, unknown>;
+    return {
+      place: typeof o.place === 'string' ? o.place : null,
+      maxMin: typeof o.maxMin === 'number' && MAX_MINUTES.includes(o.maxMin) ? o.maxMin : null,
+    };
+  } catch {
+    return { place: null, maxMin: null };
+  }
+}
+
+export function reachFrom(places: PlacesFile, choice: StartChoice): Reach | null {
+  const place = places.places.find((p) => p.id === choice.place);
+  if (!place) return null;
+  const minutes = new Map<string, number>();
+  places.spotIds.forEach((id, i) => {
+    const m = place.minutes[i];
+    if (typeof m === 'number') minutes.set(id, m);
+  });
+  return { place, maxMin: choice.maxMin, minutes };
+}
+
+export function nearestPlace(places: Place[], lat: number, lon: number): Place | null {
+  const kmX = 111.32 * Math.cos((lat * Math.PI) / 180);
+  let best: { p: Place; km: number } | null = null;
+  for (const p of places) {
+    const km = Math.hypot((p.lon - lon) * kmX, (p.lat - lat) * 110.574);
+    if (!best || km < best.km) best = { p, km };
+  }
+  return best && best.km <= PARAMS.nearestPlaceMaxKm ? best.p : null;
+}
+
+export function closestSpot(v: Verdict, reach: Reach): SpotDay | null {
+  let best: SpotDay | null = null;
+  for (const d of candidates(v)) {
+    const m = reach.minutes.get(d.spot.id);
+    if (m !== undefined && (!best || m < (reach.minutes.get(best.spot.id) ?? Infinity))) best = d;
+  }
+  return best;
+}
+
+export function minutesText(m: number): string {
+  if (m < 60) return `${m}\u00a0min`;
+  const rest = m % 60;
+  return rest ? `${Math.floor(m / 60)}\u00a0h ${rest}\u00a0min` : `${m / 60}\u00a0h`;
+}
+
+export function startLabel(reach: Reach | null): string {
+  if (!reach) return 'Da dove parti?';
+  return reach.maxMin === null ? `Da ${reach.place.name}` : `Da ${reach.place.name}, entro ${minutesText(reach.maxMin)}`;
+}
+
+export function noneInReach(v: Verdict, reach: Reach, closest: SpotDay): string {
+  const sea = v.kind === 'ionio' ? ' dello Ionio' : v.kind === 'adriatico' ? ' dell’Adriatico' : '';
+  const m = reach.minutes.get(closest.spot.id) ?? 0;
+  return `Nessuna spiaggia${sea} entro ${minutesText(reach.maxMin ?? 0)} da ${reach.place.name}. La più vicina è ${closest.spot.name}, a ${minutesText(m)}.`;
 }
 
 export type Level = 'good' | 'ok' | 'bad';
