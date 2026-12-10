@@ -272,30 +272,8 @@ main:focus {
   left: 1rem;
   transform-origin: left bottom;
 }
-.mare-dato[data-pos] {
-  transform: translateY(var(--sposta, 0)) scale(var(--scala, 1));
-}
-.mare-dato[data-pos='alto'] {
-  top: 0.875rem;
-  bottom: auto;
-  transform-origin: var(--lato) top;
-}
-.mare-dato[data-pos='centro'] {
-  top: 50%;
-  bottom: auto;
-  --sposta: -50%;
-  transform-origin: var(--lato) center;
-}
-.mare-dato[data-pos='basso'] {
-  top: auto;
-  bottom: 0.875rem;
-  transform-origin: var(--lato) bottom;
-}
-.mare-dato-adriatico[data-pos] {
-  --lato: right;
-}
-.mare-dato-ionio[data-pos] {
-  --lato: left;
+.mare-dato {
+  transform: scale(var(--scala, 1));
 }
 .mare-dato .mare-nome {
   font-size: min(1.1rem, 5.5cqi);

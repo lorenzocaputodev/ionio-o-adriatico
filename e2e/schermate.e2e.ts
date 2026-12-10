@@ -105,14 +105,19 @@ for (const [w, h] of [[432, 836], [375, 812]] as const) {
           const out: string[] = [];
           for (const part of document.querySelectorAll('.mare-dato .mare-nome, .mare-dato .valore, .mare-dato small, .mare-dato .mare-stato')) {
             const r = part.getBoundingClientRect();
-            for (let i = 1; i < 8; i++) {
+            for (let i = 0; i <= 16; i++) {
               for (let j = 1; j < 4; j++) {
-                const el = document.elementFromPoint(r.left + (r.width * i) / 8, r.top + (r.height * j) / 4);
+                const el = document.elementFromPoint(r.left + 1 + ((r.width - 2) * i) / 16, r.top + (r.height * j) / 4);
                 const what = el?.closest('.pin') ? 'puntina' : el?.classList.contains('terra') ? 'terra' : el?.matches('.citta, .citta-nome') ? 'Lecce' : '';
                 if (what) out.push(`«${part.textContent}» sopra ${what}`);
               }
             }
           }
+          const box = document.querySelector('.mappa-box')!.getBoundingClientRect();
+          const ad = document.querySelector('.mare-dato-adriatico')!.getBoundingClientRect();
+          const io = document.querySelector('.mare-dato-ionio')!.getBoundingClientRect();
+          if (ad.top - box.top > 20 || box.right - ad.right > 20) out.push('Adriatico fuori dall’angolo in alto a destra');
+          if (box.bottom - io.bottom > 20 || io.left - box.left > 20) out.push('Ionio fuori dall’angolo in basso a sinistra');
           return [...new Set(out)];
         });
         hits.push(...found.map((f) => `${day} ${slug}: ${f}`));
