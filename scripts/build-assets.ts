@@ -3,7 +3,7 @@ import sharp from 'sharp';
 import type { OverpassResponse } from '../src/data/overpass.ts';
 import { makeProjection, type Point } from '../src/geo/projection.ts';
 import { simplifyLine } from '../src/geo/simplify.ts';
-import { PROJ_ORIGIN, VIEW } from '../src/app/geo-view.ts';
+import { divideBetween, PROJ_ORIGIN, SEA_DIVIDE, VIEW } from '../src/app/geo-view.ts';
 
 // --- Sagoma del Salento dai tratti di costa (terra a sinistra del verso OSM) ---
 
@@ -67,7 +67,7 @@ const IONIO = '#0B7F77';
 const ADRIATICO = '#2B63C9';
 const PIETRA = '#F1EDE4';
 
-function iconSvg(size: number, safe: number): string {
+function iconSvg(size: number, safe: number, tol: number): string {
   const iconView = { lat0: 39.72, lat1: 40.62, lon0: 17.62, lon1: 18.62 };
   const a = toXY({ lat: iconView.lat0, lon: iconView.lon0 });
   const b = toXY({ lat: iconView.lat1, lon: iconView.lon1 });
@@ -77,23 +77,26 @@ function iconSvg(size: number, safe: number): string {
   const cx = (a.x + b.x) / 2;
   const cy = (a.y + b.y) / 2;
   const vb = `${fmt(cx - side / 2)} ${fmt(-cy - side / 2)} ${fmt(side)} ${fmt(side)}`;
-  const mid = toXY({ lat: 40.1, lon: 18.17 }).x;
+  const top = Math.min(SEA_DIVIDE[0]![0], proj.toLatLon({ x: cx, y: cy + side / 2 }).lat);
+  const bottom = proj.toLatLon({ x: cx, y: cy - side / 2 }).lat;
+  const west = proj.toLatLon({ x: cx - side / 2, y: cy }).lon - 0.5;
+  const ionio = pathD([{ lat: top, lon: west }, ...divideBetween(top, bottom).map(([lat, lon]) => ({ lat, lon })), { lat: bottom, lon: west }].map(toXY));
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="${vb}">
 <rect x="${fmt(cx - side / 2)}" y="${fmt(-cy - side / 2)}" width="${fmt(side)}" height="${fmt(side)}" fill="${ADRIATICO}"/>
-<rect x="${fmt(cx - side / 2)}" y="${fmt(-cy - side / 2)}" width="${fmt(mid - (cx - side / 2))}" height="${fmt(side)}" fill="${IONIO}"/>
-<path d="${landPath(0.6, false)}" fill="${PIETRA}"/>
+<path d="${ionio}" fill="${IONIO}"/>
+<path d="${landPath(tol, false)}" fill="${PIETRA}"/>
 </svg>`;
 }
 
 mkdirSync('public/icons', { recursive: true });
-writeFileSync('public/icons/icon.svg', iconSvg(512, 0.92));
-const jobs: [string, number, number][] = [
-  ['public/icons/icon-192.png', 192, 0.92],
-  ['public/icons/icon-512.png', 512, 0.92],
-  ['public/icons/maskable-512.png', 512, 0.7],
-  ['public/icons/apple-touch-icon.png', 180, 0.85],
+writeFileSync('public/icons/icon.svg', iconSvg(512, 0.92, 0.3));
+const jobs: [string, number, number, number][] = [
+  ['public/icons/icon-192.png', 192, 0.92, 0.4],
+  ['public/icons/icon-512.png', 512, 0.92, 0.15],
+  ['public/icons/maskable-512.png', 512, 0.7, 0.2],
+  ['public/icons/apple-touch-icon.png', 180, 0.85, 0.45],
 ];
-for (const [file, size, safe] of jobs) {
-  await sharp(Buffer.from(iconSvg(size, safe))).png().toFile(file);
+for (const [file, size, safe, tol] of jobs) {
+  await sharp(Buffer.from(iconSvg(size, safe, tol))).png().toFile(file);
 }
 console.log(`Costa: ${mainland.length} punti, ${islands.length} isole. Scritti src/app/coast.generated.ts e public/icons/*`);

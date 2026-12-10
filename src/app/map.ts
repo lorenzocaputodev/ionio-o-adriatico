@@ -1,6 +1,6 @@
 import { makeProjection } from '../geo/projection.ts';
 import { COAST_LAND, COAST_VIEWBOX } from './coast.generated.ts';
-import { PROJ_ORIGIN, VIEW } from './geo-view.ts';
+import { divideBetween, PROJ_ORIGIN, VIEW } from './geo-view.ts';
 
 // --- Mappa del Salento in SVG (unità: km) ---
 
@@ -25,7 +25,7 @@ const S = VIEW.south - M;
 const W = VIEW.west - SIDE;
 const E = VIEW.east + SIDE;
 const RECT = poly([[N, W], [N, E], [S, E], [S, W]]);
-const IONIO_AREA = poly([[N, W], [N, 17.95], [40.17, 18.13], [39.8, 18.36], [S, 18.36], [S, W]]);
+const IONIO_AREA = poly([[N, W], ...divideBetween(N, S), [S, W]]);
 const LECCE = xy(40.352, 18.17);
 const [vx, vy, vw, vh] = COAST_VIEWBOX.split(' ').map(Number) as [number, number, number, number];
 const PAD = 5;
