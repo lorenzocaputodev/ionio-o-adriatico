@@ -93,7 +93,9 @@ export function isSeaPoint(segs: Segment[], p: Point, rays = 16, maxKm = 6): boo
   let land = 0;
   for (let i = 0; i < rays; i++) {
     const hit = firstHit(segs, p, (i * 360) / rays, maxKm);
-    if (hit) hit.fromSea ? sea++ : land++;
+    if (!hit) continue;
+    if (hit.fromSea) sea++;
+    else land++;
   }
   return sea > land;
 }

@@ -10,6 +10,8 @@
   "scripts": {
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
+    "lint": "oxlint --deny-warnings src scripts test functions vite.config.ts",
+    "check": "npm run lint && npm run typecheck && npm test && npm run build",
     "dev": "vite",
     "build": "vite build",
     "preview:pages": "vite build && wrangler pages dev dist",
@@ -25,6 +27,7 @@
   },
   "devDependencies": {
     "@types/node": "^26.6.11",
+    "oxlint": "^1.97.0",
     "sharp": "^0.35.6",
     "typescript": "^7.0.2",
     "vite": "^8.4.2",
