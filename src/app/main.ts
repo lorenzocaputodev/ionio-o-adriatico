@@ -6,6 +6,7 @@ import { ACTIVITIES, type Verdict } from '../engine/verdict.ts';
 import { drawCard, type CardBox, type CardData } from './card.ts';
 import { cap, SEA_NAME, type Sea } from './i18n.ts';
 import { inAppBrowser, installMode, isIos, type InstallPromptEvent } from './install.ts';
+import { placeFigures } from './figures.ts';
 import { countSeas, dropPins, onMotionChange, playAfterRender, snapshot } from './motion.ts';
 import { geoErrorText, nearestPlace, readBottom } from './start.ts';
 import { activityIcon } from './icons.ts';
@@ -136,6 +137,7 @@ ${spotsList(v)}`;
   const map = mapCard(v);
   if (map !== shownKey) {
     mapArea.innerHTML = map;
+    placeFigures(mapArea.querySelector('.mappa-box'));
     if (pins || mapIdle || shownKey === '') dropPins(mapArea);
     countSeas(mapArea, prev);
     shownKey = map;
@@ -397,6 +399,10 @@ document.addEventListener('visibilitychange', () => {
 
 render();
 void load();
+const replace = () => placeFigures(document.querySelector('#mappa-area .mappa-box'));
+const mapHost = document.getElementById('mappa-area');
+if (mapHost) new ResizeObserver(replace).observe(mapHost);
+void document.fonts.ready.then(replace);
 
 if ('serviceWorker' in navigator && import.meta.env.PROD) {
   void navigator.serviceWorker.register('/sw.js');

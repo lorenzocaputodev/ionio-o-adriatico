@@ -87,3 +87,37 @@ test('sul telefono risposta e motivo si vedono senza scorrere e la mappa è larg
   expect(Math.abs((map?.width ?? 0) - (title?.width ?? 0))).toBeLessThan(2);
   expect((reason?.y ?? 0) + (reason?.height ?? 0)).toBeLessThanOrEqual(836);
 });
+
+// --- Scritte sulla mappa: mai sopra terra, puntine o Lecce ---
+
+const SLUGS = ['bagno', 'mare-calmo', 'mareggiata', 'passeggiata', 'grotte', 'alba-tramonto', 'surf', 'kite'];
+
+for (const [w, h] of [[432, 836], [375, 812]] as const) {
+  test(`scritte sulla mappa libere a ${w}×${h}`, async ({ page }) => {
+    await page.setViewportSize({ width: w, height: h });
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    const hits: string[] = [];
+    for (const day of ['oggi', 'domani']) {
+      for (const slug of SLUGS) {
+        await openPage(page, `?giorno=${day}&attivita=${slug}`);
+        await page.waitForTimeout(150);
+        const found = await page.evaluate(() => {
+          const out: string[] = [];
+          for (const part of document.querySelectorAll('.mare-dato .mare-nome, .mare-dato .valore, .mare-dato small, .mare-dato .mare-stato')) {
+            const r = part.getBoundingClientRect();
+            for (let i = 1; i < 8; i++) {
+              for (let j = 1; j < 4; j++) {
+                const el = document.elementFromPoint(r.left + (r.width * i) / 8, r.top + (r.height * j) / 4);
+                const what = el?.closest('.pin') ? 'puntina' : el?.classList.contains('terra') ? 'terra' : el?.matches('.citta, .citta-nome') ? 'Lecce' : '';
+                if (what) out.push(`«${part.textContent}» sopra ${what}`);
+              }
+            }
+          }
+          return [...new Set(out)];
+        });
+        hits.push(...found.map((f) => `${day} ${slug}: ${f}`));
+      }
+    }
+    expect(hits).toEqual([]);
+  });
+}
