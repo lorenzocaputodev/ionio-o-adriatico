@@ -271,7 +271,7 @@ function cardData(v: Verdict): CardData {
     sentence: verdictSentence(v.kind, v.activity, state.day, l, new Date(), v.sun),
     highlight: winner ? { word: SEA_NAME[l][winner], color: color(winner) } : null,
     spot: first ? `${u.cardWhere} ${first.spot.name}` : null,
-    site: location.host || 'ionio-o-adriatico.pages.dev',
+    site: location.host || 'ionioadriatico.pages.dev',
     credit: u.cardCredit,
   };
 }
