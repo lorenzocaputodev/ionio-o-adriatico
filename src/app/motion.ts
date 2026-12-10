@@ -8,37 +8,22 @@ const EASE = 'cubic-bezier(.2,.8,.2,1)';
 
 // --- Foto dello stato prima di ridisegnare ---
 
-interface BoxShot {
-  width: number;
-  nameSize: string;
-  waveSize: string;
-  value: string;
-}
-
 export interface Snapshot {
   waiting: boolean;
-  boxes: Map<string, BoxShot>;
+  values: Map<string, string>;
   texts: string;
   hours: string;
   spots: string;
 }
 
 const text = (root: ParentNode, sel: string) => [...root.querySelectorAll(sel)].map((e) => e.textContent ?? '').join('|');
-const fontSize = (el: Element | null) => (el ? getComputedStyle(el).fontSize : '');
 
-export function snapshot(main: HTMLElement): Snapshot {
-  const boxes = new Map<string, BoxShot>();
-  for (const box of main.querySelectorAll<HTMLElement>('.mare-box[data-sea]')) {
-    boxes.set(box.dataset.sea ?? '', {
-      width: box.getBoundingClientRect().width,
-      nameSize: fontSize(box.querySelector('.mare-nome')),
-      waveSize: fontSize(box.querySelector('.mare-onda')),
-      value: box.querySelector('.valore')?.textContent ?? '',
-    });
-  }
+export function snapshot(main: HTMLElement, map: ParentNode = main): Snapshot {
+  const values = new Map<string, string>();
+  for (const el of map.querySelectorAll<HTMLElement>('.mare-dato[data-sea]')) values.set(el.dataset.sea ?? '', el.querySelector('.valore')?.textContent ?? '');
   return {
-    waiting: !main.querySelector('.mari:not(.mari-attesa)'),
-    boxes,
+    waiting: !main.querySelector('.verdetto[data-kind]'),
+    values,
     texts: text(main, '.verdetto, .motivo'),
     hours: [...main.querySelectorAll('.ora')].map((e) => e.className).join('|'),
     spots: text(main, '.spiaggia-nome'),
@@ -96,24 +81,12 @@ export function dropPins(map: HTMLElement): void {
   );
 }
 
-function resizeBoxes(main: HTMLElement, prev: Snapshot): void {
-  for (const box of main.querySelectorAll<HTMLElement>('.mare-box[data-sea]')) {
-    const old = prev.boxes.get(box.dataset.sea ?? '');
-    if (!old) continue;
-    const width = box.getBoundingClientRect().width;
-    if (Math.abs(width - old.width) > 1) {
-      box.animate([{ flex: `0 0 ${old.width}px` }, { flex: `0 0 ${width}px` }], { duration: 480, easing: EASE });
-    }
-    const name = box.querySelector('.mare-nome');
-    const wave = box.querySelector('.mare-onda');
-    if (name && old.nameSize && old.nameSize !== fontSize(name)) {
-      name.animate([{ fontSize: old.nameSize }, { fontSize: fontSize(name) }], { duration: 480, easing: EASE });
-    }
-    if (wave && old.waveSize && old.waveSize !== fontSize(wave)) {
-      wave.animate([{ fontSize: old.waveSize }, { fontSize: fontSize(wave) }], { duration: 480, easing: EASE });
-    }
-    const value = box.querySelector('.valore');
-    if (value) countTo(value, old.value, value.textContent ?? '', 480);
+export function countSeas(map: HTMLElement, prev: Snapshot): void {
+  if (reducedMotion()) return;
+  for (const el of map.querySelectorAll<HTMLElement>('.mare-dato[data-sea]')) {
+    const value = el.querySelector('.valore');
+    const old = prev.values.get(el.dataset.sea ?? '');
+    if (value && old) countTo(value, old, value.textContent ?? '', 480);
   }
 }
 
@@ -121,9 +94,8 @@ export function playAfterRender(main: HTMLElement, prev: Snapshot): { pins: bool
   if (reducedMotion()) return { pins: false };
   const now = snapshot(main);
   if (now.waiting) return { pins: false };
-  resizeBoxes(main, prev);
   if (prev.waiting) {
-    rise([...main.children].filter((el) => !el.matches('.mari')), 60);
+    rise([...main.children], 60);
     fillBars(main);
     return { pins: true };
   }

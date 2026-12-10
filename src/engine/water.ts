@@ -65,6 +65,10 @@ const recent = (sampled: string, day: string, maxDays: number) => {
   return d >= 0 && d <= maxDays;
 };
 
+export function waterFresh(w: WaterSample, day: string): boolean {
+  return recent(w.date, day, PARAMS.waterRecentDays);
+}
+
 export function closedForBath(w: WaterSample | undefined, day: string): boolean {
   return !!w && !w.ok && recent(w.date, day, PARAMS.waterRecentDays);
 }

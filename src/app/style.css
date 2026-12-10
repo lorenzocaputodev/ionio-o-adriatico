@@ -18,7 +18,6 @@
   --avviso-ink: #5a3e00;
   --avviso-forte: #d18f00;
   --raggio: 20px;
-  --onde: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='12'%3E%3Cpath d='M0 6q6-5 12 0t12 0' fill='none' stroke='%23fff' stroke-opacity='.3' stroke-width='1.5'/%3E%3C/svg%3E");
   color-scheme: light;
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
@@ -98,11 +97,17 @@ a {
 /* --- Testata: giorno e attività --- */
 
 .titolo {
-  font-size: 1.2rem;
+  font-size: 1.75rem;
   font-weight: 800;
-  font-stretch: 80%;
+  font-stretch: 75%;
   letter-spacing: -0.01em;
-  line-height: 1.2;
+  line-height: 1.05;
+}
+.titolo-io {
+  color: var(--io);
+}
+.titolo-ad {
+  color: var(--ad);
 }
 
 .testa-riga {
@@ -132,9 +137,9 @@ a {
 }
 
 .data {
+  margin-top: 0.125rem;
   color: var(--mute);
   font-size: 0.9rem;
-  min-height: 1.3em;
 }
 
 .giorni,
@@ -220,102 +225,70 @@ a {
   }
 }
 
-/* --- I due mari --- */
+/* --- I due mari, scritti sulla mappa --- */
 
 main:focus {
   outline: none;
 }
 
-.mari {
-  display: flex;
-  gap: 0.375rem;
-  height: 11.5rem;
-  margin-top: 1.125rem;
-}
-
-.mare-box {
+.mare-dato {
+  position: absolute;
   display: flex;
   flex-direction: column;
-  min-width: 0;
-  flex: 1 1 0;
-  padding: 0.875rem 0.875rem 0.75rem;
-  border-radius: var(--raggio);
   color: #fff;
-}
-.mare-box.vince {
-  flex-grow: 1.8;
-}
-.mare-ionio.vince,
-.mare-ionio.pari {
-  background: var(--io);
-}
-.mare-adriatico.vince,
-.mare-adriatico.pari {
-  background: var(--ad);
-}
-.mare-box.perde {
-  background: var(--grigio);
-  padding-inline: 0.625rem;
-}
-.mare-box.mosso {
-  background-image: var(--onde);
-  animation: onde-scorrono 6s linear infinite;
-}
-@keyframes onde-scorrono {
-  to {
-    background-position: 24px 0;
-  }
-}
-.mare-box.attesa {
-  background: #dfe7ec;
-  color: var(--mute);
-}
-
-.mare-nome {
-  font-size: 2.25rem;
-  font-weight: 800;
-  font-stretch: 75%;
-  line-height: 0.95;
-  overflow-wrap: anywhere;
-}
-.mare-onda {
-  margin-top: auto;
-  font-size: 3.25rem;
-  font-weight: 800;
-  font-stretch: 75%;
   line-height: 1;
+  text-shadow: 0 1px 2px rgba(15, 36, 51, 0.3);
+  pointer-events: none;
+}
+.mare-dato-adriatico {
+  top: 0.875rem;
+  right: 1rem;
+  align-items: flex-end;
+  text-align: right;
+}
+.mare-dato-ionio {
+  bottom: 0.875rem;
+  left: 1rem;
+}
+.mare-dato .mare-nome {
+  font-size: 1.1rem;
+  font-weight: 700;
+  font-stretch: 80%;
+}
+.mare-dato .mare-onda {
+  margin: 0.125rem 0;
+  font-size: 3.75rem;
+  font-weight: 800;
+  font-stretch: 75%;
+  letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums;
 }
-.mare-onda small {
-  font-size: 0.42em;
+.mare-dato .mare-onda small {
+  font-size: 0.4em;
+  letter-spacing: 0;
 }
-.mare-stato {
+.mare-dato .mare-stato {
+  font-size: 1rem;
   font-weight: 600;
 }
-
-.mari-ionio .mare-box.perde .mare-nome,
-.mari-adriatico .mare-box.perde .mare-nome {
-  font-size: 1.2rem;
+.mare-dato.perde .mare-onda,
+.mare-dato.pari .mare-onda {
+  font-size: 2.5rem;
 }
-.mari-ionio .mare-box.perde .mare-onda,
-.mari-adriatico .mare-box.perde .mare-onda {
-  font-size: 2rem;
+.mare-dato.passato .valore {
+  text-decoration: line-through;
+  text-decoration-thickness: 0.06em;
+  opacity: 0.75;
 }
-.mari-entrambi .mare-nome,
-.mari-nessuno .mare-nome,
-.mari-attesa .mare-nome {
-  font-size: 1.6rem;
-}
-.mari-entrambi .mare-onda,
-.mari-nessuno .mare-onda,
-.mari-attesa .mare-onda {
-  font-size: 2.75rem;
+.mare-dato.attesa {
+  color: var(--mute);
+  text-shadow: none;
 }
 
 /* --- Verdetto --- */
 
 .verdetto {
-  margin-top: 1rem;
+  margin-top: 1.125rem;
   font-size: 1.6rem;
   font-weight: 700;
   font-stretch: 85%;
@@ -344,9 +317,35 @@ main:focus {
 }
 
 .fiducia {
-  margin-top: 0.375rem;
+  margin-top: 0.5rem;
   color: var(--mute);
   font-size: 0.875rem;
+}
+.fiducia summary {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  cursor: pointer;
+  list-style: none;
+}
+.fiducia summary::-webkit-details-marker {
+  display: none;
+}
+.fiducia summary::after {
+  content: '';
+  width: 0.4em;
+  height: 0.4em;
+  margin-left: 0.5em;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  transform: translateY(-0.15em) rotate(45deg);
+}
+.fiducia[open] summary::after {
+  transform: translateY(0.1em) rotate(-135deg);
+}
+.fiducia p {
+  margin-top: 0.25rem;
+  text-wrap: pretty;
 }
 .condividi-riga {
   display: flex;
@@ -518,12 +517,17 @@ i.ora-nessuno {
   padding: 0.875rem 1rem 0.25rem;
 }
 .voti {
-  padding: 0.875rem 1rem 0.5rem;
+  margin-top: 1.75rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--linea);
+}
+.voti h2 {
+  font-size: 0.95rem;
 }
 .voti-testo {
-  margin: 0.25rem 0 0.625rem;
-  color: var(--ink-2);
-  font-size: 0.9rem;
+  margin: 0.125rem 0 0.625rem;
+  color: var(--mute);
+  font-size: 0.875rem;
 }
 .spiagge ol {
   margin-top: 0.25rem;
@@ -535,7 +539,7 @@ i.ora-nessuno {
   grid-template-columns: 1.5rem 1fr auto;
   align-items: center;
   gap: 0.75rem;
-  padding: 0.625rem 0;
+  padding: 0.5rem 0;
   border-top: 1px solid #eef2f4;
 }
 .num {
@@ -543,11 +547,11 @@ i.ora-nessuno {
   place-items: center;
   width: 1.5rem;
   height: 1.5rem;
+  border: 1.5px solid var(--ink);
   border-radius: 50%;
-  background: var(--ink);
-  color: #fff;
+  color: var(--ink);
   font-size: 0.8rem;
-  font-weight: 700;
+  font-weight: 800;
 }
 .spiaggia-testo {
   min-width: 0;
@@ -659,33 +663,10 @@ i.ora-nessuno {
 .pin.acceso .numero-testo {
   fill: #fff;
 }
-.etichetta {
-  position: absolute;
-  padding: 0.25rem 0.625rem;
-  border-radius: 999px;
-  background: #fff;
-  font-size: 0.8rem;
-  font-weight: 700;
-  box-shadow: 0 1px 2px rgba(15, 36, 51, 0.15);
-}
-.etichetta-ionio {
-  left: 0.75rem;
-  bottom: 0.75rem;
-  color: var(--io);
-}
-.etichetta-adriatico {
-  right: 0.75rem;
-  top: 0.75rem;
-  color: var(--ad);
-}
-.etichetta.perde {
-  color: var(--grigio);
-}
-
 /* --- Piede --- */
 
 .piede {
-  margin-top: 1.25rem;
+  margin-top: 1.5rem;
   color: var(--mute);
   font-size: 0.8rem;
 }
@@ -720,9 +701,6 @@ i.ora-nessuno {
 /* --- Movimento ridotto --- */
 
 @media (prefers-reduced-motion: reduce) {
-  .mare-box.mosso {
-    animation: none;
-  }
   .pin .numero,
   .pin .numero-testo,
   .partenza-btn::after {
@@ -738,24 +716,14 @@ i.ora-nessuno {
     padding-top: max(1.75rem, env(safe-area-inset-top));
   }
   .titolo {
-    font-size: 1.4rem;
+    font-size: 2.125rem;
   }
-  .mari {
-    height: 14rem;
+  .mare-dato .mare-onda {
+    font-size: 5rem;
   }
-  .mare-nome {
-    font-size: 2.75rem;
-  }
-  .mare-onda {
-    font-size: 4rem;
-  }
-  .mari-ionio .mare-box.perde .mare-nome,
-  .mari-adriatico .mare-box.perde .mare-nome {
-    font-size: 1.5rem;
-  }
-  .mari-ionio .mare-box.perde .mare-onda,
-  .mari-adriatico .mare-box.perde .mare-onda {
-    font-size: 2.5rem;
+  .mare-dato.perde .mare-onda,
+  .mare-dato.pari .mare-onda {
+    font-size: 3.25rem;
   }
   .verdetto {
     font-size: 2rem;
@@ -795,13 +763,23 @@ i.ora-nessuno {
     top: 2rem;
     align-self: start;
   }
+  .mare-dato .mare-nome {
+    font-size: 1.4rem;
+  }
+  .mare-dato .mare-onda {
+    font-size: 6.5rem;
+  }
+  .mare-dato.perde .mare-onda,
+  .mare-dato.pari .mare-onda {
+    font-size: 4.25rem;
+  }
+  .mare-dato .mare-stato {
+    font-size: 1.15rem;
+  }
   .mappa-box {
     margin: 0 auto;
     width: min(100%, calc((100dvh - 4rem) * 7 / 8));
     aspect-ratio: 7 / 8;
-  }
-  .mari {
-    height: 13rem;
   }
 }
 
@@ -921,6 +899,13 @@ p.partenza-campo {
 }
 .spiaggia-acqua {
   margin-top: 0.125rem;
+  color: var(--mute);
+  font-size: 0.8rem;
+}
+.acqua-nota {
+  margin: 0.25rem 0 0.75rem;
+  padding-top: 0.625rem;
+  border-top: 1px solid #eef2f4;
   color: var(--mute);
   font-size: 0.8rem;
 }

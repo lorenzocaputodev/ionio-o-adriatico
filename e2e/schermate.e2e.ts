@@ -1,0 +1,63 @@
+import AxeBuilder from '@axe-core/playwright';
+import { expect, test } from '@playwright/test';
+import { openPage } from './setup.ts';
+
+// --- Accessibilità: nessun errore axe nelle schermate principali ---
+
+const PAGES = [
+  '?giorno=oggi&attivita=bagno',
+  '?giorno=domani&attivita=mare-calmo',
+  '?giorno=oggi&attivita=mareggiata',
+  '?giorno=oggi&attivita=alba-tramonto',
+  '?giorno=oggi&attivita=mare-calmo&lingua=en',
+  '?giorno=2026-12-14&attivita=mare-calmo',
+];
+
+for (const query of PAGES) {
+  test(`axe senza errori: ${query}`, async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await openPage(page, query);
+    const result = await new AxeBuilder({ page }).analyze();
+    expect(result.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`)).toEqual([]);
+  });
+}
+
+// --- Apertura: i due mari scritti sulla mappa ---
+
+test('domani mare calmo: Adriatico 0,1 colorato, Ionio 0,9 in grigio', async ({ page }) => {
+  await openPage(page, '?giorno=domani&attivita=mare-calmo');
+  await expect(page.locator('h2.verdetto')).toHaveClass(/verdetto-adriatico/);
+  await expect(page.locator('.mare-dato-adriatico.vince .valore')).toHaveText('0,1');
+  await expect(page.locator('.mare-dato-ionio.perde .valore')).toHaveText('0,9');
+  await expect(page.locator('.mappa-box figcaption')).toContainText('Adriatico: onda 0,1');
+});
+
+test('sul telefono la mappa viene prima del verdetto', async ({ page }) => {
+  await openPage(page, '?giorno=oggi&attivita=mare-calmo');
+  const map = await page.locator('.mappa-box').boundingBox();
+  const verdict = await page.locator('h2.verdetto').boundingBox();
+  expect(map && verdict && map.y + map.height <= verdict.y).toBe(true);
+});
+
+// --- Testi corti, dettagli al tocco ---
+
+test('affidabilità in breve, frase intera al tocco', async ({ page }) => {
+  await openPage(page, '?giorno=domani&attivita=mare-calmo');
+  const box = page.locator('details.fiducia');
+  await expect(box.locator('summary')).toHaveText('Previsione affidabile: giusta 98 volte su 100');
+  await expect(box.locator('p')).toBeHidden();
+  await box.locator('summary').click();
+  await expect(box.locator('p')).toContainText('confermate il giorno stesso 98 volte su 100');
+});
+
+test('a dicembre l’acqua è una riga sola in fondo alle spiagge', async ({ page }) => {
+  await openPage(page, '?giorno=oggi&attivita=bagno');
+  await expect(page.locator('.spiaggia-acqua')).toHaveCount(0);
+  await expect(page.locator('.acqua-nota')).toHaveText('Acqua nella norma alle ultime analisi ARPA, di luglio. Riprendono in primavera.');
+});
+
+test('mareggiata senza onde: nessun avviso di guardarle da lontano', async ({ page }) => {
+  await openPage(page, '?giorno=oggi&attivita=mareggiata');
+  await expect(page.locator('h2.verdetto')).toHaveClass(/verdetto-nessuno/);
+  await expect(page.locator('.avvisi')).toHaveCount(0);
+});

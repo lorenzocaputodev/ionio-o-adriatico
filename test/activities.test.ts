@@ -116,9 +116,9 @@ describe('alba e tramonto: verdetto', () => {
     expect(v.sun?.set?.sky).toBe('coperto');
     expect(v.hourly).toEqual([]);
     expect(verdictSentence(v.kind, v.activity, 0, 'it', new Date(`${DATE}T09:00:00Z`), v.sun)).toMatch(/^Oggi meglio l’alba sull’Adriatico, alle 0[67]:\d\d\.$/);
-    expect(explain(v, 'en')).toMatch(/^Sunrise at 0[67]:\d\d over the Adriatic: clear sky\. Sunset at 16:\d\d over the Ionian: overcast\.$/);
+    expect(explain(v, 'en')).toBe('Sunrise over the Adriatic: clear sky. Sunset over the Ionian: overcast.');
     expect(v.ranking.every((d) => d.side === 'adriatico' || d.side === 'ionio')).toBe(true);
-    expect(spotLine(v.sides.adriatico.best[0]!, 'it', 'sun')).toMatch(/^alba 0[67]:\d\d, cielo sereno$/);
+    expect(spotLine(v.sides.adriatico.best[0]!, 'it', 'sun')).toBe('alba, cielo sereno');
   });
 
   it('oggi alle 10 l’alba è passata: conta solo il tramonto', () => {
@@ -127,9 +127,9 @@ describe('alba e tramonto: verdetto', () => {
     expect(v.sun?.rise?.past).toBe(true);
     expect(v.sun?.set?.past).toBe(false);
     expect(v.kind).toBe('nessuno');
-    expect(spotLine(v.sides.adriatico.best[0]!, 'it', 'sun')).toMatch(/^alba 0[67]:\d\d, già passata$/);
+    expect(spotLine(v.sides.adriatico.best[0]!, 'it', 'sun')).toBe('alba già passata');
     expect(verdictSentence(v.kind, v.activity, 0, 'it', new Date(at10), v.sun)).toBe('Oggi nuvole al tramonto.');
-    expect(explain(v, 'it')).toMatch(/^Alba già passata \(0[67]:\d\d\)\. Tramonto alle 16:\d\d sullo Ionio: cielo coperto\.$/);
+    expect(explain(v, 'it')).toBe('Alba già passata. Tramonto sullo Ionio: cielo coperto.');
     const clearIonian = skyHours(file.spots, allDay((id) => (activitySide(spot(id), 'sun') === 'ionio' ? 0 : 100)), [DATE]);
     expect(dayVerdict(file.spots, hours(), DATE, 'sun', new Map(Object.entries(clearIonian)), at10).kind).toBe('ionio');
   });
@@ -158,6 +158,7 @@ describe('mareggiata da guardare', () => {
   it('mare calmo ovunque: niente mareggiata, e in cima il mare più mosso', () => {
     const v = dayVerdict(file.spots, hours(), DATE, 'waves');
     expect(v.kind).toBe('nessuno');
+    expect(v.warnings.some((w) => w.kind === 'da-lontano')).toBe(false);
     const waves = v.ranking.map((d) => d.localWaveM);
     expect(waves).toEqual([...waves].sort((a, b) => b - a));
   });

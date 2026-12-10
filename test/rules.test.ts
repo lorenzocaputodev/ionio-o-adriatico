@@ -98,7 +98,7 @@ describe('verdetto ora per ora', () => {
 
 describe('motivo', () => {
   it('levante: le spiagge ioniche hanno il vento alle spalle', () => {
-    expect(explain(verdict(90))).toMatch(/^Levante a 35\u00a0km\/h: sullo Ionio arriva da terra, mare /);
+    expect(explain(verdict(90))).toBe('Levante a 35\u00a0km/h: sullo Ionio arriva da terra.');
   });
 
   it('tramontana che dalle 14 gira a scirocco: il motivo lo dice', () => {
@@ -112,7 +112,7 @@ describe('motivo', () => {
     }
     const v = dayVerdict(file.spots, m, DATE, 'bath');
     expect(v.kind).toBe('nessuno');
-    expect(explain(v)).toBe('Troppo freddo per il bagno. Vento debole: Ionio piatto, Adriatico piatto.');
+    expect(explain(v)).toBe('Troppo freddo per il bagno. Vento debole.');
     expect(v.reason).toContain('(aria 12°, acqua 14°)');
   });
 });

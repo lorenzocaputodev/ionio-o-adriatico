@@ -55,6 +55,7 @@ describe('affidabilità misurata', () => {
   it('domani, modelli d\u2019accordo: usa i 30 casi con modelli d\u2019accordo (96%)', () => {
     expect(confidenceLine('alta', REPORT, 'bath', 1)).toEqual({
       level: 'alta',
+      short: 'Previsione affidabile: giusta 96 volte su 100',
       text: 'Previsione affidabile: nei 60 giorni fino all\u20198 dicembre, previsioni come questa sono state confermate il giorno stesso 96 volte su 100.',
     });
   });
@@ -71,11 +72,13 @@ describe('affidabilità misurata', () => {
   it('a 3 giorni 70%: incerta, ricontrolla il giorno prima', () => {
     expect(confidenceLine('media', REPORT, 'bath', 3)).toEqual({
       level: 'bassa',
+      short: 'Previsione incerta: giusta 70 volte su 100',
       text: 'Previsione incerta: nei 60 giorni fino all\u20198 dicembre, previsioni come questa sono state confermate il giorno stesso 70 volte su 100. Ricontrolla il giorno prima.',
     });
   });
 
   it('in inglese', () => {
+    expect(confidenceLine('alta', REPORT, 'bath', 1, 'en').short).toBe('Reliable forecast: right 96 times out of 100');
     expect(confidenceLine('alta', REPORT, 'bath', 1, 'en').text).toBe('Reliable forecast: in the 60 days to 8 December, forecasts like this one matched the same-day forecast 96 times out of 100.');
   });
 
@@ -84,9 +87,10 @@ describe('affidabilità misurata', () => {
   });
 
   it('senza numeri resta l\u2019etichetta dei modelli: oggi, 19 casi soli, alba e tramonto, nessun rapporto', () => {
-    expect(confidenceLine('alta', REPORT, 'bath', 0)).toEqual({ level: 'alta', text: 'Previsione affidabile: due modelli meteo dicono la stessa cosa.' });
-    expect(confidenceLine('media', REPORT, 'bath', 4)).toEqual({ level: 'indicativa', text: 'Previsione indicativa: a più di 3\u00a0giorni può cambiare. Ricontrolla il giorno prima.' });
+    expect(confidenceLine('alta', REPORT, 'bath', 0)).toEqual({ level: 'alta', short: 'Previsione affidabile', text: 'Previsione affidabile: due modelli meteo dicono la stessa cosa.' });
+    expect(confidenceLine('media', REPORT, 'bath', 4)).toEqual({ level: 'indicativa', short: 'Previsione indicativa', text: 'Previsione indicativa: a più di 3\u00a0giorni può cambiare. Ricontrolla il giorno prima.' });
     expect(confidenceLine('alta', REPORT, 'sun', 1).text).toBe('Le nuvole sono difficili da prevedere: ricontrolla il giorno stesso.');
+    expect(confidenceLine('alta', REPORT, 'sun', 1).short).toBe('Nuvole difficili da prevedere');
     expect(confidenceLine('alta', null, 'bath', 1).level).toBe('alta');
   });
 });

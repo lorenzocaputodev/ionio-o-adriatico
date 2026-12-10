@@ -9,5 +9,5 @@ export async function openPage(page: Page, query = ''): Promise<void> {
   await page.clock.setFixedTime(new Date('2026-12-10T09:00:00Z'));
   await page.route('**/api/forecast', (route) => route.fulfill({ contentType: 'application/json', body: FORECAST }));
   await page.goto(`/${query}`);
-  await page.locator('.verdetto').first().waitFor();
+  await page.locator('.verdetto[data-kind], [data-retry]').first().waitFor();
 }

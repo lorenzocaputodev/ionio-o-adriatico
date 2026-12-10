@@ -251,7 +251,7 @@ export function dayVerdict(
   const top = kind === 'adriatico' || kind === 'ionio' ? sides[kind].best[0] : ranking[0];
   const allowed = SIDE_WARNINGS[activity];
   const base = safetyWarnings(days, sunDays ? undefined : top);
-  const warnings: Warning[] = [...(allowed.includes('da-lontano') ? [{ kind: 'da-lontano' } as const] : []), ...base].filter((w) => allowed.includes(w.kind));
+  const warnings: Warning[] = [...(allowed.includes('da-lontano') && kind !== 'nessuno' ? [{ kind: 'da-lontano' } as const] : []), ...base].filter((w) => allowed.includes(w.kind));
 
   const airC = mean(temps.air);
   const seaC = temps.sea.length ? mean(temps.sea) : null;
