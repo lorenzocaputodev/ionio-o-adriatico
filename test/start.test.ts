@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { closestSpot, minutesText, nearestPlace, noneInReach, reachFrom, readStart, startLabel, suggestedSpots, type Reach } from '../src/app/view-model.ts';
+import { closestSpot, geoErrorText, minutesText, nearestPlace, noneInReach, reachFrom, readStart, startLabel, suggestedSpots, type Reach } from '../src/app/view-model.ts';
 import { dayVerdict } from '../src/engine/verdict.ts';
 import type { HourForecast, Place, PlacesFile, SpotsFile } from '../src/types.ts';
 
@@ -40,6 +40,12 @@ describe('località più vicina', () => {
 // --- Testi ---
 
 describe('testi della partenza', () => {
+  it('posizione: un messaggio diverso per ogni causa (codici 1, 2, 3 della Geolocation API)', () => {
+    expect(geoErrorText(1)).toMatch(/^Posizione bloccata per questo sito/);
+    expect(geoErrorText(2)).toMatch(/^Il dispositivo non trova la posizione/);
+    expect(geoErrorText(3)).toMatch(/^La posizione ci mette troppo/);
+  });
+
   it('minuti e ore', () => {
     expect(minutesText(25)).toBe('25\u00a0min');
     expect(minutesText(60)).toBe('1\u00a0h');

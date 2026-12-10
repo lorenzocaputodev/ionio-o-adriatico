@@ -11,6 +11,7 @@ import {
   choiceQuery,
   closestSpot,
   MAX_MINUTES,
+  geoErrorText,
   minutesText,
   nearestPlace,
   noneInReach,
@@ -353,11 +354,11 @@ function locate(): void {
       state.startMsg = p ? `Località più vicina: ${p.name}.` : 'Sei fuori dal Salento: scegli una località dall’elenco.';
       setStart(p ? p.id : state.start.place);
     },
-    () => {
-      state.startMsg = 'Posizione non disponibile: scegli una località dall’elenco.';
+    (err) => {
+      state.startMsg = geoErrorText(err.code);
       render();
     },
-    { enableHighAccuracy: false, timeout: 10_000, maximumAge: 10 * 60 * 1000 },
+    { enableHighAccuracy: false, timeout: 20_000, maximumAge: 10 * 60 * 1000 },
   );
 }
 

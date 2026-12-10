@@ -106,6 +106,12 @@ export function closestSpot(v: Verdict, reach: Reach): SpotDay | null {
   return best;
 }
 
+export function geoErrorText(code: number): string {
+  if (code === 1) return 'Posizione bloccata per questo sito: permettila dal simbolo accanto all’indirizzo e ricarica la pagina, oppure scegli una località dall’elenco.';
+  if (code === 3) return 'La posizione ci mette troppo ad arrivare: riprova, oppure scegli una località dall’elenco.';
+  return 'Il dispositivo non trova la posizione (sul PC controlla che la posizione sia attiva nelle impostazioni del sistema): intanto scegli una località dall’elenco.';
+}
+
 export function minutesText(m: number): string {
   if (m < 60) return `${m}\u00a0min`;
   const rest = m % 60;
