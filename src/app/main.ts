@@ -76,7 +76,8 @@ function header(): void {
   set('.salta', u.skip);
   dayRow();
   activityRow();
-  set('[data-lang]', u.langButton);
+  const langBtn = document.querySelector('[data-lang]');
+  if (langBtn) langBtn.innerHTML = `<span class="lingua-lunga">${u.langButton}</span><span class="lingua-corta">${state.lang === 'it' ? 'EN' : 'IT'}</span>`;
   document.querySelector('[data-lang]')?.setAttribute('aria-label', u.langLabel);
   document.querySelector('[data-lang]')?.setAttribute('lang', state.lang === 'it' ? 'en' : 'it');
   document.querySelector('.giorni')?.setAttribute('aria-label', u.dayGroup);

@@ -152,6 +152,17 @@ a {
   font-weight: 600;
   cursor: pointer;
 }
+.lingua-corta {
+  display: none;
+}
+@media (max-width: 359px) {
+  .lingua-lunga {
+    display: none;
+  }
+  .lingua-corta {
+    display: inline;
+  }
+}
 .lingua::after {
   content: '';
   position: absolute;
