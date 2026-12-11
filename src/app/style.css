@@ -81,6 +81,11 @@ a {
   touch-action: manipulation;
 }
 
+button {
+  user-select: none;
+  -webkit-user-select: none;
+}
+
 :focus-visible {
   outline: 3px solid var(--ad);
   outline-offset: 2px;
@@ -168,7 +173,7 @@ a {
   position: absolute;
   inset: -4px;
 }
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   .lingua:hover {
     border-color: var(--ink);
   }
@@ -289,7 +294,7 @@ a {
   font-weight: 600;
 }
 
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   .giorni button:hover {
     color: var(--ink);
   }
@@ -454,7 +459,7 @@ main:focus {
   stroke-linecap: round;
   stroke-linejoin: round;
 }
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   .azione:hover {
     background: var(--tinta-ad-2);
   }
@@ -959,7 +964,7 @@ i.ora-nessuno {
 }
 .partenza-btn {
   min-height: 44px;
-  margin-right: -0.5rem;
+  margin: 0 -0.5rem;
   padding: 0 0.5rem;
   border: 0;
   border-radius: var(--r-pill);
@@ -1084,7 +1089,7 @@ p.partenza-campo {
   white-space: nowrap;
 }
 
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   .partenza-btn:hover {
     background: var(--tinta-ad);
   }

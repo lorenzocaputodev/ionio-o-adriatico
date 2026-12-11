@@ -188,6 +188,8 @@ describe('andamento orario', () => {
     expect(hourSummary(h(['ionio', 'ionio', 'ionio', 'ionio', 'ionio', 'ionio', 'adriatico', 'adriatico']), 'bath')).toBe('Meglio lo Ionio fino alle 16, poi meglio l’Adriatico.');
   });
   it('un’ora isolata diversa non conta', () => {
+    expect(hourSummary(h(['nessuno', 'nessuno', 'nessuno', 'nessuno', 'nessuno', 'nessuno', 'ionio', 'ionio']), 'surf')).toBe('Niente onde da surf fino alle 16, poi meglio lo Ionio.');
+    expect(hourSummary(h(['nessuno', 'nessuno', 'nessuno', 'nessuno', 'nessuno', 'nessuno', 'ionio', 'ionio']), 'kite', 'en')).toBe('No good wind until 16:00, then Ionian is better.');
     expect(hourSummary(h(['ionio', 'ionio', 'entrambi', 'ionio', 'ionio', 'ionio', 'ionio', 'ionio']), 'bath')).toBeNull();
   });
   it('onda sotto 5 cm: «<0,1»', () => {

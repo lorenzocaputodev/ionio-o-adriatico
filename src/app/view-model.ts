@@ -421,8 +421,9 @@ export function explain(v: Verdict, lang: Lang = 'it'): string {
   if (v.activity === 'walk') return `${note}${wind}.${later}`;
   const period = v.activity === 'surf' && (v.kind === 'ionio' || v.kind === 'adriatico') ? v.sides[v.kind].typicalPeriodS : null;
   const every = period ? (it ? ` Un’onda ogni ${period}\u00a0secondi.` : ` One wave every ${period}\u00a0seconds.`) : '';
+  const flat = v.activity === 'surf' && v.kind === 'nessuno' ? surfNote(v, lang) : '';
   const skipper = v.activity === 'caves' ? (it ? ' Il percorso lo decide lo skipper in base al mare.' : ' The skipper picks the route to suit the sea.') : '';
-  if ((v.kind !== 'ionio' && v.kind !== 'adriatico') || v.wind.kmh < PARAMS.lightWindKmh) return `${note}${wind}.${later}${skipper}${every}`;
+  if ((v.kind !== 'ionio' && v.kind !== 'adriatico') || v.wind.kmh < PARAMS.lightWindKmh) return `${note}${wind}.${later}${skipper}${every}${flat}`;
   const counts = new Map<string, number>();
   for (const d of v.sides[v.kind].best) for (const h of d.hours) counts.set(h.wind, (counts.get(h.wind) ?? 0) + 1);
   const rel = [...counts.entries()].sort((a, b) => b[1] - a[1])[0]?.[0];
@@ -432,6 +433,14 @@ export function explain(v: Verdict, lang: Lang = 'it'): string {
   }
   const how = rel === 'da terra' ? 'it blows from the land' : rel === 'di lato' ? 'it blows along the coast' : 'it blows from the sea';
   return `${note}${wind}: on the ${SEA_NAME.en[v.kind]} ${how}.${later}${skipper}${every}`;
+}
+
+function surfNote(v: Verdict, lang: Lang): string {
+  const s: Sea = v.sides.adriatico.typicalWaveM > v.sides.ionio.typicalWaveM ? 'adriatico' : 'ionio';
+  const { typicalWaveM: m, typicalPeriodS: p } = v.sides[s];
+  if (m < 0.05) return '';
+  if (lang === 'it') return ` Onde di ${waveText(m, lang)} ${SEA_IN[s]}${p ? `, una ogni ${p}\u00a0secondi` : ''}.`;
+  return ` Waves of ${waveText(m, lang)} on the ${SEA_NAME.en[s]}${p ? `, one every ${p}\u00a0seconds` : ''}.`;
 }
 
 function sunText(v: Verdict, lang: Lang): string {
@@ -456,13 +465,13 @@ const HOUR_PHRASE: Record<Lang, Record<VerdictKind, (a: Activity) => string>> = 
     ionio: (a) => (a === 'waves' ? 'onde più grandi sullo Ionio' : 'meglio lo Ionio'),
     adriatico: (a) => (a === 'waves' ? 'onde più grandi sull’Adriatico' : 'meglio l’Adriatico'),
     entrambi: (a) => (a === 'waves' ? 'onde su tutti e due' : 'vanno bene tutti e due'),
-    nessuno: (a) => (a === 'bath' ? 'niente bagno' : a === 'waves' ? 'mare tranquillo' : a === 'walk' ? 'vento o pioggia' : a === 'surf' ? 'niente onde' : a === 'kite' ? 'vento non adatto' : 'mosso ovunque'),
+    nessuno: (a) => (a === 'bath' ? 'niente bagno' : a === 'waves' ? 'mare tranquillo' : a === 'walk' ? 'vento o pioggia' : a === 'surf' ? 'niente onde da surf' : a === 'kite' ? 'niente vento giusto' : 'mosso ovunque'),
   },
   en: {
     ionio: (a) => (a === 'waves' ? 'bigger waves on the Ionian' : 'Ionian is better'),
     adriatico: (a) => (a === 'waves' ? 'bigger waves on the Adriatic' : 'Adriatic is better'),
     entrambi: (a) => (a === 'waves' ? 'waves on both' : 'both are fine'),
-    nessuno: (a) => (a === 'bath' ? 'no swimming' : a === 'waves' ? 'quiet sea' : a === 'walk' ? 'wind or rain' : a === 'surf' ? 'no waves' : a === 'kite' ? 'wrong wind' : 'rough everywhere'),
+    nessuno: (a) => (a === 'bath' ? 'no swimming' : a === 'waves' ? 'quiet sea' : a === 'walk' ? 'wind or rain' : a === 'surf' ? 'no waves to surf' : a === 'kite' ? 'no good wind' : 'rough everywhere'),
   },
 };
 

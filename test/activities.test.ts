@@ -187,6 +187,19 @@ describe('passeggiata', () => {
   });
 });
 
+describe('surf: niente onde da surf', () => {
+  it('il motivo dice quanto sono alte le onde e ogni quanto arrivano', () => {
+    const v = dayVerdict(file.spots, hours(() => ({ waveM: 1, wavePeriodS: 3 })), DATE, 'surf');
+    expect(v.kind).toBe('nessuno');
+    expect(explain(v)).toMatch(/ Onde di \d,\d\u00a0m (sullo Ionio|sull’Adriatico), una ogni 3\u00a0secondi\.$/);
+    expect(explain(v, 'en')).toMatch(/ Waves of \d\.\d\u00a0m on the (Ionian|Adriatic), one every 3\u00a0seconds\.$/);
+  });
+  it('mare piatto: niente misura dell’onda', () => {
+    const v = dayVerdict(file.spots, hours(() => ({ waveM: 0 })), DATE, 'surf');
+    expect(explain(v)).not.toMatch(/Onde di/);
+  });
+});
+
 describe('grotte in barca', () => {
   it('solo i porti delle gite; Leuca va col levante, Felloniche col ponente', () => {
     const v = dayVerdict(file.spots, hours(), DATE, 'caves');

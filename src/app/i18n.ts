@@ -120,7 +120,7 @@ export const UI = {
     emergency: 'Emergenze in mare:',
     coastGuard: 'Guardia Costiera',
     or: 'o',
-    window: 'Calcolato sulle ore 10-17.',
+    window: 'Calcolato sulle ore 10–17.',
     staleNote: 'Aggiornamento non riuscito: questi sono gli ultimi dati scaricati.',
     sources: 'Dati:',
     privacy: 'Privacy',
