@@ -1259,8 +1259,12 @@ html:has(.foglio[open]) {
   background: var(--ad-testo);
   color: #fff;
 }
+.azione-piena:disabled {
+  opacity: 0.55;
+  transform: none;
+}
 @media (hover: hover) and (pointer: fine) {
-  .azione-piena:hover {
+  .azione-piena:not(:disabled):hover {
     background: #1d4fa8;
   }
   .foglio-chiudi:hover {

@@ -11,7 +11,7 @@ import { placeFigures } from './figures.ts';
 import { closePanel, countSeas, dropPins, fadeSeas, onMotionChange, openPanel, playAfterRender, snapshot } from './motion.ts';
 import { geoErrorText, nearestPlace, readBottom } from './start.ts';
 import { activityIcon } from './icons.ts';
-import { activityHint, cardSpotLine, choiceQuery, chipMonth, dayChip, dayLabel, explain, tempsLine, uvLine, verdictSentence, waveTexture } from './view-model.ts';
+import { activityHint, cardSpotLine, choiceQuery, chipMonth, dayChip, dayLabel, explain, romeHour, tempsLine, uvLine, verdictSentence, waveTexture } from './view-model.ts';
 import { places, placesReady, STORE_KEY, START_KEY, LANG_KEY, BOTTOM_KEY, state, t, reach, esc, safeSet, currentVerdict } from './state.ts';
 import { openShare } from './share.ts';
 import { roleOf, duelBox, shownSpots, hours, warningsBlock, spotsList, mapWaiting, mapCard, footer, fiducia } from './sections.ts';
@@ -135,7 +135,7 @@ function render(): void {
   }
 
   const sentence = esc(verdictSentence(v.kind, v.activity, state.day, l, new Date(), v.sun)).replace(/(Ionio|Adriatico|Ionian|Adriatic)/, '<b>$1</b>');
-  const uv = v.activity === 'bath' || v.activity === 'calm' ? uvLine(uvPeak(state.payload?.uv ?? [], v.date), l) : '';
+  const uv = v.activity === 'bath' || v.activity === 'calm' ? uvLine(uvPeak(state.payload?.uv ?? [], v.date, state.day === 0 ? romeHour(new Date()) : 0), l) : '';
   const temps = (v.activity === 'bath' ? `<p class="temperature">${esc(tempsLine(v, l))}</p>` : '') + (uv ? `<p class="uv">${esc(uv)}</p>` : '');
   const prev = snapshot(content, mapArea);
   const focused = document.activeElement?.id;

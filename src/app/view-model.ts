@@ -1,7 +1,7 @@
 import { PARAMS } from '../engine/params.ts';
 import { measuredConfidence, type AccuracyReport } from '../engine/accuracy.ts';
 import type { Warning } from '../engine/safety.ts';
-import type { SkyWord } from '../engine/sun.ts';
+import { dayWindow, type SkyWord } from '../engine/sun.ts';
 import type { UvPeak } from '../engine/uv.ts';
 import { ACTIVITIES, type Activity, type Confidence, type HourVerdict, type NoteKind, type SpotDay, type SunMoment, type Verdict, type VerdictKind } from '../engine/verdict.ts';
 import { waterFresh } from '../engine/water.ts';
@@ -13,7 +13,6 @@ import { cap, num1, SEA_NAME, seaWord, windName, windText, type Lang, type Sea }
 // --- Scelte iniziali ---
 
 const BATH_MONTHS = [6, 7, 8, 9];
-const EVENING_HOUR = 18;
 
 const dateFormats = new Map<string, Intl.DateTimeFormat>();
 
@@ -37,7 +36,7 @@ export function defaultActivity(now: Date): Activity {
 }
 
 export function defaultDay(now: Date): 0 | 1 {
-  return romeParts(now).hour >= EVENING_HOUR ? 1 : 0;
+  return romeParts(now).hour >= dayWindow(romeDate(now)).toHour ? 1 : 0;
 }
 
 // --- Scelte nell'indirizzo (?giorno=domani&attivita=bagno&lingua=en; dal terzo giorno la data, 2026-12-13) ---

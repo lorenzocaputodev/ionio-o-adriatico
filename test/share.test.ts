@@ -68,7 +68,6 @@ function fakeCtx() {
 describe('misura del testo nella card', () => {
   it('sceglie la misura più grande (a passi di 4) che entra, cambiando carattere poche volte', () => {
     const ctx = fakeCtx();
-    // 10 lettere larghe metà della misura: a 210 px sono 1050 px, entra solo fino a 400 px → 80 px
     expect(fitSize(ctx as unknown as CanvasRenderingContext2D, 'abcdefghij', 400, 800, 210, 'condensed')).toBe(78);
     expect(ctx.sets).toBeLessThanOrEqual(4);
   });

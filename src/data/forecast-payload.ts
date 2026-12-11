@@ -21,7 +21,7 @@ export interface ForecastPayload {
 export function isPayload(x: unknown): x is ForecastPayload {
   if (typeof x !== 'object' || x === null) return false;
   const p = x as Partial<ForecastPayload>;
-  return typeof p.fetchedAt === 'string' && Array.isArray(p.days) && typeof p.spots === 'object' && p.spots !== null;
+  return typeof p.fetchedAt === 'string' && Array.isArray(p.days) && typeof p.spots === 'object' && p.spots !== null && (p.uv === undefined || Array.isArray(p.uv));
 }
 
 let romeDateFormat: Intl.DateTimeFormat | null = null;

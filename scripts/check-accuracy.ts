@@ -12,6 +12,7 @@ import type { HourForecast } from '../src/types.ts';
 const ACTIVITIES: Activity[] = ['bath', 'calm', 'waves', 'walk', 'caves'];
 const LEADS = [1, 2, 3, 4, 5, 6];
 const CHUNK_DAYS = 14;
+const METHOD = 'ore-di-luce';
 
 const TO = arg('--to') ?? addDays(romeToday(), -1);
 const FROM = arg('--from') ?? addDays(TO, -(Number(arg('--days') ?? 60) - 1));
@@ -40,8 +41,8 @@ async function politely<T>(load: () => Promise<T>, tries = 4): Promise<T> {
   }
 }
 
-const old = existsSync(OUT) ? (JSON.parse(readFileSync(OUT, 'utf8')) as { from: string; to: string }) : null;
-if (!process.argv.includes('--force') && !process.argv.includes('--pairs') && old?.from === FROM && old.to === TO) {
+const old = existsSync(OUT) ? (JSON.parse(readFileSync(OUT, 'utf8')) as { from: string; to: string; method?: string }) : null;
+if (!process.argv.includes('--force') && !process.argv.includes('--pairs') && old?.from === FROM && old.to === TO && old.method === METHOD) {
   console.log(`Precisione già aggiornata: ${FROM} → ${TO} (${OUT}).`);
   process.exit(0);
 }
@@ -106,7 +107,7 @@ const waveStats: Record<string, Record<string, ErrorStats>> = {};
 for (const [side, byLead] of Object.entries(waves)) waveStats[side] = Object.fromEntries(Object.entries(byLead).map(([l, p]) => [l, errorStats(p)]));
 const table = agreementTable(pairs);
 const byLead = Object.fromEntries(LEADS.map((l) => [String(l), agreement(pairs.filter((p) => p.lead === l))]));
-const report = { from: FROM, to: TO, days: days.size, skipped, generatedAt: new Date().toISOString(), byLead, ...table, waves: waveStats };
+const report = { method: METHOD, from: FROM, to: TO, days: days.size, skipped, generatedAt: new Date().toISOString(), byLead, ...table, waves: waveStats };
 writeFileSync(OUT, `${JSON.stringify(report, null, 1)}\n`);
 const PAIRS = arg('--pairs');
 if (PAIRS) writeFileSync(PAIRS, JSON.stringify(pairs));

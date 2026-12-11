@@ -36,9 +36,12 @@ describe('date', () => {
     expect(romeDate(new Date('2026-12-31T12:00:00Z'), 1)).toBe('2027-01-01');
   });
 
-  it('dopo le 18 si apre su domani', () => {
-    expect(defaultDay(new Date('2026-07-15T15:59:00Z'))).toBe(0);
-    expect(defaultDay(new Date('2026-07-15T16:00:00Z'))).toBe(1);
+  it('dall’ultima ora di luce si apre su domani', () => {
+    expect(defaultDay(new Date('2026-07-15T16:30:00Z'))).toBe(0);
+    expect(defaultDay(new Date('2026-07-15T16:59:00Z'))).toBe(0);
+    expect(defaultDay(new Date('2026-07-15T17:00:00Z'))).toBe(1);
+    expect(defaultDay(new Date('2026-12-10T14:59:00Z'))).toBe(0);
+    expect(defaultDay(new Date('2026-12-10T15:00:00Z'))).toBe(1);
   });
 
   it("d'estate si apre sul bagno, d'inverno sul mare calmo", () => {
@@ -67,6 +70,8 @@ describe('dati compatti', () => {
     expect(isPayload({})).toBe(false);
     expect(isPayload(null)).toBe(false);
     expect(isPayload({ fetchedAt: '2026-12-10T08:00:00Z', days: '2026-12-10', spots: {} })).toBe(false);
+    expect(isPayload({ fetchedAt: '2026-12-10T08:00:00Z', days: ['2026-12-10'], spots: {}, uv: {} })).toBe(false);
+    expect(isPayload({ fetchedAt: '2026-12-10T08:00:00Z', days: ['2026-12-10'], spots: {}, uv: [] })).toBe(true);
   });
 
   it('tiene solo le ore 9-19 (il massimo della finestra) e arrotonda', () => {

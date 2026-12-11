@@ -27,7 +27,7 @@ function reply(body: string, status: 'fresh' | 'stale'): Response {
   });
 }
 
-const cacheKey = (request: Request, date: string) => new Request(new URL(`/__cache/forecast/v4/${date}`, request.url).toString());
+const cacheKey = (request: Request, date: string) => new Request(new URL(`/__cache/forecast/v5/${date}`, request.url).toString());
 
 export async function handleForecast(request: Request, deps: ForecastDeps): Promise<Response> {
   const key = cacheKey(request, romeDate(deps.now));

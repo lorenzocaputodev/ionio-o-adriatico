@@ -49,8 +49,8 @@ async function send(): Promise<void> {
   const { payload } = open;
   try {
     if (canShareFiles()) {
-      const blob = open.blob ?? (await payload.card);
-      await navigator.share({ files: [new File([blob], payload.fileName, { type: 'image/png' })], text: payload.text });
+      if (!open.blob) return;
+      await navigator.share({ files: [new File([open.blob], payload.fileName, { type: 'image/png' })], text: payload.text });
     } else await navigator.share({ text: payload.text });
     closeShare();
   } catch (err) {
@@ -110,7 +110,7 @@ export function openShare(payload: SharePayload): void {
   const u = t();
   const files = canShareFiles();
   const native = files || typeof navigator.share === 'function';
-  const sendBtn = native ? `<button type="button" class="azione azione-piena" data-sheet="send">${SHARE_ICON}${files ? u.share : u.shareLink}</button>` : '';
+  const sendBtn = native ? `<button type="button" class="azione azione-piena" data-sheet="send"${files ? ' disabled' : ''}>${SHARE_ICON}${files ? u.share : u.shareLink}</button>` : '';
   sheet.innerHTML = `<div class="foglio-dentro">
 <div class="foglio-testa"><h2 id="foglio-titolo">${u.shareTitle}</h2><button type="button" class="foglio-chiudi" data-sheet="close" aria-label="${u.close}">${CLOSE_ICON}</button></div>
 <div class="foglio-card" aria-busy="true"><img alt="${esc(`${u.cardAlt} ${payload.alt}`)}" width="1080" height="1920" hidden></div>
@@ -130,6 +130,7 @@ ${native && !files ? `<p class="foglio-nota">${u.shareLinkOnly}</p>` : ''}<p cla
         img.hidden = false;
       }
       sheet.querySelector('.foglio-card')?.setAttribute('aria-busy', 'false');
+      sheet.querySelector<HTMLButtonElement>('[data-sheet="send"]')?.removeAttribute('disabled');
     },
     () => say(t().shareError),
   );

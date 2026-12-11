@@ -66,6 +66,10 @@ describe('UV per il bagno', () => {
   it('picco e ore con UV alto', () => {
     expect(uvPeak(uv, DATE)).toEqual({ max: 9, fromHour: 10, toHour: 14 });
   });
+  it('oggi conta solo le ore che restano', () => {
+    expect(uvPeak(uv, DATE, 13)).toEqual({ max: 8, fromHour: 13, toHour: 14 });
+    expect(uvPeak(uv, DATE, 15)).toBeNull();
+  });
   it('frase con il livello dell’OMS e cosa fare', () => {
     const peak = uvPeak(uv, DATE);
     expect(uvLine(peak, 'it')).toBe('UV molto alto (9) tra le 10 e le 14: crema solare, cappello e ombra.');
