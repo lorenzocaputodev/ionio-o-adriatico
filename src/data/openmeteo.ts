@@ -1,5 +1,6 @@
 import { fetchAt } from '../geo/coast.ts';
 import { PARAMS } from '../engine/params.ts';
+import type { UvHour } from '../engine/uv.ts';
 import type { HourForecast, Spot } from '../types.ts';
 
 // --- Indirizzi e modelli ---
@@ -87,6 +88,20 @@ export async function fetchForecasts(spots: Spot[], range: Range, opt: { histori
   }
 
   return mergeHours(spots, weather, marine);
+}
+
+// --- Indice UV: un punto al centro del Salento, modello predefinito (ICON-2I ed ECMWF non lo danno) ---
+
+const UV_POINT = { lat: 40.15, lon: 18.2 };
+
+export async function fetchUv(range: Range): Promise<UvHour[]> {
+  const [p] = await getJson(`${FORECAST_URL}?${query([UV_POINT], range, { hourly: 'uv_index' })}`);
+  const h = p?.hourly;
+  if (!h) return [];
+  return h.time.flatMap((time, k) => {
+    const uv = num(h.uv_index?.[k]);
+    return uv === null ? [] : [{ time, uv: Math.round(uv * 10) / 10 }];
+  });
 }
 
 // --- Ore di ogni spiaggia da meteo e mare ---

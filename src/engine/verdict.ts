@@ -57,7 +57,7 @@ export interface Verdict {
   confidence: Confidence;
   note: NoteKind | null;
   warnings: Warning[];
-  temps: { airC: number; seaC: number | null };
+  temps: { airC: number; seaC: number | null; sky: SkyClass };
   hourly: HourVerdict[];
   sun: { rise: SunMoment | null; set: SunMoment | null } | null;
 }
@@ -90,6 +90,12 @@ export function seaState(m: number): string {
   if (m < t.rough) return 'mosso';
   if (m < t.veryRough) return 'molto mosso';
   return 'agitato';
+}
+
+export type SkyClass = 0 | 1 | 2 | 3;
+
+function skyClass(code: number): SkyClass {
+  return code === 0 || code === 1 || code === 2 ? code : 3;
 }
 
 function periodOf(hours: HourForecast[]): number | null {
@@ -187,7 +193,7 @@ export function dayVerdict(
   const windAlt: { kmh: number; fromDeg: number }[] = [];
   const windLate: { kmh: number; fromDeg: number }[] = [];
   const windEarly: { kmh: number; fromDeg: number }[] = [];
-  const temps: { air: number[]; sea: number[]; rain: number[] } = { air: [], sea: [], rain: [] };
+  const temps: { air: number[]; sea: number[]; rain: number[]; sky: number[] } = { air: [], sea: [], rain: [], sky: [] };
   const used = activity === 'caves' ? spots.filter((s) => s.caves) : activity === 'kite' ? spots.filter((s) => s.bottom === 'sabbia') : spots;
 
   for (const spot of used) {
@@ -211,6 +217,7 @@ export function dayVerdict(
       if (h.altWindKmh !== null && h.altWindFromDeg !== null) windAlt.push({ kmh: h.altWindKmh, fromDeg: h.altWindFromDeg });
       temps.air.push(h.tempC);
       temps.rain.push(h.precipMm);
+      temps.sky.push(skyClass(h.weatherCode));
       if (h.seaTempC !== null) temps.sea.push(h.seaTempC);
     }
   }
@@ -262,7 +269,7 @@ export function dayVerdict(
   });
   const sun = sunDays ? { rise: sides.adriatico.best[0]?.sun ?? null, set: sides.ionio.best[0]?.sun ?? null } : null;
 
-  return { date, activity, kind, sides, ranking, wind, windLater, confidence, note, warnings, temps: { airC, seaC }, hourly, sun };
+  return { date, activity, kind, sides, ranking, wind, windLater, confidence, note, warnings, temps: { airC, seaC, sky: Math.round(median(temps.sky)) as SkyClass }, hourly, sun };
 }
 
 // --- Alba sull'Adriatico, tramonto sullo Ionio: voto al cielo dell'ora giusta ---

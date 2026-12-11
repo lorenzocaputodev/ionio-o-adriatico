@@ -45,6 +45,9 @@ export const PARAMS = {
   ] as Curve,
   thunderstormCodes: [95, 96, 99],
   thunderstormCap: 5,
+  uvHigh: 6,
+  uvVeryHigh: 8,
+  uvExtreme: 11,
 
   dayWindow: { fromHour: 10, toHour: 17 },
   forecastDays: 7,

@@ -2,6 +2,7 @@ import { PARAMS } from '../engine/params.ts';
 import { measuredConfidence, type AccuracyReport } from '../engine/accuracy.ts';
 import type { Warning } from '../engine/safety.ts';
 import type { SkyWord } from '../engine/sun.ts';
+import type { UvPeak } from '../engine/uv.ts';
 import { ACTIVITIES, type Activity, type Confidence, type HourVerdict, type NoteKind, type SpotDay, type SunMoment, type Verdict, type VerdictKind } from '../engine/verdict.ts';
 import { waterFresh } from '../engine/water.ts';
 import type { WindRelation } from '../engine/wind.ts';
@@ -236,10 +237,23 @@ export function windWord(kmh: number, lang: Lang = 'it'): string {
   return it ? 'vento forte' : 'strong wind';
 }
 
+const SKY_WORD: Record<Lang, string[]> = {
+  it: ['sereno', 'quasi sereno', 'nuvole sparse', 'coperto'],
+  en: ['clear sky', 'mostly clear', 'partly cloudy', 'overcast'],
+};
+
 export function tempsLine(v: Verdict, lang: Lang = 'it'): string {
   const air = `${lang === 'it' ? 'Aria' : 'Air'} ${Math.round(v.temps.airC)}°`;
-  if (v.temps.seaC === null) return `${air}.`;
-  return `${air}, ${lang === 'it' ? 'acqua' : 'water'} ${Math.round(v.temps.seaC)}°.`;
+  const water = v.temps.seaC === null ? '' : `, ${lang === 'it' ? 'acqua' : 'water'} ${Math.round(v.temps.seaC)}°`;
+  return `${air}${water}, ${SKY_WORD[lang][v.temps.sky]}.`;
+}
+
+export function uvLine(p: UvPeak | null, lang: Lang = 'it'): string {
+  if (!p) return '';
+  const level = p.max >= PARAMS.uvExtreme ? 2 : p.max >= PARAMS.uvVeryHigh ? 1 : 0;
+  const when = hoursText(p.fromHour === p.toHour ? [p.fromHour] : [p.fromHour, p.toHour], lang);
+  if (lang === 'it') return `UV ${['alto', 'molto alto', 'estremo'][level]} (${p.max}) ${when}: crema solare, cappello e ombra.`;
+  return `${['High', 'Very high', 'Extreme'][level]} UV (${p.max}) ${when}: sunscreen, hat and shade.`;
 }
 
 function isRough(day: number): boolean {

@@ -117,3 +117,18 @@ test('il foglio si chiude col tasto Indietro senza lasciare la pagina, e il fuoc
   await expect(page.locator('.mappa-azioni .condividi')).toBeFocused();
   expect(page.url()).toBe(url);
 });
+
+// --- Bagno: cielo e UV sotto le temperature ---
+
+test('col bagno la pagina dice il cielo e, se serve, l’UV alto', async ({ page }) => {
+  const payload = JSON.parse(readFileSync('e2e/fixtures/forecast.json', 'utf8')) as { uv?: { time: string; uv: number }[] };
+  payload.uv = [11, 12, 13].map((h) => ({ time: `2026-12-10T${h}:00`, uv: 7 }));
+  await page.clock.setFixedTime(new Date('2026-12-10T09:00:00Z'));
+  await page.route('**/api/forecast', (route) => route.fulfill({ contentType: 'application/json', body: JSON.stringify(payload) }));
+  await page.goto('/?giorno=oggi&attivita=bagno');
+  await expect(page.locator('.temperature')).toHaveText(/^Aria 13°, acqua 16°, (sereno|quasi sereno|nuvole sparse|coperto)\.$/);
+  await expect(page.locator('.uv')).toHaveText('UV alto (7) tra le 11 e le 13: crema solare, cappello e ombra.');
+  await page.goto('/?giorno=domani&attivita=bagno');
+  await expect(page.locator('.verdetto[data-kind]')).toBeVisible();
+  await expect(page.locator('.uv')).toHaveCount(0);
+});
