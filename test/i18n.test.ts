@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { num1, UI, windName } from '../src/app/i18n.ts';
+import { num1, UI, windName, windText } from '../src/app/i18n.ts';
 import { readLang } from '../src/app/lang.ts';
 import { geoErrorText, noneInReach, type Reach } from '../src/app/start.ts';
 import { choiceQuery, explain, shownWarnings, spotLine, updatedLabel, verdictSentence, warningText } from '../src/app/view-model.ts';
@@ -41,6 +41,11 @@ describe('numeri e venti in inglese', () => {
     expect(windName('tramontana', 'en')).toBe('tramontana (north wind)');
     expect(windName('scirocco', 'en')).toBe('scirocco (south-east wind)');
     expect(windName('scirocco', 'it')).toBe('scirocco');
+  });
+  it('il vento da sud si chiama scirocco, come lo chiamano in Salento', () => {
+    expect(windName('ostro', 'it')).toBe('scirocco');
+    expect(windName('ostro', 'en')).toBe('scirocco (south wind)');
+    expect(windText({ name: 'ostro', fromDeg: 180, kmh: 19 }, 'it')).toBe('Scirocco a 19\u00a0km/h');
   });
 });
 

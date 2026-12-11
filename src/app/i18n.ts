@@ -43,15 +43,18 @@ const WIND_DIR_EN: Record<string, string> = {
   maestrale: 'north-west',
 };
 
+const LOCAL_NAME: Record<string, string> = { ostro: 'scirocco' };
+
 export function windName(name: string, lang: Lang): string {
-  return lang === 'it' ? name : `${name} (${WIND_DIR_EN[name] ?? ''} wind)`;
+  const local = LOCAL_NAME[name] ?? name;
+  return lang === 'it' ? local : `${local} (${WIND_DIR_EN[name] ?? ''} wind)`;
 }
 
 export const cap = (s: string) => `${s[0]?.toUpperCase() ?? ''}${s.slice(1)}`;
 
 export function windText(w: WindSummary, lang: Lang): string {
   if (w.kmh < PARAMS.lightWindKmh) return lang === 'it' ? 'Vento debole' : 'Light wind';
-  return lang === 'it' ? `${cap(w.name)} a ${w.kmh}\u00a0km/h` : `${cap(windName(w.name, lang))} at ${w.kmh}\u00a0km/h`;
+  return lang === 'it' ? `${cap(windName(w.name, lang))} a ${w.kmh}\u00a0km/h` : `${cap(windName(w.name, lang))} at ${w.kmh}\u00a0km/h`;
 }
 
 const ZONE_EN: Record<string, string> = {

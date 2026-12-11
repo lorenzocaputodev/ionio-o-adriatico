@@ -416,7 +416,8 @@ export function explain(v: Verdict, lang: Lang = 'it'): string {
   const it = lang === 'it';
   if (v.activity === 'sun') return sunText(v, lang);
   const wind = windText(v.wind, lang);
-  const later = v.windLater ? (it ? ` Nel pomeriggio gira a ${v.windLater.name}.` : ` In the afternoon it turns to ${windName(v.windLater.name, lang)}.`) : '';
+  const turns = v.windLater && windName(v.windLater.name, lang) !== windName(v.wind.name, lang) ? windName(v.windLater.name, lang) : null;
+  const later = turns ? (it ? ` Nel pomeriggio gira a ${turns}.` : ` In the afternoon it turns to ${turns}.`) : '';
   const note = v.note ? `${NOTE[lang][v.note]} ` : '';
   if (v.activity === 'walk') return `${note}${wind}.${later}`;
   const period = v.activity === 'surf' && (v.kind === 'ionio' || v.kind === 'adriatico') ? v.sides[v.kind].typicalPeriodS : null;
