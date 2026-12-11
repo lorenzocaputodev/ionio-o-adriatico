@@ -2,8 +2,8 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { addDays, arg, readSpots, romeToday } from './cli.ts';
 import { fetchPastRuns } from '../src/data/openmeteo.ts';
 import { agreement, agreementTable, errorStats, type ErrorStats, type Pair, type VerdictPair } from '../src/engine/accuracy.ts';
-import { PARAMS } from '../src/engine/params.ts';
 import { seaWaveM } from '../src/engine/score.ts';
+import { dayWindow } from '../src/engine/sun.ts';
 import { activitySide, dayVerdict, type Activity } from '../src/engine/verdict.ts';
 import type { HourForecast } from '../src/types.ts';
 
@@ -18,10 +18,15 @@ const FROM = arg('--from') ?? addDays(TO, -(Number(arg('--days') ?? 60) - 1));
 const OUT = arg('--out') ?? 'data/precisione.json';
 
 const spots = readSpots();
-const { fromHour, toHour } = PARAMS.dayWindow;
-const inDay = (h: HourForecast, date: string) => h.time.startsWith(date) && Number(h.time.slice(11, 13)) >= fromHour && Number(h.time.slice(11, 13)) <= toHour;
-const complete = (runs: Map<string, HourForecast[]>, date: string) =>
-  spots.every((s) => (runs.get(s.id) ?? []).filter((h) => inDay(h, date) && h.waveM !== null).length === toHour - fromHour + 1);
+const inDay = (h: HourForecast, date: string) => {
+  const { fromHour, toHour } = dayWindow(date);
+  const hour = Number(h.time.slice(11, 13));
+  return h.time.startsWith(date) && hour >= fromHour && hour <= toHour;
+};
+const complete = (runs: Map<string, HourForecast[]>, date: string) => {
+  const { fromHour, toHour } = dayWindow(date);
+  return spots.every((s) => (runs.get(s.id) ?? []).filter((h) => inDay(h, date) && h.waveM !== null).length === toHour - fromHour + 1);
+};
 
 async function politely<T>(load: () => Promise<T>, tries = 4): Promise<T> {
   for (let i = 1; ; i++) {

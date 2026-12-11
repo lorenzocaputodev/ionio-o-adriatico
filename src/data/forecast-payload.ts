@@ -38,11 +38,11 @@ const r = (v: number, digits: number) => Math.round(v * 10 ** digits) / 10 ** di
 const rn = (v: number | null, digits: number) => (v === null ? null : r(v, digits));
 
 export function compactHours(hours: HourForecast[]): HourForecast[] {
-  const { fromHour, toHour } = PARAMS.dayWindow;
+  const { fromHour, maxToHour } = PARAMS.dayWindow;
   return hours
     .filter((h) => {
       const hour = Number(h.time.slice(11, 13));
-      return hour >= fromHour && hour <= toHour;
+      return hour >= fromHour && hour <= maxToHour;
     })
     .map((h) => ({
       time: h.time,

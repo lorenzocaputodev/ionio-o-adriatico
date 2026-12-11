@@ -3,6 +3,8 @@ import resortsFile from '../../data/resorts.json' with { type: 'json' };
 import type { AccuracyReport } from '../engine/accuracy.ts';
 import { algaeAlert, closedForBath } from '../engine/water.ts';
 import type { Activity, SpotDay, Verdict, VerdictKind } from '../engine/verdict.ts';
+import { romeDate } from '../data/forecast-payload.ts';
+import { dayWindow } from '../engine/sun.ts';
 import type { AlgaeSample, WaterSample } from '../types.ts';
 import { cap, SEA_NAME, seaWord, zoneLabel, type Sea } from './i18n.ts';
 import { mapSvg, type SeaRole } from './map.ts';
@@ -190,6 +192,11 @@ ${boxes.map(({ sea, box }) => seaFigure(sea, roleOf(sea, v.kind), box.value, box
 </figure>`;
 }
 
+function windowText(): string {
+  const w = dayWindow(romeDate(new Date(), state.day));
+  return t().window.replace('{from}', String(w.fromHour)).replace('{to}', String(w.toHour));
+}
+
 export function footer(mode: InstallMode): string {
   const p = state.payload;
   const u = t();
@@ -200,6 +207,6 @@ export function footer(mode: InstallMode): string {
     ? `<p class="installa"><button type="button" class="azione" id="installa" data-install${mode === 'ios' ? ` aria-expanded="${state.installHelp}" aria-controls="installa-aiuto"` : ''}>${u.install}</button></p>${mode === 'ios' && state.installHelp ? `<p class="installa-aiuto" id="installa-aiuto">${u.installIos}</p>` : ''}`
     : '';
   return `${install}<p class="sicurezza">${u.safety} ${u.emergency} <a href="tel:1530">1530</a> (${u.coastGuard}) ${u.or} <a href="tel:112">112</a>.</p>
-<p>${state.activity === 'sun' ? u.windowSun : u.window} ${updated}${stale}</p>
+<p>${state.activity === 'sun' ? u.windowSun : windowText()} ${updated}${stale}</p>
 <p>${u.sources} <a href="https://open-meteo.com/" ${ext}>Open-Meteo</a> (CC BY 4.0), © <a href="https://www.openstreetmap.org/copyright" ${ext}>OpenStreetMap</a>, <a href="https://project-osrm.org/" ${ext}>OSRM</a>, <a href="https://www.arpa.puglia.it/" ${ext}>ARPA Puglia</a> (CC BY 4.0). <a href="/privacy.html?lingua=${state.lang}">${u.privacy}</a></p>`;
 }

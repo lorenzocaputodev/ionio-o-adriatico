@@ -25,7 +25,7 @@ export function median(xs: number[]): number {
 
 export function stormHours(days: SpotDay[]): number[] {
   const out: number[] = [];
-  for (let hour = PARAMS.dayWindow.fromHour; hour <= PARAMS.dayWindow.toHour; hour++) {
+  for (let hour = 0; hour < 24; hour++) {
     const at = days.map((d) => d.hours.find((h) => hourOf(h.time) === hour)).filter((h) => h !== undefined);
     if (at.length && at.filter((h) => h.storm).length / at.length >= PARAMS.stormSpotShare) out.push(hour);
   }

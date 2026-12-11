@@ -49,7 +49,7 @@ export const PARAMS = {
   uvVeryHigh: 8,
   uvExtreme: 11,
 
-  dayWindow: { fromHour: 10, toHour: 17 },
+  dayWindow: { fromHour: 9, maxToHour: 19, lat: 40.353, lon: 18.172 },
   forecastDays: 7,
   preciseDays: 3,
   measuredMinDays: 20,

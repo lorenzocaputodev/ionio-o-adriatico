@@ -99,3 +99,12 @@ export function skyHours(spots: Spot[], forecasts: Map<string, HourForecast[]>, 
   }
   return out;
 }
+
+// --- Ore del verdetto: dalle 9 all'ultima ora intera prima del tramonto di Lecce, al massimo le 19 ---
+
+export function dayWindow(date: string): { fromHour: number; toHour: number } {
+  const { fromHour, maxToHour, lat, lon } = PARAMS.dayWindow;
+  const ev = sunEvents(date, lat, lon);
+  const sunset = ev ? Number(romeHour(ev.set.ms - 30 * 60 * 1000).slice(11, 13)) : maxToHour;
+  return { fromHour, toHour: Math.min(maxToHour, sunset) };
+}

@@ -69,7 +69,7 @@ describe('dati compatti', () => {
     expect(isPayload({ fetchedAt: '2026-12-10T08:00:00Z', days: '2026-12-10', spots: {} })).toBe(false);
   });
 
-  it('tiene solo le ore 10-17 e arrotonda', () => {
+  it('tiene solo le ore 9-19 (il massimo della finestra) e arrotonda', () => {
     const h = (time: string): HourForecast => ({
       time,
       windKmh: 12.345,
@@ -85,8 +85,8 @@ describe('dati compatti', () => {
       altWindKmh: null,
       altWindFromDeg: null,
     });
-    const out = compactHours(['2026-12-10T09:00', '2026-12-10T10:00', '2026-12-10T17:00', '2026-12-10T18:00'].map(h));
-    expect(out.map((x) => x.time)).toEqual(['2026-12-10T10:00', '2026-12-10T17:00']);
+    const out = compactHours(['2026-12-10T08:00', '2026-12-10T09:00', '2026-12-10T19:00', '2026-12-10T20:00'].map(h));
+    expect(out.map((x) => x.time)).toEqual(['2026-12-10T09:00', '2026-12-10T19:00']);
     expect(out[0]).toMatchObject({ windKmh: 12.3, windFromDeg: 182, tempC: 21, waveM: 0.46, waveFromDeg: 170, wavePeriodS: 4.6 });
   });
 });

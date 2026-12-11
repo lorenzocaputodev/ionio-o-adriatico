@@ -12,7 +12,7 @@ test('la pagina non è più larga dello schermo', async ({ page }) => {
 
 test('il verdetto di oggi arriva dalle previsioni', async ({ page }) => {
   await openPage(page, '?giorno=oggi&attivita=mare-calmo');
-  await expect(page.locator('h2.verdetto')).toHaveClass(/verdetto-entrambi/);
+  await expect(page.locator('h2.verdetto')).toHaveClass(/verdetto-adriatico/);
   await expect(page.locator('h2.verdetto')).toContainText('Oggi');
 });
 
@@ -126,7 +126,7 @@ test('col bagno la pagina dice il cielo e, se serve, l’UV alto', async ({ page
   await page.clock.setFixedTime(new Date('2026-12-10T09:00:00Z'));
   await page.route('**/api/forecast', (route) => route.fulfill({ contentType: 'application/json', body: JSON.stringify(payload) }));
   await page.goto('/?giorno=oggi&attivita=bagno');
-  await expect(page.locator('.temperature')).toHaveText(/^Aria 13°, acqua 16°, (sereno|quasi sereno|nuvole sparse|coperto)\.$/);
+  await expect(page.locator('.temperature')).toHaveText(/^Aria 14°, acqua 16°, (sereno|quasi sereno|nuvole sparse|coperto)\.$/);
   await expect(page.locator('.uv')).toHaveText('UV alto (7) tra le 11 e le 13: crema solare, cappello e ombra.');
   await page.goto('/?giorno=domani&attivita=bagno');
   await expect(page.locator('.verdetto[data-kind]')).toBeVisible();

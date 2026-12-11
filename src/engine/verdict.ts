@@ -3,7 +3,7 @@ import type { HourForecast, Side, SkyHour, Spot } from '../types.ts';
 import { curve, PARAMS } from './params.ts';
 import { median, safetyWarnings, stormHours, type Warning } from './safety.ts';
 import { scoreHour, surfPeriodS, type HourScore } from './score.ts';
-import { romeHour, seesSun, skyScore, skyWord, sunEvents, type SkyWord } from './sun.ts';
+import { dayWindow, romeHour, seesSun, skyScore, skyWord, sunEvents, type SkyWord } from './sun.ts';
 import { windName } from './wind.ts';
 
 // --- Tipi ---
@@ -187,7 +187,7 @@ export function dayVerdict(
   sky: Map<string, SkyHour[]> | null = null,
   nowMs: number | null = null,
 ): Verdict {
-  const { fromHour, toHour } = PARAMS.dayWindow;
+  const { fromHour, toHour } = dayWindow(date);
   const days: SpotDay[] = [];
   const windNow: { kmh: number; fromDeg: number }[] = [];
   const windAlt: { kmh: number; fromDeg: number }[] = [];

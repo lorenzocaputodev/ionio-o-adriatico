@@ -11,7 +11,7 @@ const name = arg('--name');
 if (!date || !name) throw new Error('Servono --date AAAA-MM-GG e --name');
 
 const forecasts = await fetchForecasts(readSpots(), { startDate: date, endDate: date }, { historical: true });
-const { fromHour, toHour } = PARAMS.dayWindow;
+const { fromHour, maxToHour: toHour } = PARAMS.dayWindow;
 const spots: Record<string, HourForecast[]> = {};
 for (const [id, hours] of forecasts) {
   spots[id] = hours.filter((h) => {
