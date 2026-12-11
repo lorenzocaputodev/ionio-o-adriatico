@@ -62,12 +62,58 @@ test('la lineetta sotto il giorno segue il giorno scelto', async ({ page }) => {
 
 // --- Card da condividere: immagine per le storie ---
 
-test('«Condividi» senza condivisione del telefono scarica la card 1080×1920', async ({ page }) => {
+const mockShare = (files: boolean) =>
+  `window.shared = [];
+  Object.defineProperty(navigator, 'canShare', { value: () => ${files} });
+  Object.defineProperty(navigator, 'share', { value: async (d) => { window.shared.push({ text: d.text, files: (d.files || []).map((f) => f.type + ' ' + f.size) }); } });`;
+
+test('«Condividi» apre l’anteprima della card e «Salva immagine» la scarica 1080×1920', async ({ page }) => {
   await page.addInitScript(() => Object.defineProperty(navigator, 'share', { value: undefined }));
   await openPage(page, '?giorno=domani&attivita=mare-calmo');
-  const [download] = await Promise.all([page.waitForEvent('download'), page.locator('.mappa-azioni .condividi').click()]);
-  const path = await download.path();
-  const png = readFileSync(path);
+  await page.locator('.mappa-azioni .condividi').click();
+  const sheet = page.getByRole('dialog', { name: 'Condividi la previsione' });
+  await expect(sheet.locator('.foglio-card img')).toBeVisible();
+  await expect(sheet.locator('[data-sheet="send"]')).toHaveCount(0);
+  const [download] = await Promise.all([page.waitForEvent('download'), sheet.getByRole('button', { name: 'Salva immagine' }).click()]);
+  const png = readFileSync(await download.path());
   expect(png.subarray(1, 4).toString()).toBe('PNG');
   expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([1080, 1920]);
+});
+
+test('dove il telefono condivide file, «Condividi» manda la card e il link e chiude il foglio', async ({ page }) => {
+  await page.addInitScript(mockShare(true));
+  await openPage(page, '?giorno=domani&attivita=mare-calmo');
+  await page.locator('.mappa-azioni .condividi').click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Condividi', exact: true }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  const shared = await page.evaluate(() => (window as unknown as { shared: { text: string; files: string[] }[] }).shared);
+  expect(shared).toHaveLength(1);
+  expect(shared[0]?.files[0]).toMatch(/^image\/png \d+$/);
+  expect(shared[0]?.text).toMatch(/Domani il mare più calmo è l’Adriatico\. http:\/\/[^ ]+\/\?giorno=domani&attivita=mare-calmo$/);
+});
+
+test('dove il browser condivide solo testo (Firefox), il bottone lo dice e manda il link', async ({ page }) => {
+  await page.addInitScript(mockShare(false));
+  await openPage(page, '?giorno=domani&attivita=mare-calmo');
+  await page.locator('.mappa-azioni .condividi').click();
+  const sheet = page.getByRole('dialog');
+  await expect(sheet).toContainText('Questo browser condivide solo il link');
+  await sheet.getByRole('button', { name: 'Condividi il link' }).click();
+  const shared = await page.evaluate(() => (window as unknown as { shared: { files: string[] }[] }).shared);
+  expect(shared).toEqual([{ text: expect.stringContaining('attivita=mare-calmo'), files: [] }]);
+});
+
+test('il foglio si chiude col tasto Indietro senza lasciare la pagina, e il fuoco torna su «Condividi»', async ({ page }) => {
+  await openPage(page, '?giorno=domani&attivita=mare-calmo');
+  const url = page.url();
+  await page.locator('.mappa-azioni .condividi').click();
+  await expect(page.getByRole('dialog')).toBeVisible();
+  await page.goBack();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  expect(page.url()).toBe(url);
+  await page.locator('.mappa-azioni .condividi').click();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(page.locator('.mappa-azioni .condividi')).toBeFocused();
+  expect(page.url()).toBe(url);
 });

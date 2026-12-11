@@ -24,6 +24,15 @@ for (const query of PAGES) {
   });
 }
 
+test('axe senza errori: foglio «Condividi» aperto', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await openPage(page, '?giorno=domani&attivita=mare-calmo');
+  await page.locator('.mappa-azioni .condividi').click();
+  await expect(page.locator('.foglio-card img')).toBeVisible();
+  const result = await new AxeBuilder({ page }).analyze();
+  expect(result.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`)).toEqual([]);
+});
+
 // --- Apertura: i due mari scritti sulla mappa ---
 
 test('domani mare calmo: Adriatico 0,1 colorato, Ionio 0,9 in grigio', async ({ page }) => {

@@ -36,7 +36,6 @@ export interface State {
   bottom: BottomFilter;
   startOpen: boolean;
   startMsg: string;
-  shareMsg: 'shareError' | 'shareReady' | null;
   installHelp: boolean;
 }
 
@@ -79,7 +78,6 @@ export const state: State = {
   bottom: readBottom(safeGet(BOTTOM_KEY)),
   startOpen: false,
   startMsg: '',
-  shareMsg: null,
   installHelp: false,
 };
 

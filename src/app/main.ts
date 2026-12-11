@@ -11,7 +11,8 @@ import { closePanel, countSeas, dropPins, fadeSeas, onMotionChange, openPanel, p
 import { geoErrorText, nearestPlace, readBottom } from './start.ts';
 import { activityIcon } from './icons.ts';
 import { activityHint, cardSpotLine, choiceQuery, chipMonth, dayChip, dayLabel, explain, tempsLine, verdictSentence, waveTexture } from './view-model.ts';
-import { places, placesReady, STORE_KEY, START_KEY, LANG_KEY, BOTTOM_KEY, state, t, reach, esc, safeSet, currentVerdict, type State } from './state.ts';
+import { places, placesReady, STORE_KEY, START_KEY, LANG_KEY, BOTTOM_KEY, state, t, reach, esc, safeSet, currentVerdict } from './state.ts';
+import { openShare } from './share.ts';
 import { roleOf, duelBox, shownSpots, hours, warningsBlock, spotsList, mapWaiting, mapCard, footer, fiducia } from './sections.ts';
 
 // --- Testata ---
@@ -183,7 +184,6 @@ const syncUrl = () => history.replaceState(null, '', choiceQuery(state.day, stat
 document.addEventListener('click', (e) => {
   const el = (e.target as HTMLElement).closest<HTMLElement>('[data-day],[data-activity],[data-retry],[data-lang]');
   if (!el) return;
-  state.shareMsg = null;
   if (el.dataset.day) state.day = Math.min(PARAMS.forecastDays - 1, Math.max(0, Number(el.dataset.day) || 0));
   else if (el.dataset.activity) state.activity = ACTIVITIES.find((a) => a === el.dataset.activity) ?? 'calm';
   else if (el.hasAttribute('data-lang')) {
@@ -303,14 +303,6 @@ function cardData(v: Verdict): CardData {
   };
 }
 
-function download(blob: Blob, name: string): void {
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
-  a.download = name;
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(a.href), 10_000);
-}
-
 const whenIdle = (fn: () => void) => ('requestIdleCallback' in window ? requestIdleCallback(fn, { timeout: 3000 }) : fn());
 
 let cardReady: { key: string; blob: Blob } | null = null;
@@ -330,40 +322,22 @@ function prepareCard(): void {
   }), 800);
 }
 
-function setShareMsg(msg: State['shareMsg']): void {
-  state.shareMsg = msg;
-  render();
-}
-
-async function share(): Promise<void> {
+function share(): void {
   const v = currentVerdict();
   if (!v) return;
-  if (state.shareMsg) setShareMsg(null);
   const url = `${location.origin}/${choiceQuery(state.day, state.activity, state.langExplicit ? state.lang : null)}`;
-  const text = `${verdictSentence(v.kind, v.activity, state.day, state.lang, new Date(), v.sun)} ${url}`;
+  const sentence = verdictSentence(v.kind, v.activity, state.day, state.lang, new Date(), v.sun);
   const data = cardData(v);
   const key = JSON.stringify(data);
-  let blob: Blob;
-  try {
-    blob = cardReady?.key === key ? cardReady.blob : await drawCard(data);
+  const card = cardReady?.key === key ? Promise.resolve(cardReady.blob) : drawCard(data);
+  void card.then((blob) => {
     cardReady = { key, blob };
-  } catch {
-    setShareMsg('shareError');
-    return;
-  }
-  const file = new File([blob], 'ionio-o-adriatico.png', { type: 'image/png' });
-  try {
-    if (navigator.canShare?.({ files: [file] })) await navigator.share({ files: [file], text });
-    else if (typeof navigator.share === 'function') await navigator.share({ text });
-    else download(blob, file.name);
-  } catch (err) {
-    if (err instanceof DOMException && err.name === 'AbortError') return;
-    setShareMsg(err instanceof DOMException && err.name === 'NotAllowedError' ? 'shareReady' : 'shareError');
-  }
+  }, () => undefined);
+  openShare({ card, text: `${sentence} ${url}`, url, alt: sentence, fileName: 'ionio-o-adriatico.png' });
 }
 
 document.addEventListener('click', (e) => {
-  if ((e.target as HTMLElement).closest('[data-share]')) void share();
+  if ((e.target as HTMLElement).closest('[data-share]')) share();
 });
 
 // --- Aggiungi alla schermata Home ---

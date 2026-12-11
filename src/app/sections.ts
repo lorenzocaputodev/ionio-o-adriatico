@@ -11,10 +11,10 @@ import { bottomText, closestSpot, MAX_MINUTES, minutesText, noneInReach, noneOfB
 import { algaeText, closedNote, confidenceLine, directionsUrl, duelWave, hourPhrase, hourSummary, romeHour, needsOfficialLink, OFFICIAL_ALERTS_URL, shownWarnings, SKY, spotLine, resortsText, spotsHeading, timeLabel, updatedLabel, warningText, waveText, waterLine, waterSummary, waveTexture, windWord } from './view-model.ts';
 import type { InstallMode } from './install.ts';
 import { file, places, zoneName, SEAS, state, t, reach, esc, currentVerdict } from './state.ts';
+import { SHARE_ICON } from './share.ts';
 
 // --- Pezzi della schermata ---
 
-const SHARE_ICON = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 10V2M4.5 5.5 8 2l3.5 3.5M3 9v4h10V9"/></svg>';
 const LOCATE_ICON = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M14 2 2 6.8l5.2 2 2 5.2z"/></svg>';
 
 export function roleOf(sea: Sea, kind: VerdictKind): SeaRole {
@@ -186,7 +186,7 @@ export function mapCard(v: Verdict): string {
   return `<figure class="scheda mappa-box mappa-${v.kind}">${svg}
 <figcaption class="solo-lettori">${boxes.map(({ box }) => esc(box.reader)).join(' ')}</figcaption>
 ${boxes.map(({ sea, box }) => seaFigure(sea, roleOf(sea, v.kind), box.value, box.unit, box.tag, box.past)).join('')}
-<div class="mappa-azioni"><button type="button" class="azione condividi" id="condividi" data-share>${SHARE_ICON}${t().share}</button>${state.shareMsg ? `<span class="condividi-msg" role="status">${t()[state.shareMsg]}</span>` : ''}</div>
+<div class="mappa-azioni"><button type="button" class="azione condividi" id="condividi" data-share>${SHARE_ICON}${t().share}</button></div>
 </figure>`;
 }
 

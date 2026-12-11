@@ -476,15 +476,6 @@ main:focus {
 .mappa-azioni .azione {
   box-shadow: 0 1px 3px rgba(15, 36, 51, 0.18);
 }
-.mappa-azioni .condividi-msg {
-  padding: 0.25rem 0.625rem;
-  border-radius: var(--r-box);
-  background: var(--avviso);
-}
-.condividi-msg {
-  color: var(--avviso-ink);
-  font-size: var(--t-s);
-}
 .fiducia-indicativa,
 .fiducia-bassa,
 .avviso {
@@ -1156,4 +1147,150 @@ p.partenza-campo {
   border-left: 2px solid currentColor;
   border-bottom: 2px solid currentColor;
   transform: rotate(45deg);
+}
+
+/* --- Foglio «Condividi» --- */
+
+html:has(.foglio[open]) {
+  overflow: hidden;
+}
+.foglio {
+  width: 100%;
+  max-width: 100%;
+  max-height: 100dvh;
+  margin: auto 0 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-card) var(--r-card) 0 0;
+  background: var(--scheda);
+  color: var(--ink);
+  overscroll-behavior: contain;
+}
+.foglio::backdrop {
+  background: rgba(15, 36, 51, 0.5);
+  animation: velo var(--medio) var(--ease);
+}
+@keyframes velo {
+  from {
+    opacity: 0;
+  }
+}
+.foglio-dentro {
+  display: grid;
+  gap: 1rem;
+  max-height: 100dvh;
+  overflow-y: auto;
+  padding: 0.75rem max(1.125rem, env(safe-area-inset-right)) max(1.25rem, env(safe-area-inset-bottom)) max(1.125rem, env(safe-area-inset-left));
+}
+.foglio-testa {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+.foglio-testa h2 {
+  font-size: var(--t-l);
+  line-height: 1.2;
+}
+.foglio-chiudi {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin-right: -0.375rem;
+  border: 0;
+  border-radius: 50%;
+  background: var(--fondo);
+  color: var(--ink);
+  cursor: pointer;
+  transition: transform var(--veloce) var(--ease);
+}
+.foglio-chiudi:active {
+  transform: scale(0.92);
+}
+.foglio-chiudi svg {
+  width: 1rem;
+  height: 1rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+.foglio-card {
+  justify-self: center;
+  height: min(52dvh, 32rem);
+  aspect-ratio: 9 / 16;
+  overflow: hidden;
+  border-radius: var(--r-box);
+  background: var(--fondo);
+  box-shadow: 0 6px 24px rgba(15, 36, 51, 0.18);
+}
+.foglio-card[aria-busy='true'] {
+  animation: attesa 0.9s var(--ease) infinite alternate;
+}
+@keyframes attesa {
+  to {
+    opacity: 0.55;
+  }
+}
+.foglio-card img {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.foglio-azioni {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.5rem;
+}
+.foglio-azioni .azione {
+  justify-content: center;
+  padding: 0 0.75rem;
+}
+.foglio-azioni .azione-piena {
+  grid-column: 1 / -1;
+}
+.azione-piena {
+  background: var(--ad-testo);
+  color: #fff;
+}
+@media (hover: hover) and (pointer: fine) {
+  .azione-piena:hover {
+    background: #1d4fa8;
+  }
+  .foglio-chiudi:hover {
+    background: var(--tinta-ad);
+  }
+}
+.foglio-nota,
+.foglio-msg {
+  color: var(--ink-2);
+  font-size: var(--t-s);
+  text-align: center;
+}
+.foglio-msg:empty {
+  display: none;
+}
+.foglio-msg {
+  overflow-wrap: anywhere;
+}
+@media (min-width: 600px) {
+  .foglio {
+    width: min(26rem, calc(100% - 2rem));
+    margin: auto;
+    border-radius: var(--r-card);
+  }
+  .foglio-dentro {
+    padding: 1rem 1.5rem 1.5rem;
+  }
+  .foglio-card {
+    height: min(60dvh, 30rem);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .foglio::backdrop,
+  .foglio-card[aria-busy='true'] {
+    animation: none;
+  }
 }
