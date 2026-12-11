@@ -804,12 +804,45 @@ i.ora-nessuno {
 /* --- Tablet: una colonna più larga --- */
 
 @media (min-width: 600px) {
+  :root {
+    --t-xs: 0.85rem;
+    --t-s: 0.9375rem;
+    --t-m: 1.0625rem;
+    --t-l: 1.25rem;
+    --t-xl: 2rem;
+    --t-2xl: 2.125rem;
+  }
   .app {
     max-width: 40rem;
     padding-top: max(1.75rem, env(safe-area-inset-top));
   }
-  .titolo {
-    font-size: 2.125rem;
+  .giorni {
+    justify-content: space-between;
+    gap: 0.5rem;
+  }
+  .attivita {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    overflow: visible;
+  }
+  .attivita.scorre {
+    mask-image: none;
+  }
+  .attivita button {
+    flex-direction: column;
+    justify-content: center;
+    gap: 0.25rem;
+    min-height: 4.25rem;
+    padding: 0.5rem;
+    border-radius: var(--r-box);
+    white-space: normal;
+    text-align: center;
+    line-height: 1.15;
+  }
+  .attivita svg {
+    width: 1.35rem;
+    height: 1.35rem;
+    margin: 0;
   }
   .mare-dato .mare-onda {
     font-size: min(5rem, 17cqi);
@@ -818,11 +851,8 @@ i.ora-nessuno {
   .mare-dato.pari .mare-onda {
     font-size: min(3.25rem, 11.5cqi);
   }
-  .verdetto {
-    font-size: 2rem;
-  }
   .mappa-box {
-    height: min(100cqi, max(18rem, 100svh - 29rem));
+    height: min(100cqi, max(18rem, 100svh - 33rem));
   }
 }
 
@@ -831,7 +861,7 @@ i.ora-nessuno {
 @media (min-width: 900px) {
   .app {
     display: grid;
-    grid-template-columns: minmax(24rem, 30rem) minmax(0, 1fr);
+    grid-template-columns: minmax(26rem, 34rem) minmax(0, 1fr);
     grid-template-areas:
       'testata mappa'
       'contenuto mappa'
