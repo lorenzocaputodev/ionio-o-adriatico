@@ -10,6 +10,8 @@
   --divisore: #eef2f4;
   --bordo: #c9d5dc;
   --tinta-ad: #edf3fd;
+  --tinta-ad-2: #dde8fb;
+  --ad-testo: #2563cf;
   --io: #0b847b;
   --ad: #2f6fdb;
   --grigio: #5f7180;
@@ -138,21 +140,26 @@ a {
 }
 
 .lingua {
-  min-height: 44px;
-  margin-right: -0.5rem;
-  padding: 0 0.5rem;
-  border: 0;
-  background: none;
-  color: var(--mute);
+  position: relative;
+  min-height: 36px;
+  padding: 0 0.875rem;
+  border: 1px solid var(--bordo);
+  border-radius: var(--r-pill);
+  background: var(--scheda);
+  color: var(--ink-2);
   font: inherit;
   font-size: var(--t-s);
-  text-decoration: underline;
-  text-underline-offset: 3px;
+  font-weight: 600;
   cursor: pointer;
+}
+.lingua::after {
+  content: '';
+  position: absolute;
+  inset: -4px;
 }
 @media (hover: hover) {
   .lingua:hover {
-    color: var(--ink);
+    border-color: var(--ink);
   }
 }
 
@@ -369,7 +376,7 @@ main:focus {
 .fiducia summary {
   display: inline-flex;
   align-items: center;
-  min-height: 32px;
+  min-height: 44px;
   cursor: pointer;
   list-style: none;
 }
@@ -392,14 +399,7 @@ main:focus {
   margin-top: 0.25rem;
   text-wrap: pretty;
 }
-.condividi-riga {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.25rem 0.75rem;
-  margin-top: 0.75rem;
-}
-.condividi {
+.azione {
   display: inline-flex;
   align-items: center;
   gap: 0.5rem;
@@ -407,20 +407,44 @@ main:focus {
   padding: 0 1.125rem;
   border: 0;
   border-radius: var(--r-pill);
-  background: var(--ink);
-  color: #fff;
+  background: var(--tinta-ad);
+  color: var(--ad-testo);
   font: inherit;
-  font-weight: 600;
+  font-size: var(--t-s);
+  font-weight: 700;
   cursor: pointer;
 }
-.condividi svg {
+.azione svg {
   width: 1rem;
   height: 1rem;
+  margin-left: -0.125rem;
   fill: none;
   stroke: currentColor;
-  stroke-width: 1.6;
+  stroke-width: 1.8;
   stroke-linecap: round;
   stroke-linejoin: round;
+}
+@media (hover: hover) {
+  .azione:hover {
+    background: var(--tinta-ad-2);
+  }
+}
+.mappa-azioni {
+  position: absolute;
+  top: 0.75rem;
+  left: 0.75rem;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.375rem;
+}
+.mappa-azioni .azione {
+  box-shadow: 0 1px 3px rgba(15, 36, 51, 0.18);
+}
+.mappa-azioni .condividi-msg {
+  padding: 0.25rem 0.625rem;
+  border-radius: var(--r-box);
+  background: var(--avviso);
 }
 .condividi-msg {
   color: var(--avviso-ink);
@@ -463,15 +487,6 @@ main:focus {
 
 .riprova {
   margin-top: 1rem;
-  min-height: 44px;
-  padding: 0 1.25rem;
-  border: 0;
-  border-radius: var(--r-pill);
-  background: var(--ink);
-  color: #fff;
-  font: inherit;
-  font-weight: 600;
-  cursor: pointer;
 }
 
 /* --- Ora per ora --- */
@@ -602,7 +617,7 @@ i.ora-nessuno {
   min-height: 44px;
   padding: 0 0.25rem 0 0.75rem;
   border-radius: var(--r-pill);
-  color: var(--ad);
+  color: var(--ad-testo);
   font-weight: 700;
   text-decoration: none;
 }
@@ -709,18 +724,6 @@ i.ora-nessuno {
 }
 .piede p + p {
   margin-top: 0.375rem;
-}
-.installa button {
-  min-height: 44px;
-  padding: 0 1rem;
-  border: 1px solid var(--bordo);
-  border-radius: var(--r-pill);
-  background: var(--scheda);
-  color: var(--ink);
-  font: inherit;
-  font-size: var(--t-s);
-  font-weight: 600;
-  cursor: pointer;
 }
 .installa-aiuto {
   color: var(--ink-2);
@@ -837,7 +840,7 @@ i.ora-nessuno {
   border: 0;
   border-radius: var(--r-pill);
   background: none;
-  color: var(--ad);
+  color: var(--ad-testo);
   font: inherit;
   font-size: var(--t-s);
   font-weight: 700;
@@ -894,7 +897,6 @@ p.partenza-campo {
   font: inherit;
   font-size: var(--t-m);
 }
-.partenza-gps,
 .partenza-tempo button {
   min-height: 44px;
   padding: 0 0.875rem;
@@ -961,7 +963,6 @@ p.partenza-campo {
   .partenza-btn:hover {
     background: var(--tinta-ad);
   }
-  .partenza-gps:hover,
   .partenza-tempo button:hover {
     border-color: var(--ink);
   }

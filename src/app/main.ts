@@ -107,7 +107,7 @@ function render(): void {
     const noSky = state.activity === 'sun' && !!state.payload && !state.payload.sky && state.payload.days.includes(romeDate(new Date(), state.day));
     const loading = state.status === 'loading';
     const msg = !loading
-      ? `<h2 class="verdetto">${noSky ? u.noSky : u.noData}</h2><p class="motivo">${noSky ? u.noSkyText : u.noDataText}</p><button class="riprova" type="button" data-retry>${u.retry}</button>`
+      ? `<h2 class="verdetto">${noSky ? u.noSky : u.noData}</h2><p class="motivo">${noSky ? u.noSkyText : u.noDataText}</p><button class="azione riprova" type="button" data-retry>${u.retry}</button>`
       : `<h2 class="verdetto">${u.waiting}</h2><p class="motivo">${u.waitingText}</p>`;
     const prev = snapshot(content, mapArea);
     content.innerHTML = msg;
@@ -129,10 +129,8 @@ function render(): void {
 ${warningsBlock(v)}
 ${temps}
 ${fiducia(v)}
-<p class="condividi-riga"><button type="button" class="condividi" id="condividi" data-share><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 10V2M4.5 5.5 8 2l3.5 3.5M3 9v4h10V9"/></svg>${u.share}</button>${state.shareMsg ? `<span class="condividi-msg" role="status">${u[state.shareMsg]}</span>` : ''}</p>
 ${hours(v)}
 ${spotsList(v)}`;
-  if (focused) document.getElementById(focused)?.focus();
   const { pins } = playAfterRender(content, prev);
   const map = mapCard(v);
   if (map !== shownKey) {
@@ -144,6 +142,7 @@ ${spotsList(v)}`;
     mapIdle = false;
   }
   foot.innerHTML = footer(installNow());
+  if (focused && document.activeElement?.id !== focused) document.getElementById(focused)?.focus();
   prepareCard();
 }
 

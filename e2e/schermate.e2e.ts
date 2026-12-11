@@ -92,7 +92,7 @@ test('sul telefono risposta e motivo si vedono senza scorrere e la mappa è larg
 
 const SLUGS = ['bagno', 'mare-calmo', 'mareggiata', 'passeggiata', 'grotte', 'alba-tramonto', 'surf', 'kite'];
 
-for (const [w, h] of [[432, 836], [375, 812]] as const) {
+for (const [w, h] of [[432, 836], [375, 812], [360, 740]] as const) {
   test(`scritte sulla mappa libere a ${w}×${h}`, async ({ page }) => {
     await page.setViewportSize({ width: w, height: h });
     await page.emulateMedia({ reducedMotion: 'reduce' });
@@ -118,6 +118,11 @@ for (const [w, h] of [[432, 836], [375, 812]] as const) {
           const io = document.querySelector('.mare-dato-ionio')!.getBoundingClientRect();
           if (ad.top - box.top > 20 || box.right - ad.right > 20) out.push('Adriatico fuori dall’angolo in alto a destra');
           if (box.bottom - io.bottom > 20 || io.left - box.left > 20) out.push('Ionio fuori dall’angolo in basso a sinistra');
+          const share = document.querySelector('.mappa-azioni .condividi')!.getBoundingClientRect();
+          const overlaps = (r: DOMRect) => r.left < share.right && r.right > share.left && r.top < share.bottom && r.bottom > share.top;
+          for (const el of document.querySelectorAll('.pin, .mare-dato-adriatico, .mare-dato-ionio, .citta-nome')) {
+            if (overlaps(el.getBoundingClientRect())) out.push(`«Condividi» sopra ${el.classList.contains('pin') ? 'una puntina' : el.textContent}`);
+          }
           return [...new Set(out)];
         });
         hits.push(...found.map((f) => `${day} ${slug}: ${f}`));
