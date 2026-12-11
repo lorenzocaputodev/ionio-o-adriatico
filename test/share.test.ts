@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { splitHighlight, wrapWords } from '../src/app/card.ts';
+import { fitSize, splitHighlight, wrapWords } from '../src/app/card.ts';
 import { inAppBrowser, installMode, isIos } from '../src/app/install.ts';
 
 // --- Card: testo a capo e mare colorato ---
@@ -55,5 +55,26 @@ describe('installazione', () => {
     expect(inAppBrowser(insta)).toBe(true);
     expect(inAppBrowser(IPHONE)).toBe(false);
     expect(installMode({ standalone: false, hasPrompt: false, ios: true, inApp: true })).toBeNull();
+  });
+});
+
+// --- Testo che entra nel riquadro: pochi cambi di carattere ---
+
+function fakeCtx() {
+  const ctx = { sets: 0, px: 0, set font(v: string) { this.sets++; this.px = Number(/(\d+)px/.exec(v)?.[1]); }, get font() { return ''; }, measureText(t: string) { return { width: t.length * this.px * 0.5 }; } };
+  return ctx;
+}
+
+describe('misura del testo nella card', () => {
+  it('sceglie la misura più grande (a passi di 4) che entra, cambiando carattere poche volte', () => {
+    const ctx = fakeCtx();
+    // 10 lettere larghe metà della misura: a 210 px sono 1050 px, entra solo fino a 400 px → 80 px
+    expect(fitSize(ctx as unknown as CanvasRenderingContext2D, 'abcdefghij', 400, 800, 210, 'condensed')).toBe(78);
+    expect(ctx.sets).toBeLessThanOrEqual(4);
+  });
+
+  it('se entra già, resta alla misura di partenza; mai sotto 20', () => {
+    expect(fitSize(fakeCtx() as unknown as CanvasRenderingContext2D, 'ab', 400, 800, 104, 'condensed')).toBe(104);
+    expect(fitSize(fakeCtx() as unknown as CanvasRenderingContext2D, 'a'.repeat(200), 100, 800, 104, 'condensed')).toBe(20);
   });
 });

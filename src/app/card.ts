@@ -75,8 +75,12 @@ function roundRect(ctx: Ctx, x: number, y: number, w: number, h: number, r: numb
   ctx.fill();
 }
 
-function fit(ctx: Ctx, text: string, maxWidth: number, weight: number, px: number, stretch: 'condensed' | 'semi-condensed' | 'normal'): number {
-  let size = px;
+export function fitSize(ctx: Ctx, text: string, maxWidth: number, weight: number, px: number, stretch: 'condensed' | 'semi-condensed' | 'normal'): number {
+  font(ctx, weight, px, stretch);
+  const width = ctx.measureText(text).width;
+  if (width <= maxWidth) return px;
+  const smallest = px - 4 * Math.ceil((px - 20) / 4);
+  let size = Math.max(smallest, px - 4 * Math.ceil((px - (px * maxWidth) / width) / 4));
   font(ctx, weight, size, stretch);
   while (size > 20 && ctx.measureText(text).width > maxWidth) {
     size -= 4;
@@ -92,9 +96,9 @@ function drawBox(ctx: Ctx, b: CardBox, x: number, y: number, w: number, h: numbe
   ctx.textBaseline = 'alphabetic';
   const pad = big ? 48 : 36;
   const inner = w - 2 * pad;
-  fit(ctx, b.name, inner, 800, big ? 104 : 60, 'condensed');
+  fitSize(ctx, b.name, inner, 800, big ? 104 : 60, 'condensed');
   ctx.fillText(b.name, x + pad, y + pad + (big ? 88 : 52));
-  const valueSize = fit(ctx, `${b.value}${b.unit}`, inner, 800, big ? 210 : 120, 'condensed');
+  const valueSize = fitSize(ctx, `${b.value}${b.unit}`, inner, 800, big ? 210 : 120, 'condensed');
   font(ctx, 800, valueSize, 'condensed');
   const valueY = y + h - pad - (big ? 74 : 62);
   ctx.fillText(b.value, x + pad, valueY);
@@ -103,7 +107,7 @@ function drawBox(ctx: Ctx, b: CardBox, x: number, y: number, w: number, h: numbe
     font(ctx, 800, Math.round(valueSize * 0.42), 'condensed');
     ctx.fillText(b.unit, x + pad + vw, valueY);
   }
-  fit(ctx, b.word, inner, 600, big ? 46 : 36, 'normal');
+  fitSize(ctx, b.word, inner, 600, big ? 46 : 36, 'normal');
   ctx.fillText(b.word, x + pad, y + h - pad);
 }
 
@@ -151,7 +155,7 @@ export async function drawCard(d: CardData): Promise<Blob> {
 
   if (d.spot) {
     ctx.fillStyle = '#2a3d4a';
-    fit(ctx, d.spot, width, 600, 46, 'normal');
+    fitSize(ctx, d.spot, width, 600, 46, 'normal');
     ctx.fillText(d.spot, left, y + 40);
   }
 
