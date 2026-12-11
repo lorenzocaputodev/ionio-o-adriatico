@@ -22,6 +22,7 @@ function reply(body: string, status: 'fresh' | 'stale'): Response {
       'content-type': 'application/json; charset=utf-8',
       'cache-control': 'public, max-age=300',
       'x-data-status': status,
+      'x-content-type-options': 'nosniff',
     },
   });
 }
@@ -48,7 +49,7 @@ export async function handleForecast(request: Request, deps: ForecastDeps): Prom
     console.error(err);
     return new Response(JSON.stringify({ error: 'Previsioni non disponibili' }), {
       status: 502,
-      headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' },
+      headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' },
     });
   }
 }

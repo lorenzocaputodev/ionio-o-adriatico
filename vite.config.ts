@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { defineConfig, type Plugin } from 'vite';
 import { FRESH_MS } from './src/data/forecast-cache.ts';
@@ -62,6 +62,7 @@ function appFiles(): Plugin {
       },
     },
     closeBundle() {
+      files = files.filter((f) => existsSync(join(outDir, f)));
       const sw = join(outDir, 'sw.js');
       const hash = createHash('sha256').update(files.join('\n')).digest('hex').slice(0, 10);
       const src = readFileSync(sw, 'utf8');
@@ -75,5 +76,5 @@ function appFiles(): Plugin {
 export default defineConfig({
   plugins: [devForecast(), appFiles()],
   server: { host: true },
-  build: { target: 'es2022', rolldownOptions: { input: { main: 'index.html', privacy: 'privacy.html' } } },
+  build: { target: 'es2022', rolldownOptions: { input: { main: 'index.html', privacy: 'privacy.html', nonTrovata: '404.html' } } },
 });

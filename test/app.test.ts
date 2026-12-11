@@ -127,6 +127,7 @@ describe('cache delle previsioni', () => {
     expect(calls).toBe(1);
     expect(res.headers.get('x-data-status')).toBe('fresh');
     expect(FRESH_MS).toBe(3 * 3600 * 1000);
+    expect(res.headers.get('x-content-type-options')).toBe('nosniff');
   });
 
   it('dopo 3 ore riscarica', async () => {
