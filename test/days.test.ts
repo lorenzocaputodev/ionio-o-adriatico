@@ -57,6 +57,7 @@ describe('un solo modello', () => {
         [`wind_direction_10m_${MAIN_MODEL}`]: [0, null],
         [`wind_speed_10m_${ALT_MODEL}`]: [20, 30],
         [`wind_direction_10m_${ALT_MODEL}`]: [90, 180],
+        [`temperature_2m_${ALT_MODEL}`]: [14, 15],
       },
     };
     const marine = { hourly: { time: ['2026-12-12T10:00', '2026-12-13T10:00'], wave_height: [0.5, 0.6] } };
@@ -68,6 +69,23 @@ describe('un solo modello', () => {
     ]);
   });
 
+  it('un’ora senza temperatura in nessun modello viene scartata, non presa per 20 gradi', async () => {
+    const spot = (JSON.parse(readFileSync('data/spots.json', 'utf8')) as SpotsFile).spots[0]!;
+    const weather = {
+      hourly: {
+        time: ['2026-12-12T10:00', '2026-12-12T11:00'],
+        [`wind_speed_10m_${MAIN_MODEL}`]: [10, 10],
+        [`wind_direction_10m_${MAIN_MODEL}`]: [0, 0],
+        [`temperature_2m_${MAIN_MODEL}`]: [8, null],
+        [`temperature_2m_${ALT_MODEL}`]: [9, null],
+      },
+    };
+    const marine = { hourly: { time: ['2026-12-12T10:00', '2026-12-12T11:00'], wave_height: [0.5, 0.5] } };
+    vi.stubGlobal('fetch', async (url: string) => new Response(JSON.stringify(url.includes('marine') ? marine : weather)));
+    const hours = (await fetchForecasts([spot], { startDate: '2026-12-12', endDate: '2026-12-12' })).get(spot.id)!;
+    expect(hours.map((h) => [h.time, h.tempC])).toEqual([['2026-12-12T10:00', 8]]);
+  });
+
   it('le tre quote di nuvole vengono tutte dallo stesso modello', async () => {
     const spot = (JSON.parse(readFileSync('data/spots.json', 'utf8')) as SpotsFile).spots[0]!;
     const weather = {
@@ -75,6 +93,7 @@ describe('un solo modello', () => {
         time: ['2026-12-12T10:00'],
         [`wind_speed_10m_${MAIN_MODEL}`]: [10],
         [`wind_direction_10m_${MAIN_MODEL}`]: [0],
+        [`temperature_2m_${MAIN_MODEL}`]: [14],
         [`cloud_cover_low_${MAIN_MODEL}`]: [90],
         [`cloud_cover_mid_${MAIN_MODEL}`]: [null],
         [`cloud_cover_high_${MAIN_MODEL}`]: [80],

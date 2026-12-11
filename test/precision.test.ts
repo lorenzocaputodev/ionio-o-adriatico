@@ -114,6 +114,8 @@ describe('previsioni fatte giorni prima', () => {
         [`wind_direction_10m_previous_day1_${MAIN_MODEL}`]: [180],
         [`wind_speed_10m_previous_day1_${ALT_MODEL}`]: [25],
         [`wind_direction_10m_previous_day1_${ALT_MODEL}`]: [170],
+        [`temperature_2m_${MAIN_MODEL}`]: [28],
+        [`temperature_2m_previous_day1_${MAIN_MODEL}`]: [27],
         [`weather_code_${MAIN_MODEL}`]: [95],
         [`cloud_cover_low_${MAIN_MODEL}`]: [80],
         [`cloud_cover_mid_${MAIN_MODEL}`]: [80],
@@ -133,5 +135,20 @@ describe('previsioni fatte giorni prima', () => {
     expect([before.windKmh, before.windFromDeg, before.altWindKmh, before.waveM, before.seaTempC, before.gustKmh]).toEqual([30, 180, 25, 1.5, 26, 30]);
     expect(urls[0]).toContain('previous-runs-api.open-meteo.com');
     expect(decodeURIComponent(urls[1]!)).toContain('wave_height,wave_height_previous_day1');
+  });
+
+  it('se il secondo tentativo sul mare fallisce, la spiaggia resta senza onde ma il resto va avanti', async () => {
+    const spot = (JSON.parse(readFileSync('data/spots.json', 'utf8')) as SpotsFile).spots[0]!;
+    const time = ['2026-07-15T12:00'];
+    const weather = { hourly: { time, [`wind_speed_10m_${MAIN_MODEL}`]: [12], [`wind_direction_10m_${MAIN_MODEL}`]: [0], [`temperature_2m_${MAIN_MODEL}`]: [28] } };
+    let marineCalls = 0;
+    vi.stubGlobal('fetch', async (url: string) => {
+      if (!url.includes('marine')) return new Response(JSON.stringify(weather));
+      marineCalls++;
+      return marineCalls === 1 ? new Response(JSON.stringify({ hourly: { time, wave_height: [null] } })) : new Response('errore', { status: 500 });
+    });
+    const runs = await fetchPastRuns([spot], { startDate: '2026-07-15', endDate: '2026-07-15' }, [1]);
+    expect(marineCalls).toBe(2);
+    expect(runs.get(0)!.get(spot.id)![0]!.waveM).toBeNull();
   });
 });

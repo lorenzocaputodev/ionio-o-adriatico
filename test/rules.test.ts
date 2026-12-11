@@ -113,6 +113,7 @@ describe('motivo', () => {
     const v = dayVerdict(file.spots, m, DATE, 'bath');
     expect(v.kind).toBe('nessuno');
     expect(explain(v)).toBe('Troppo freddo per il bagno. Vento debole.');
-    expect(v.reason).toContain('(aria 12°, acqua 14°)');
+    expect(v.note).toBe('freddo');
+    expect([Math.round(v.temps.airC), Math.round(v.temps.seaC ?? 0)]).toEqual([12, 14]);
   });
 });

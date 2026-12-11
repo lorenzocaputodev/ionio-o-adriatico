@@ -32,17 +32,19 @@ export function snapshot(main: HTMLElement, map: ParentNode = main): Snapshot {
 
 // --- Numeri che scorrono ---
 
-const toNumber = (s: string) => (/^\d+,\d$/.test(s) ? Number(s.replace(',', '.')) : null);
+const toNumber = (s: string) => (/^\d+[.,]\d$/.test(s) ? Number(s.replace(',', '.')) : null);
 
 function countTo(el: Element, from: string, to: string, ms: number): void {
   const a = toNumber(from);
   const b = toNumber(to);
   if (a === null || b === null || a === b) return;
+  const comma = to.includes(',');
   const start = performance.now();
   const step = (t: number) => {
     const k = Math.min(1, (t - start) / ms);
     const e = 1 - (1 - k) ** 3;
-    el.textContent = (a + (b - a) * e).toFixed(1).replace('.', ',');
+    const v = (a + (b - a) * e).toFixed(1);
+    el.textContent = comma ? v.replace('.', ',') : v;
     if (k < 1) requestAnimationFrame(step);
     else el.textContent = to;
   };

@@ -107,8 +107,8 @@ describe('surf e kite nella pagina', () => {
   it('il motivo del surf dice ogni quanti secondi arriva un’onda', () => {
     const v = dayVerdict(file.spots, day((s) => (s.side === 'adriatico' ? { waveM: 1.8, waveFromDeg: 120, wavePeriodS: 9 } : { waveM: 0.3, waveFromDeg: 120, wavePeriodS: 5 })), DATE, 'surf');
     expect(v.sides.adriatico.typicalPeriodS).toBe(9);
-    expect(explain(v, 'it')).toMatch(/ Un’onda ogni 9 secondi\.$/);
-    expect(explain(v, 'en')).toMatch(/ One wave every 9 seconds\.$/);
+    expect(explain(v, 'it')).toMatch(/ Un’onda ogni 9\u00a0secondi\.$/);
+    expect(explain(v, 'en')).toMatch(/ One wave every 9\u00a0seconds\.$/);
   });
 });
 

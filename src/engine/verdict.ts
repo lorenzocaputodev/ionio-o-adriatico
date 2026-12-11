@@ -55,7 +55,6 @@ export interface Verdict {
   wind: WindSummary;
   windLater: WindSummary | null;
   confidence: Confidence;
-  reason: string;
   note: NoteKind | null;
   warnings: Warning[];
   temps: { airC: number; seaC: number | null };
@@ -72,14 +71,6 @@ export interface HourVerdict {
 
 const mean = (xs: number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : 0);
 
-function formatM(m: number): string {
-  return m.toFixed(1).replace('.', ',');
-}
-
-function formatWave(m: number): string {
-  return m < 0.05 ? 'sotto 0,1\u00a0m' : `${formatM(m)}\u00a0m`;
-}
-
 function decideKind(adriatico: number, ionio: number): VerdictKind {
   if (Math.max(adriatico, ionio) < PARAMS.minGoodScore) return 'nessuno';
   if (Math.abs(adriatico - ionio) < PARAMS.tieMargin) return 'entrambi';
@@ -90,10 +81,6 @@ function sideScore(days: SpotDay[], value: (d: SpotDay) => number | undefined): 
   const zones = [...new Set(days.map((d) => d.spot.zone))].map((z) => days.filter((d) => d.spot.zone === z));
   const medians = zones.map((z) => z.map(value).filter((x): x is number => x !== undefined)).filter((xs) => xs.length).map(median);
   return mean(medians);
-}
-
-function windLabel(w: WindSummary): string {
-  return w.kmh < PARAMS.lightWindKmh ? 'Vento debole' : `${w.name[0]?.toUpperCase()}${w.name.slice(1)} a ${w.kmh}\u00a0km/h`;
 }
 
 export function seaState(m: number): string {
@@ -268,16 +255,14 @@ export function dayVerdict(
 
   const airC = mean(temps.air);
   const seaC = temps.sea.length ? mean(temps.sea) : null;
-  const { reason, note } = buildReason(activity, kind, sides, wind, windLater, {
-    air: airC,
-    sea: seaC,
+  const note = dayNote(activity, kind, {
     rain: Math.max(0, ...temps.rain),
     storm: stormDay,
     bestCalm: Math.max(...days.map((d) => mean(d.hours.map((h) => h.calm)))),
   });
   const sun = sunDays ? { rise: sides.adriatico.best[0]?.sun ?? null, set: sides.ionio.best[0]?.sun ?? null } : null;
 
-  return { date, activity, kind, sides, ranking, wind, windLater, confidence, reason, note, warnings, temps: { airC, seaC }, hourly, sun };
+  return { date, activity, kind, sides, ranking, wind, windLater, confidence, note, warnings, temps: { airC, seaC }, hourly, sun };
 }
 
 // --- Alba sull'Adriatico, tramonto sullo Ionio: voto al cielo dell'ora giusta ---
@@ -299,38 +284,12 @@ function sunSpots(days: SpotDay[], date: string, sky: Map<string, SkyHour[]> | n
   return out;
 }
 
-// --- Motivo in poche parole ---
+// --- Nota del giorno: temporali, pioggia o freddo ---
 
-function buildReason(
-  activity: Activity,
-  kind: VerdictKind,
-  sides: Record<MainSide, SideSummary>,
-  wind: WindSummary,
-  windLater: WindSummary | null,
-  t: { air: number; sea: number | null; rain: number; bestCalm: number; storm: boolean },
-): { reason: string; note: NoteKind | null } {
-  const parts: string[] = [];
-  let note: NoteKind | null = null;
-  const windText = windLabel(wind);
-  const a = sides.adriatico.typicalWaveM;
-  const i = sides.ionio.typicalWaveM;
-  parts.push(`${windText}: Adriatico ${seaState(a)} (${formatWave(a)}), Ionio ${seaState(i)} (${formatWave(i)}).`);
-  if (windLater) parts.push(`Nel pomeriggio gira a ${windLater.name}.`);
-  if (t.storm && activity !== 'calm' && activity !== 'caves') {
-    note = 'temporali';
-    parts.push('Temporali previsti.');
-  } else if ((activity === 'walk' || activity === 'waves') && kind === 'nessuno' && curve(PARAMS.rainPenalty, t.rain) >= PARAMS.rainNotePenalty) {
-    note = 'pioggia';
-    parts.push('Pioggia prevista.');
-  } else if (activity === 'bath' && kind === 'nessuno' && t.bestCalm >= PARAMS.veryGoodScore) {
-    if (curve(PARAMS.rainPenalty, t.rain) >= PARAMS.rainNotePenalty) {
-      note = 'pioggia';
-      parts.push('Pioggia prevista.');
-    } else {
-      const sea = t.sea !== null ? `, acqua ${Math.round(t.sea)}°` : '';
-      note = 'freddo';
-      parts.push(`Troppo freddo per il bagno (aria ${Math.round(t.air)}°${sea}).`);
-    }
-  }
-  return { reason: parts.join(' '), note };
+function dayNote(activity: Activity, kind: VerdictKind, t: { rain: number; bestCalm: number; storm: boolean }): NoteKind | null {
+  if (t.storm && activity !== 'calm' && activity !== 'caves') return 'temporali';
+  const rainy = curve(PARAMS.rainPenalty, t.rain) >= PARAMS.rainNotePenalty;
+  if ((activity === 'walk' || activity === 'waves') && kind === 'nessuno' && rainy) return 'pioggia';
+  if (activity === 'bath' && kind === 'nessuno' && t.bestCalm >= PARAMS.veryGoodScore) return rainy ? 'pioggia' : 'freddo';
+  return null;
 }

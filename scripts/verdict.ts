@@ -1,5 +1,5 @@
 import { addDays, arg, readSpots, romeToday } from './cli.ts';
-import { warningText } from '../src/app/view-model.ts';
+import { explain, tempsLine, warningText } from '../src/app/view-model.ts';
 import { fetchForecasts } from '../src/data/openmeteo.ts';
 import { dayVerdict, type Verdict } from '../src/engine/verdict.ts';
 
@@ -7,7 +7,6 @@ import { dayVerdict, type Verdict } from '../src/engine/verdict.ts';
 
 const label = (iso: string) =>
   new Intl.DateTimeFormat('it-IT', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' }).format(new Date(`${iso}T12:00:00Z`));
-
 
 const start = arg('--date') ?? romeToday();
 const days = Number(arg('--days') ?? (arg('--date') ? 1 : 2));
@@ -25,7 +24,7 @@ const KIND: Record<Verdict['kind'], string> = {
 function print(v: Verdict, title: string) {
   const kind = v.kind === 'nessuno' && v.activity === 'bath' ? 'NIENTE BAGNO' : KIND[v.kind];
   console.log(`  ${title}: ${kind}   (Adriatico ${v.sides.adriatico.score}, Ionio ${v.sides.ionio.score}; affidabilità ${v.confidence})`);
-  console.log(`    ${v.reason}`);
+  console.log(`    ${explain(v)}${v.note === 'freddo' ? ` ${tempsLine(v)}` : ''}`);
   for (const w of v.warnings) console.log(`    ! ${warningText(w)}`);
 }
 

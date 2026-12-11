@@ -7,6 +7,8 @@ export const PARAMS = {
   shelterMinFactor: 0.2,
   angleMinFactor: 0.1,
   marineOffshoreKm: 4,
+  marineMinKm: 0.5,
+  marineFetchShare: 0.8,
 
   wavePenalty: [
     [0, 0],

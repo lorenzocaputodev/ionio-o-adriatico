@@ -149,6 +149,17 @@ describe('cache delle previsioni', () => {
     expect(((await res.json()) as ForecastPayload).fetchedAt).toBe('2026-12-10T08:00:00.000Z');
   });
 
+  it('dopo mezzanotte, se Open-Meteo non risponde, usa la copia di ieri', async () => {
+    const cache = new MemoryCache();
+    await call(cache, '2026-12-10T21:00:00Z', async () => payloadAt('2026-12-10T21:00:00.000Z'));
+    const res = await call(cache, '2026-12-10T23:10:00Z', async () => {
+      throw new Error('HTTP 500');
+    });
+    expect(res.status).toBe(200);
+    expect(res.headers.get('x-data-status')).toBe('stale');
+    expect(((await res.json()) as ForecastPayload).fetchedAt).toBe('2026-12-10T21:00:00.000Z');
+  });
+
   it('senza dati vecchi risponde 502', async () => {
     const res = await call(new MemoryCache(), '2026-12-10T08:00:00Z', async () => {
       throw new Error('HTTP 429');

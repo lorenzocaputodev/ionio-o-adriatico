@@ -26,8 +26,10 @@ function reply(body: string, status: 'fresh' | 'stale'): Response {
   });
 }
 
+const cacheKey = (request: Request, date: string) => new Request(new URL(`/__cache/forecast/v4/${date}`, request.url).toString());
+
 export async function handleForecast(request: Request, deps: ForecastDeps): Promise<Response> {
-  const key = new Request(new URL(`/__cache/forecast/v4/${romeDate(deps.now)}`, request.url).toString());
+  const key = cacheKey(request, romeDate(deps.now));
   const hit = await deps.cache.match(key);
   const age = hit ? deps.now.getTime() - Date.parse(hit.headers.get('x-fetched-at') ?? '') : Infinity;
   if (hit && age < FRESH_MS) return reply(await hit.text(), 'fresh');
@@ -41,7 +43,8 @@ export async function handleForecast(request: Request, deps: ForecastDeps): Prom
     deps.waitUntil(deps.cache.put(key, stored));
     return reply(body, 'fresh');
   } catch (err) {
-    if (hit) return reply(await hit.text(), 'stale');
+    const old = hit ?? (await deps.cache.match(cacheKey(request, romeDate(deps.now, -1))));
+    if (old) return reply(await old.text(), 'stale');
     console.error(err);
     return new Response(JSON.stringify({ error: 'Previsioni non disponibili' }), {
       status: 502,

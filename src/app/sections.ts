@@ -19,7 +19,7 @@ export function roleOf(sea: Sea, kind: VerdictKind): SeaRole {
   return kind === sea ? 'vince' : 'perde';
 }
 
-// --- Pezzi della schermata ---
+// --- Riquadri dei due mari ---
 
 export function duelBox(v: Verdict, sea: Sea): { reader: string; value: string; unit: string; word: string; tag: string; past?: boolean } {
   const l = state.lang;

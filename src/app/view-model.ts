@@ -415,7 +415,7 @@ export function explain(v: Verdict, lang: Lang = 'it'): string {
   const note = v.note ? `${NOTE[lang][v.note]} ` : '';
   if (v.activity === 'walk') return `${note}${wind}.${later}`;
   const period = v.activity === 'surf' && (v.kind === 'ionio' || v.kind === 'adriatico') ? v.sides[v.kind].typicalPeriodS : null;
-  const every = period ? (it ? ` Un’onda ogni ${period} secondi.` : ` One wave every ${period} seconds.`) : '';
+  const every = period ? (it ? ` Un’onda ogni ${period}\u00a0secondi.` : ` One wave every ${period}\u00a0seconds.`) : '';
   const skipper = v.activity === 'caves' ? (it ? ' Il percorso lo decide lo skipper in base al mare.' : ' The skipper picks the route to suit the sea.') : '';
   if ((v.kind !== 'ionio' && v.kind !== 'adriatico') || v.wind.kmh < PARAMS.lightWindKmh) return `${note}${wind}.${later}${skipper}${every}`;
   const counts = new Map<string, number>();

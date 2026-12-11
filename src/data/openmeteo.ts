@@ -26,7 +26,7 @@ interface Located {
 
 function marinePoint(spot: Spot, km: number = PARAMS.marineOffshoreKm): { lat: number; lon: number } {
   const ahead = fetchAt(spot.fetchKm, 10, spot.facingDeg);
-  const d = Math.max(0.5, Math.min(km, ahead * 0.8));
+  const d = Math.max(PARAMS.marineMinKm, Math.min(km, ahead * PARAMS.marineFetchShare));
   const r = (spot.facingDeg * Math.PI) / 180;
   return {
     lat: Math.round((spot.seaLat + (d * Math.cos(r)) / 110.574) * 1e4) / 1e4,
@@ -104,7 +104,8 @@ function mergeHours(spots: Spot[], weather: (Located | undefined)[], marine: (Lo
     w.time.forEach((time, k) => {
       const windKmh = pick('wind_speed_10m', k);
       const windFromDeg = pick('wind_direction_10m', k);
-      if (windKmh === null || windFromDeg === null) return;
+      const tempC = pick('temperature_2m', k);
+      if (windKmh === null || windFromDeg === null || tempC === null) return;
       const mk = mIndex.get(time);
       const mv = (name: string) => (m && mk !== undefined ? num(m[key(name)]?.[mk]) : null);
       const cloudsOf = (model: string) => ['cloud_cover_low', 'cloud_cover_mid', 'cloud_cover_high'].map((n) => num(w[`${key(n)}_${model}`]?.[k]));
@@ -117,7 +118,7 @@ function mergeHours(spots: Spot[], weather: (Located | undefined)[], marine: (Lo
         windFromDeg,
         precipMm: pick('precipitation', k) ?? 0,
         weatherCode: pick('weather_code', k) ?? 0,
-        tempC: pick('temperature_2m', k) ?? 20,
+        tempC,
         waveM: mv('wave_height'),
         waveFromDeg: mv('wave_direction'),
         wavePeriodS: mv('wave_period'),
@@ -131,7 +132,6 @@ function mergeHours(spots: Spot[], weather: (Located | undefined)[], marine: (Lo
   });
   return out;
 }
-
 
 // --- Previsioni archiviate: come le vedeva l'app 1-6 giorni prima ---
 
@@ -161,7 +161,7 @@ export async function fetchPastRuns(spots: Spot[], range: Range, leads: number[]
         range,
         { hourly },
       )}`,
-    );
+    ).catch(() => []);
     missing.forEach((i, k) => {
       if (retry[k]) marine[i] = retry[k];
     });
