@@ -3,6 +3,11 @@
   "version": "0.0.1",
   "private": true,
   "description": "Dove conviene andare oggi nel Salento, in base a vento e mare.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/lorenzocaputodev/ionio-o-adriatico.git"
+  },
   "type": "module",
   "engines": {
     "node": ">=24"

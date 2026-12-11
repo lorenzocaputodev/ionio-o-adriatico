@@ -8,3 +8,8 @@ data/raw/
 
 /test-results/
 /playwright-report/
+.env
+.env.*
+.dev.vars
+
+/docs/
