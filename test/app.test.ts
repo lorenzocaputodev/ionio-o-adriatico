@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { FRESH_MS, handleForecast, type CacheLike } from '../src/data/forecast-cache.ts';
 import { compactHours, isPayload, romeDate, type ForecastPayload } from '../src/data/forecast-payload.ts';
 import { pickSpots, type SpotDay } from '../src/engine/verdict.ts';
-import { choiceQuery, duelWave, hourSummary, verdictSentence, dayLabel, defaultActivity, defaultDay, readChoice, spotLine, timeLabel, updatedLabel } from '../src/app/view-model.ts';
+import { choiceQuery, duelWave, hourSummary, romeHour, verdictSentence, dayLabel, defaultActivity, defaultDay, readChoice, spotLine, timeLabel, updatedLabel } from '../src/app/view-model.ts';
 import type { HourForecast, Spot } from '../src/types.ts';
 
 // --- Spiagge da consigliare ---
@@ -193,5 +193,13 @@ describe('andamento orario', () => {
   it('onda sotto 5 cm: «<0,1»', () => {
     expect(duelWave(0.03)).toBe('<0,1');
     expect(duelWave(0.86)).toBe('0,9');
+  });
+});
+
+describe('ora di Roma per il segno «adesso»', () => {
+  it('in inverno Roma è un’ora avanti rispetto a UTC, in estate due', () => {
+    expect(romeHour(new Date('2026-12-10T09:00:00Z'))).toBe(10);
+    expect(romeHour(new Date('2026-07-10T09:00:00Z'))).toBe(11);
+    expect(romeHour(new Date('2026-12-10T23:30:00Z'))).toBe(0);
   });
 });

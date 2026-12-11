@@ -8,7 +8,7 @@ import { cap, SEA_NAME, seaWord, zoneLabel, type Sea } from './i18n.ts';
 import { mapSvg, type SeaRole } from './map.ts';
 import { reducedMotion } from './motion.ts';
 import { bottomText, closestSpot, MAX_MINUTES, minutesText, noneInReach, noneOfBottom, startLabel, suggestedSpots, type BottomFilter, type Reach } from './start.ts';
-import { algaeText, closedNote, confidenceLine, directionsUrl, duelWave, hourPhrase, hourSummary, needsOfficialLink, OFFICIAL_ALERTS_URL, shownWarnings, SKY, spotLine, resortsText, spotsHeading, timeLabel, updatedLabel, warningText, waveText, waterLine, waterSummary, waveTexture, windWord } from './view-model.ts';
+import { algaeText, closedNote, confidenceLine, directionsUrl, duelWave, hourPhrase, hourSummary, romeHour, needsOfficialLink, OFFICIAL_ALERTS_URL, shownWarnings, SKY, spotLine, resortsText, spotsHeading, timeLabel, updatedLabel, warningText, waveText, waterLine, waterSummary, waveTexture, windWord } from './view-model.ts';
 import type { InstallMode } from './install.ts';
 import { file, places, zoneName, SEAS, state, t, reach, esc, currentVerdict } from './state.ts';
 
@@ -62,7 +62,9 @@ export function hours(v: Verdict): string {
   const kinds = [...new Set(v.hourly.map((h) => h.kind))];
   const label = v.hourly.map((h) => `${t().hourWord} ${h.hour}: ${hourPhrase(h.kind, v.activity, l)}`).join(', ');
   const summary = hourSummary(v.hourly, v.activity, l) ?? (kinds.length === 1 && kinds[0] ? `${cap(hourPhrase(kinds[0], v.activity, l))} ${t().allDay}` : '');
-  const bars = v.hourly.map((h) => `<span class="ora ora-${h.kind}"><i></i><small>${h.hour}</small></span>`).join('');
+  const now = state.day === 0 ? romeHour(new Date()) : -1;
+  const when = (hour: number) => (hour < now ? ' ora-passata' : hour === now ? ' ora-adesso' : '');
+  const bars = v.hourly.map((h) => `<span class="ora ora-${h.kind}${when(h.hour)}"><i></i><small>${h.hour}</small></span>`).join('');
   const legend = kinds.map((k) => `<li><i class="ora-${k}"></i>${esc(hourPhrase(k, v.activity, l))}</li>`).join('');
   return `<section class="scheda ore" aria-labelledby="ore-titolo">
 <h2 id="ore-titolo">${t().hoursTitle}</h2>

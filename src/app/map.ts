@@ -57,13 +57,13 @@ export interface MapInput {
 }
 
 const PIN_TRIES = [
-  { turn: 0, len: 3.4 },
+  { turn: 0, len: 4 },
   { turn: 0, len: 9 },
   { turn: 35, len: 7 },
   { turn: -35, len: 7 },
   { turn: 0, len: 14 },
 ];
-const PIN_GAP = 5.8;
+const PIN_GAP = 6.8;
 
 function placePins(pins: MapPin[]): { pin: MapPin; q: { x: number; y: number } }[] {
   const placed: { pin: MapPin; q: { x: number; y: number } }[] = [];
@@ -81,7 +81,7 @@ function placePins(pins: MapPin[]): { pin: MapPin; q: { x: number; y: number } }
 
 function pin(d: MapPin, q: { x: number; y: number }): string {
   const p = xy(d.lat, d.lon);
-  return `<g class="pin" data-rank="${d.rank}"><line class="filo" x1="${f(p.x)}" y1="${f(p.y)}" x2="${f(q.x)}" y2="${f(q.y)}"/><circle class="punto" cx="${f(p.x)}" cy="${f(p.y)}" r="0.7"/><circle class="numero" cx="${f(q.x)}" cy="${f(q.y)}" r="2.6"/><text class="numero-testo" x="${f(q.x)}" y="${f(q.y + 1.1)}">${d.rank}</text></g>`;
+  return `<g class="pin" data-rank="${d.rank}"><line class="filo" x1="${f(p.x)}" y1="${f(p.y)}" x2="${f(q.x)}" y2="${f(q.y)}"/><circle class="punto" cx="${f(p.x)}" cy="${f(p.y)}" r="0.7"/><circle class="numero" cx="${f(q.x)}" cy="${f(q.y)}" r="2.6"/><text class="numero-testo" x="${f(q.x)}" y="${f(q.y)}">${d.rank}</text></g>`;
 }
 
 export function mapSvg(input: MapInput): string {
@@ -96,7 +96,7 @@ export function mapSvg(input: MapInput): string {
 ${overlay(input.adriatico.texture, `${RECT}${IONIO_AREA}`, 'fill-rule="evenodd"')}
 ${overlay(input.ionio.texture, IONIO_AREA)}
 <path class="terra" d="${COAST_LAND}"/>
-<circle class="citta" cx="${f(LECCE.x)}" cy="${f(LECCE.y)}" r="1"/><text class="citta-nome" x="${f(LECCE.x + 1.8)}" y="${f(LECCE.y + 1)}">Lecce</text>
+<circle class="citta" cx="${f(LECCE.x)}" cy="${f(LECCE.y)}" r="1"/><text class="citta-nome" x="${f(LECCE.x + 1.8)}" y="${f(LECCE.y)}">Lecce</text>
 ${pins.map((x) => pin(x.pin, x.q)).join('')}
 </svg>`;
 }

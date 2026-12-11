@@ -8,7 +8,7 @@ const COLS = 12;
 const ROWS = 4;
 
 function obstacles(svg: SVGSVGElement): { circles: Circle[]; boxes: DOMRect[] } {
-  const circles = [...svg.querySelectorAll<SVGCircleElement>('.pin circle, .citta')].map((c) => ({ x: c.cx.baseVal.value, y: c.cy.baseVal.value, r: c.r.baseVal.value + 0.6 }));
+  const circles = [...svg.querySelectorAll<SVGCircleElement>('.pin circle, .citta')].map((c) => ({ x: c.cx.baseVal.value, y: c.cy.baseVal.value, r: (parseFloat(getComputedStyle(c).r) || c.r.baseVal.value) + 0.6 }));
   const boxes = [...svg.querySelectorAll<SVGTextElement>('.citta-nome')].map((t) => t.getBBox());
   return { circles, boxes };
 }

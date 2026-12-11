@@ -542,6 +542,16 @@ h2 {
   font-size: var(--t-xs);
   font-variant-numeric: tabular-nums;
 }
+.ora-passata i {
+  opacity: 0.35;
+}
+.ora-adesso small {
+  padding: 0 0.3em;
+  border-radius: var(--r-pill);
+  background: var(--ink);
+  color: #fff;
+  font-weight: 700;
+}
 .ora-ionio i,
 i.ora-ionio {
   background: var(--io);
@@ -701,6 +711,7 @@ i.ora-nessuno {
   fill: var(--ink);
   font-size: 3px;
   font-family: inherit;
+  dominant-baseline: central;
 }
 .filo {
   stroke: var(--ink);
@@ -720,6 +731,18 @@ i.ora-nessuno {
   font-weight: 800;
   font-family: inherit;
   text-anchor: middle;
+  dominant-baseline: central;
+}
+@media (max-width: 599px) {
+  .numero {
+    r: 3.2px;
+  }
+  .numero-testo {
+    font-size: 3.9px;
+  }
+  .citta-nome {
+    font-size: 3.6px;
+  }
 }
 .pin {
   transform-box: fill-box;
@@ -749,9 +772,16 @@ i.ora-nessuno {
   font-size: var(--t-s);
 }
 .piede .sicurezza {
+  padding: 0.75rem 1rem;
+  border-radius: var(--r-box);
+  background: var(--scheda);
+  box-shadow: var(--ombra-scheda);
   color: var(--ink-2);
   font-size: var(--t-s);
-  font-weight: 600;
+}
+.piede .sicurezza a {
+  color: var(--ink);
+  font-weight: 700;
 }
 .piede a {
   color: inherit;
@@ -1075,9 +1105,39 @@ p.partenza-campo {
   margin-top: 0.3rem;
 }
 .testo-pagina a {
-  color: var(--ad);
+  color: var(--ad-testo);
 }
 .testo-pagina .titolo {
-  margin-top: 1rem;
-  font-size: 1.6rem;
+  margin-top: 0.75rem;
+  font-size: var(--t-xl);
+}
+.testo-pagina .marchio {
+  display: inline-block;
+  padding: 0.6rem 0;
+  color: var(--ink);
+  font-size: var(--t-l);
+  font-weight: 800;
+  font-stretch: 75%;
+  text-decoration: none;
+}
+.testo-pagina .indietro,
+.testo-pagina .azione {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-weight: 700;
+  text-decoration: none;
+}
+.testo-pagina .azione {
+  margin-top: 0.5rem;
+  color: var(--ad-testo);
+}
+.indietro::before {
+  content: '';
+  width: 0.45em;
+  height: 0.45em;
+  margin: 0 0.5em 0 0.15em;
+  border-left: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(45deg);
 }

@@ -465,6 +465,13 @@ export function hourPhrase(kind: VerdictKind, activity: Activity, lang: Lang = '
   return HOUR_PHRASE[lang][kind](activity);
 }
 
+let romeHourFormat: Intl.DateTimeFormat | null = null;
+
+export function romeHour(now: Date): number {
+  romeHourFormat ??= new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Rome', hour: '2-digit', hourCycle: 'h23' });
+  return Number(romeHourFormat.format(now));
+}
+
 export function hourSummary(hourly: HourVerdict[], activity: Activity, lang: Lang = 'it'): string | null {
   const first = hourly[0];
   if (!first) return null;
