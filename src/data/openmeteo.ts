@@ -11,7 +11,7 @@ export const MARINE_URL = 'https://marine-api.open-meteo.com/v1/marine';
 export const MAIN_MODEL = 'italia_meteo_arpae_icon_2i';
 export const ALT_MODEL = 'ecmwf_ifs025';
 const WEATHER_VARS = ['wind_speed_10m', 'wind_direction_10m', 'wind_gusts_10m', 'precipitation', 'weather_code', 'temperature_2m', 'cloud_cover_low', 'cloud_cover_mid', 'cloud_cover_high'];
-const MARINE_VARS = ['wave_height', 'wave_direction', 'wave_period', 'sea_surface_temperature'];
+const MARINE_VARS = ['wave_height', 'wave_direction', 'wave_period', 'swell_wave_height', 'swell_wave_period', 'sea_surface_temperature'];
 
 export interface Range {
   startDate: string;
@@ -137,6 +137,8 @@ function mergeHours(spots: Spot[], weather: (Located | undefined)[], marine: (Lo
         waveM: mv('wave_height'),
         waveFromDeg: mv('wave_direction'),
         wavePeriodS: mv('wave_period'),
+        swellM: mv('swell_wave_height'),
+        swellPeriodS: mv('swell_wave_period'),
         seaTempC: mv('sea_surface_temperature'),
         altWindKmh: alt('wind_speed_10m', k),
         altWindFromDeg: alt('wind_direction_10m', k),

@@ -2,7 +2,7 @@ import { angleDiff, bearingVector, vectorBearing } from '../geo/projection.ts';
 import type { HourForecast, Side, SkyHour, Spot } from '../types.ts';
 import { curve, PARAMS } from './params.ts';
 import { median, safetyWarnings, stormHours, type Warning } from './safety.ts';
-import { scoreHour, type HourScore } from './score.ts';
+import { scoreHour, surfPeriodS, type HourScore } from './score.ts';
 import { romeHour, seesSun, skyScore, skyWord, sunEvents, type SkyWord } from './sun.ts';
 import { windName } from './wind.ts';
 
@@ -99,7 +99,7 @@ function skyClass(code: number): SkyClass {
 }
 
 function periodOf(hours: HourForecast[]): number | null {
-  const ps = hours.map((h) => h.wavePeriodS).filter((p): p is number => p !== null);
+  const ps = hours.map(surfPeriodS).filter((p): p is number => p !== null);
   return ps.length ? mean(ps) : null;
 }
 

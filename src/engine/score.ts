@@ -34,10 +34,16 @@ export function localWaveM(spot: WaveSpot, h: HourForecast): number {
 
 // --- Surf: onda grande e lunga, vento che non la rovina ---
 
+export function surfPeriodS(h: HourForecast): number | null {
+  const swell = h.swellM != null && h.swellM >= PARAMS.surfSwellMinM && h.swellPeriodS != null ? h.swellPeriodS : null;
+  if (swell === null) return h.wavePeriodS;
+  return Math.max(swell, h.wavePeriodS ?? 0);
+}
+
 function surfScore(wave: number, h: HourForecast, wind: WindRelation): number {
   const size = curve(PARAMS.surfWave, wave);
   if (!size) return 0;
-  const period = curve(PARAMS.surfPeriodPenalty, h.wavePeriodS ?? PARAMS.surfUnknownPeriodS);
+  const period = curve(PARAMS.surfPeriodPenalty, surfPeriodS(h) ?? PARAMS.surfUnknownPeriodS);
   const onshore = curve(PARAMS.surfOnshorePenalty, h.windKmh);
   const windCost = wind === 'dal mare' ? onshore : wind === 'di lato' ? onshore / 2 : curve(PARAMS.surfOffshorePenalty, h.windKmh);
   return size - period - windCost;

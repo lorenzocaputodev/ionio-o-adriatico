@@ -49,6 +49,15 @@ describe('surf', () => {
   it('col temporale al massimo 5', () => {
     expect(scoreHour(alimini, hour({ waveM: 1.5, wavePeriodS: 9, weatherCode: 95 })).surf).toBeLessThanOrEqual(5);
   });
+  it('onda lunga (swell) di 0,8 m ogni 10 s sotto il mare di vento: conta il suo ritmo', () => {
+    const chop = scoreHour(alimini, hour({ waveM: 1.5, wavePeriodS: 4 })).surf;
+    const swell = scoreHour(alimini, hour({ waveM: 1.5, wavePeriodS: 4, swellM: 0.8, swellPeriodS: 10 })).surf;
+    expect(swell - chop).toBeGreaterThanOrEqual(25);
+  });
+  it('swell troppo piccolo (0,2 m) non cambia niente', () => {
+    const chop = scoreHour(alimini, hour({ waveM: 1.5, wavePeriodS: 4 })).surf;
+    expect(scoreHour(alimini, hour({ waveM: 1.5, wavePeriodS: 4, swellM: 0.2, swellPeriodS: 10 })).surf).toBe(chop);
+  });
 });
 
 describe('kite', () => {

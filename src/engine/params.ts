@@ -124,6 +124,7 @@ export const PARAMS = {
     [8, 0],
   ] as Curve,
   surfUnknownPeriodS: 6,
+  surfSwellMinM: 0.4,
   surfOnshorePenalty: [
     [10, 0],
     [20, 20],

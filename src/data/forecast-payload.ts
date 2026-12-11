@@ -55,6 +55,8 @@ export function compactHours(hours: HourForecast[]): HourForecast[] {
       waveM: rn(h.waveM, 2),
       waveFromDeg: rn(h.waveFromDeg, 0),
       wavePeriodS: rn(h.wavePeriodS, 1),
+      swellM: rn(h.swellM ?? null, 2),
+      swellPeriodS: rn(h.swellPeriodS ?? null, 1),
       seaTempC: rn(h.seaTempC, 1),
       altWindKmh: rn(h.altWindKmh, 1),
       altWindFromDeg: rn(h.altWindFromDeg, 0),

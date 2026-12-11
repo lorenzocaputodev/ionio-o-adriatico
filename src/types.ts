@@ -50,6 +50,8 @@ export interface HourForecast {
   waveM: number | null;
   waveFromDeg: number | null;
   wavePeriodS: number | null;
+  swellM?: number | null;
+  swellPeriodS?: number | null;
   seaTempC: number | null;
   altWindKmh: number | null;
   altWindFromDeg: number | null;
