@@ -36,3 +36,17 @@ describe('intestazioni di sicurezza', () => {
     expect(readFileSync('vite.config.ts', 'utf8')).toContain("'404.html'");
   });
 });
+
+// --- Anteprima del link nei messaggi (Open Graph) ---
+
+describe('anteprima del link', () => {
+  it('titolo, frase e immagine 1200×630 con indirizzo completo', () => {
+    const html = readFileSync('index.html', 'utf8');
+    const meta = (p: string) => html.match(new RegExp(`property="${p}" content="([^"]+)"`))?.[1];
+    expect(meta('og:title')).toBe('Ionio o Adriatico?');
+    expect(meta('og:description')).toMatch(/Salento/);
+    expect(meta('og:image')).toBe('https://ionioadriatico.pages.dev/og.png');
+    const png = readFileSync('public/og.png');
+    expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([1200, 630]);
+  });
+});
