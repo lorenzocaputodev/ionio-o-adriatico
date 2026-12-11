@@ -61,7 +61,7 @@ export function hours(v: Verdict): string {
   const summary = hourSummary(v.hourly, v.activity, l) ?? (kinds.length === 1 && kinds[0] ? `${cap(hourPhrase(kinds[0], v.activity, l))} ${t().allDay}` : '');
   const bars = v.hourly.map((h) => `<span class="ora ora-${h.kind}"><i></i><small>${h.hour}</small></span>`).join('');
   const legend = kinds.map((k) => `<li><i class="ora-${k}"></i>${esc(hourPhrase(k, v.activity, l))}</li>`).join('');
-  return `<section class="ore" aria-labelledby="ore-titolo">
+  return `<section class="scheda ore" aria-labelledby="ore-titolo">
 <h2 id="ore-titolo">${t().hoursTitle}</h2>
 <div class="barre" role="img" aria-label="${esc(label)}">${bars}</div>
 ${kinds.length > 1 ? `<ul class="legenda">${legend}</ul>` : ''}

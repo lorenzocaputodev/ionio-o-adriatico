@@ -7,17 +7,37 @@
   --ink-2: #2a3d4a;
   --mute: #526370;
   --linea: #e2e9ed;
+  --divisore: #eef2f4;
+  --bordo: #c9d5dc;
+  --tinta-ad: #edf3fd;
   --io: #0b847b;
   --ad: #2f6fdb;
   --grigio: #5f7180;
   --io-mappa: #16a99f;
   --ad-mappa: #3b7be0;
   --grigio-mappa: #8ea0ae;
+  --mare-attesa: #dfe7ec;
   --terra: #f1ede4;
   --avviso: #fff1c7;
   --avviso-ink: #5a3e00;
   --avviso-forte: #d18f00;
-  --raggio: 20px;
+
+  --t-xs: 0.8rem;
+  --t-s: 0.875rem;
+  --t-m: 1rem;
+  --t-l: 1.125rem;
+  --t-xl: 1.625rem;
+  --t-2xl: 1.75rem;
+
+  --r-card: 20px;
+  --r-box: 12px;
+  --r-pill: 999px;
+
+  --spazio-sezione: 1.25rem;
+  --ombra-scheda: 0 1px 0 var(--linea), 0 1px 3px rgba(15, 36, 51, 0.05);
+  --veloce: 160ms;
+  --medio: 240ms;
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
   color-scheme: light;
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
@@ -39,7 +59,7 @@ body {
   background: var(--fondo);
   color: var(--ink);
   font-family: 'Archivo Variable', system-ui, sans-serif;
-  font-size: 1rem;
+  font-size: var(--t-m);
   line-height: 1.45;
   -webkit-tap-highlight-color: transparent;
   -webkit-font-smoothing: antialiased;
@@ -86,7 +106,7 @@ a {
   top: -4rem;
   z-index: 2;
   padding: 0.6rem 1rem;
-  border-radius: 999px;
+  border-radius: var(--r-pill);
   background: var(--ink);
   color: #fff;
 }
@@ -97,7 +117,7 @@ a {
 /* --- Testata: giorno e attività --- */
 
 .titolo {
-  font-size: 1.75rem;
+  font-size: var(--t-2xl);
   font-weight: 800;
   font-stretch: 75%;
   letter-spacing: -0.01em;
@@ -125,7 +145,7 @@ a {
   background: none;
   color: var(--mute);
   font: inherit;
-  font-size: 0.9rem;
+  font-size: var(--t-s);
   text-decoration: underline;
   text-underline-offset: 3px;
   cursor: pointer;
@@ -139,7 +159,7 @@ a {
 .data {
   margin-top: 0.125rem;
   color: var(--mute);
-  font-size: 0.9rem;
+  font-size: var(--t-s);
 }
 
 .giorni,
@@ -180,7 +200,7 @@ a {
   background: none;
   color: var(--mute);
   font: inherit;
-  font-size: 1rem;
+  font-size: var(--t-m);
   cursor: pointer;
 }
 .giorni button[aria-pressed='true'] {
@@ -191,7 +211,7 @@ a {
 
 .attivita-titolo {
   margin-top: 0.875rem;
-  font-size: 0.95rem;
+  font-size: var(--t-m);
   font-weight: 700;
 }
 .attivita {
@@ -206,12 +226,12 @@ a {
   white-space: nowrap;
   min-height: 44px;
   padding: 0 1rem;
-  border: 1px solid #c9d5dc;
-  border-radius: 999px;
+  border: 1px solid var(--bordo);
+  border-radius: var(--r-pill);
   background: var(--scheda);
   color: var(--ink);
   font: inherit;
-  font-size: 0.95rem;
+  font-size: var(--t-m);
   cursor: pointer;
 }
 .attivita svg {
@@ -223,7 +243,7 @@ a {
   min-height: 2.6em;
   margin-top: 0.5rem;
   color: var(--ink-2);
-  font-size: 0.9rem;
+  font-size: var(--t-s);
   text-wrap: pretty;
 }
 .attivita button[aria-pressed='true'] {
@@ -241,7 +261,7 @@ a {
     border-color: var(--ink);
   }
   .spiaggia-link:hover {
-    background: #edf3fd;
+    background: var(--tinta-ad);
   }
 }
 
@@ -313,8 +333,8 @@ main:focus {
 /* --- Verdetto --- */
 
 .verdetto {
-  margin-top: 1.125rem;
-  font-size: 1.6rem;
+  margin-top: var(--spazio-sezione);
+  font-size: var(--t-xl);
   font-weight: 700;
   font-stretch: 85%;
   line-height: 1.15;
@@ -344,7 +364,7 @@ main:focus {
 .fiducia {
   margin-top: 0.5rem;
   color: var(--mute);
-  font-size: 0.875rem;
+  font-size: var(--t-s);
 }
 .fiducia summary {
   display: inline-flex;
@@ -386,7 +406,7 @@ main:focus {
   min-height: 44px;
   padding: 0 1.125rem;
   border: 0;
-  border-radius: 999px;
+  border-radius: var(--r-pill);
   background: var(--ink);
   color: #fff;
   font: inherit;
@@ -404,17 +424,17 @@ main:focus {
 }
 .condividi-msg {
   color: var(--avviso-ink);
-  font-size: 0.875rem;
+  font-size: var(--t-s);
 }
 .fiducia-indicativa,
 .fiducia-bassa,
 .avviso {
   margin-top: 0.75rem;
   padding: 0.625rem 0.875rem;
-  border-radius: 14px;
+  border-radius: var(--r-box);
   background: var(--avviso);
   color: var(--avviso-ink);
-  font-size: 0.95rem;
+  font-size: var(--t-m);
   font-weight: 600;
   text-wrap: pretty;
 }
@@ -434,7 +454,7 @@ main:focus {
 .avviso-link {
   margin-top: 0.375rem;
   color: var(--avviso-ink);
-  font-size: 0.875rem;
+  font-size: var(--t-s);
 }
 .avviso-link a {
   color: inherit;
@@ -446,7 +466,7 @@ main:focus {
   min-height: 44px;
   padding: 0 1.25rem;
   border: 0;
-  border-radius: 999px;
+  border-radius: var(--r-pill);
   background: var(--ink);
   color: #fff;
   font: inherit;
@@ -457,10 +477,10 @@ main:focus {
 /* --- Ora per ora --- */
 
 .ore {
-  margin-top: 1.25rem;
+  padding: 0.875rem 1rem 1rem;
 }
 h2 {
-  font-size: 1.05rem;
+  font-size: var(--t-l);
   font-weight: 700;
   font-stretch: 85%;
 }
@@ -481,11 +501,11 @@ h2 {
   display: block;
   width: 100%;
   height: 12px;
-  border-radius: 6px;
+  border-radius: var(--r-pill);
 }
 .ora small {
   color: var(--mute);
-  font-size: 0.75rem;
+  font-size: var(--t-xs);
   font-variant-numeric: tabular-nums;
 }
 .ora-ionio i,
@@ -511,7 +531,7 @@ i.ora-nessuno {
   margin-top: 0.375rem;
   padding: 0;
   list-style: none;
-  font-size: 0.85rem;
+  font-size: var(--t-s);
   color: var(--ink-2);
 }
 .legenda li {
@@ -522,7 +542,7 @@ i.ora-nessuno {
 .legenda i {
   width: 14px;
   height: 10px;
-  border-radius: 5px;
+  border-radius: var(--r-pill);
 }
 .ore-sintesi {
   margin-top: 0.375rem;
@@ -532,10 +552,10 @@ i.ora-nessuno {
 /* --- Schede --- */
 
 .scheda {
-  margin-top: 1.25rem;
-  border-radius: var(--raggio);
+  margin-top: var(--spazio-sezione);
+  border-radius: var(--r-card);
   background: var(--scheda);
-  box-shadow: 0 1px 0 var(--linea), 0 1px 3px rgba(15, 36, 51, 0.05);
+  box-shadow: var(--ombra-scheda);
 }
 
 .spiagge {
@@ -552,7 +572,7 @@ i.ora-nessuno {
   align-items: center;
   gap: 0.75rem;
   padding: 0.5rem 0;
-  border-top: 1px solid #eef2f4;
+  border-top: 1px solid var(--divisore);
 }
 .num {
   display: grid;
@@ -562,7 +582,7 @@ i.ora-nessuno {
   border: 1.5px solid var(--ink);
   border-radius: 50%;
   color: var(--ink);
-  font-size: 0.8rem;
+  font-size: var(--t-xs);
   font-weight: 800;
 }
 .spiaggia-testo {
@@ -573,7 +593,7 @@ i.ora-nessuno {
 }
 .spiaggia-info {
   color: var(--mute);
-  font-size: 0.875rem;
+  font-size: var(--t-s);
 }
 .spiaggia-link {
   display: flex;
@@ -581,7 +601,7 @@ i.ora-nessuno {
   gap: 0.125rem;
   min-height: 44px;
   padding: 0 0.25rem 0 0.75rem;
-  border-radius: 999px;
+  border-radius: var(--r-pill);
   color: var(--ad);
   font-weight: 700;
   text-decoration: none;
@@ -625,7 +645,7 @@ i.ora-nessuno {
   fill: var(--grigio-mappa);
 }
 .mare.mare-attesa {
-  fill: #dfe7ec;
+  fill: var(--mare-attesa);
 }
 .onda {
   fill: none;
@@ -685,7 +705,7 @@ i.ora-nessuno {
 .piede {
   margin-top: 1.5rem;
   color: var(--mute);
-  font-size: 0.8rem;
+  font-size: var(--t-xs);
 }
 .piede p + p {
   margin-top: 0.375rem;
@@ -693,22 +713,22 @@ i.ora-nessuno {
 .installa button {
   min-height: 44px;
   padding: 0 1rem;
-  border: 1px solid #c9d5dc;
-  border-radius: 999px;
+  border: 1px solid var(--bordo);
+  border-radius: var(--r-pill);
   background: var(--scheda);
   color: var(--ink);
   font: inherit;
-  font-size: 0.9rem;
+  font-size: var(--t-s);
   font-weight: 600;
   cursor: pointer;
 }
 .installa-aiuto {
   color: var(--ink-2);
-  font-size: 0.875rem;
+  font-size: var(--t-s);
 }
 .piede .sicurezza {
   color: var(--ink-2);
-  font-size: 0.875rem;
+  font-size: var(--t-s);
   font-weight: 600;
 }
 .piede a {
@@ -815,11 +835,11 @@ i.ora-nessuno {
   margin-right: -0.5rem;
   padding: 0 0.5rem;
   border: 0;
-  border-radius: 999px;
+  border-radius: var(--r-pill);
   background: none;
   color: var(--ad);
   font: inherit;
-  font-size: 0.9rem;
+  font-size: var(--t-s);
   font-weight: 700;
   text-align: right;
   cursor: pointer;
@@ -841,13 +861,13 @@ i.ora-nessuno {
 .partenza {
   margin: 0.25rem 0 0.75rem;
   padding: 0.875rem;
-  border-radius: 14px;
+  border-radius: var(--r-box);
   background: var(--fondo);
 }
 .partenza-campo {
   display: block;
   color: var(--ink-2);
-  font-size: 0.875rem;
+  font-size: var(--t-s);
   font-weight: 600;
 }
 .partenza-campo + .partenza-tempo {
@@ -867,23 +887,23 @@ p.partenza-campo {
   min-width: 0;
   min-height: 44px;
   padding: 0 0.75rem;
-  border: 1px solid #c9d5dc;
-  border-radius: 12px;
+  border: 1px solid var(--bordo);
+  border-radius: var(--r-box);
   background: var(--scheda);
   color: var(--ink);
   font: inherit;
-  font-size: 1rem;
+  font-size: var(--t-m);
 }
 .partenza-gps,
 .partenza-tempo button {
   min-height: 44px;
   padding: 0 0.875rem;
-  border: 1px solid #c9d5dc;
-  border-radius: 999px;
+  border: 1px solid var(--bordo);
+  border-radius: var(--r-pill);
   background: var(--scheda);
   color: var(--ink);
   font: inherit;
-  font-size: 0.9rem;
+  font-size: var(--t-s);
   cursor: pointer;
 }
 .partenza-tempo {
@@ -902,30 +922,30 @@ p.partenza-campo {
 }
 .partenza-msg:not(:empty) {
   margin-top: 0.5rem;
-  font-size: 0.875rem;
+  font-size: var(--t-s);
   font-weight: 600;
 }
 .partenza-nota {
   margin-top: 0.75rem;
   color: var(--mute);
-  font-size: 0.8rem;
+  font-size: var(--t-xs);
 }
 .spiagge-nota {
   margin: 0.25rem 0 0.5rem;
   color: var(--ink-2);
-  font-size: 0.9rem;
+  font-size: var(--t-s);
 }
 .spiaggia-acqua {
   margin-top: 0.125rem;
   color: var(--mute);
-  font-size: 0.8rem;
+  font-size: var(--t-xs);
 }
 .acqua-nota {
   margin: 0.25rem 0 0.75rem;
   padding-top: 0.625rem;
-  border-top: 1px solid #eef2f4;
+  border-top: 1px solid var(--divisore);
   color: var(--mute);
-  font-size: 0.8rem;
+  font-size: var(--t-xs);
 }
 .spiaggia-acqua.fuori {
   color: var(--avviso-ink);
@@ -939,7 +959,7 @@ p.partenza-campo {
 
 @media (hover: hover) {
   .partenza-btn:hover {
-    background: #edf3fd;
+    background: var(--tinta-ad);
   }
   .partenza-gps:hover,
   .partenza-tempo button:hover {
@@ -955,7 +975,7 @@ p.partenza-campo {
 }
 .testo-pagina h2 {
   margin-top: 1.75rem;
-  font-size: 1.05rem;
+  font-size: var(--t-l);
   font-weight: 700;
 }
 .testo-pagina p,
