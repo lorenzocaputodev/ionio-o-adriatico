@@ -110,9 +110,22 @@ export function fadeSeas(map: HTMLElement, prev: Snapshot): void {
 
 // --- Pannello che si apre e si chiude ---
 
+const BOX = ['paddingTop', 'paddingBottom', 'marginTop', 'marginBottom'] as const;
+
+function panelFrames(el: HTMLElement): Keyframe[] {
+  const cs = getComputedStyle(el);
+  const open: Keyframe = { height: `${el.getBoundingClientRect().height}px`, opacity: 1 };
+  const shut: Keyframe = { height: '0px', opacity: 0 };
+  for (const k of BOX) {
+    open[k] = cs[k];
+    shut[k] = '0px';
+  }
+  return [shut, open];
+}
+
 export function openPanel(el: HTMLElement | null): void {
   if (!el || reducedMotion()) return;
-  el.animate([{ height: '0px', opacity: 0 }, { height: `${el.offsetHeight}px`, opacity: 1 }], { duration: 240, easing: EASE });
+  el.animate(panelFrames(el), { duration: 240, easing: EASE });
 }
 
 export function closePanel(el: HTMLElement | null, done: () => void): void {
@@ -123,7 +136,7 @@ export function closePanel(el: HTMLElement | null, done: () => void): void {
     called = true;
     done();
   };
-  el.animate([{ height: `${el.offsetHeight}px`, opacity: 1, marginTop: '0.25rem', marginBottom: '0.75rem' }, { height: '0px', opacity: 0, marginTop: '0px', marginBottom: '0px' }], { duration: 200, easing: EASE, fill: 'forwards' }).finished.then(once, once);
+  el.animate(panelFrames(el).reverse(), { duration: 200, easing: EASE, fill: 'forwards' }).finished.then(once, once);
   setTimeout(once, 320);
 }
 

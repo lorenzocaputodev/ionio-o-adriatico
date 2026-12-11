@@ -29,6 +29,26 @@ test('il pannello «Da dove parti?» si apre e si richiude', async ({ page }) =>
   await expect(toggle).toHaveAttribute('aria-expanded', 'false');
 });
 
+test('il pannello non fa saltare la pagina né all\'inizio dell\'apertura né alla fine della chiusura', async ({ page }) => {
+  await openPage(page, '?giorno=oggi&attivita=bagno');
+  const below = () => page.evaluate(() => document.querySelector('.fondo')!.getBoundingClientRect().top - document.querySelector('.spiagge')!.getBoundingClientRect().top);
+  const clickAt = (end: boolean) =>
+    page.evaluate((end) => {
+      document.getElementById('partenza-btn')!.click();
+      const anim = document.getElementById('partenza')!.getAnimations()[0]!;
+      anim.pause();
+      anim.currentTime = end ? Number(anim.effect!.getComputedTiming().duration) - 1 : 0;
+      const top = document.querySelector('.fondo')!.getBoundingClientRect().top - document.querySelector('.spiagge')!.getBoundingClientRect().top;
+      anim.finish();
+      return top;
+    }, end);
+  const closed = await below();
+  expect(Math.abs((await clickAt(false)) - closed)).toBeLessThan(1);
+  await expect(page.locator('#partenza')).toBeVisible();
+  expect(Math.abs((await clickAt(true)) - closed)).toBeLessThan(1);
+  await expect(page.locator('#partenza')).toHaveCount(0);
+});
+
 test('la lineetta sotto il giorno segue il giorno scelto', async ({ page }) => {
   await openPage(page, '?giorno=oggi&attivita=bagno');
   await page.locator('#giorno-2').click();
