@@ -10,7 +10,7 @@ import { placeFigures } from './figures.ts';
 import { closePanel, countSeas, dropPins, fadeSeas, onMotionChange, openPanel, playAfterRender, snapshot } from './motion.ts';
 import { geoErrorText, nearestPlace, readBottom } from './start.ts';
 import { activityIcon } from './icons.ts';
-import { activityHint, choiceQuery, chipMonth, dayChip, dayLabel, explain, tempsLine, verdictSentence, waveTexture } from './view-model.ts';
+import { activityHint, cardSpotLine, choiceQuery, chipMonth, dayChip, dayLabel, explain, tempsLine, verdictSentence, waveTexture } from './view-model.ts';
 import { places, placesReady, STORE_KEY, START_KEY, LANG_KEY, BOTTOM_KEY, state, t, reach, esc, safeSet, currentVerdict, type State } from './state.ts';
 import { roleOf, duelBox, shownSpots, hours, warningsBlock, spotsList, mapWaiting, mapCard, footer, fiducia } from './sections.ts';
 
@@ -296,7 +296,7 @@ function cardData(v: Verdict): CardData {
     pins: top.map((d, i) => ({ lat: d.spot.lat, lon: d.spot.lon, facingDeg: d.spot.facingDeg, rank: i + 1 })),
     sentence: verdictSentence(v.kind, v.activity, state.day, l, new Date(), v.sun),
     highlight: winner ? { word: SEA_NAME[l][winner], color: CARD_TEXT[winner] } : null,
-    spot: first ? `${u.cardWhere} ${first.spot.name}` : null,
+    spot: first ? cardSpotLine(v.kind, v.activity, first.spot.name, l) : null,
     site: location.host || 'ionioadriatico.pages.dev',
     credit: u.cardCredit,
   };

@@ -319,6 +319,11 @@ export function spotsHeading(kind: VerdictKind, activity: Activity, lang: Lang =
   return HEADING[lang][activity][kind === 'nessuno' ? 1 : 0];
 }
 
+export function cardSpotLine(kind: VerdictKind, activity: Activity, name: string, lang: Lang = 'it'): string {
+  const label = kind === 'nessuno' ? spotsHeading(kind, activity, lang) : lang === 'it' ? 'Dove' : 'Where';
+  return `${label}: ${name}`;
+}
+
 // --- Cosa fa ogni attività, in una riga ---
 
 const HINT: Record<Lang, Record<Activity, string>> = {

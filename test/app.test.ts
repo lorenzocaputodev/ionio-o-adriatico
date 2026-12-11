@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { FRESH_MS, handleForecast, type CacheLike } from '../src/data/forecast-cache.ts';
 import { compactHours, isPayload, romeDate, type ForecastPayload } from '../src/data/forecast-payload.ts';
 import { pickSpots, type SpotDay } from '../src/engine/verdict.ts';
-import { choiceQuery, duelWave, hourSummary, romeHour, verdictSentence, dayLabel, defaultActivity, defaultDay, readChoice, spotLine, timeLabel, updatedLabel } from '../src/app/view-model.ts';
+import { cardSpotLine, choiceQuery, duelWave, hourSummary, romeHour, verdictSentence, dayLabel, defaultActivity, defaultDay, readChoice, spotLine, timeLabel, updatedLabel } from '../src/app/view-model.ts';
 import type { HourForecast, Spot } from '../src/types.ts';
 
 // --- Spiagge da consigliare ---
@@ -201,5 +201,16 @@ describe('ora di Roma per il segno «adesso»', () => {
     expect(romeHour(new Date('2026-12-10T09:00:00Z'))).toBe(10);
     expect(romeHour(new Date('2026-07-10T09:00:00Z'))).toBe(11);
     expect(romeHour(new Date('2026-12-10T23:30:00Z'))).toBe(0);
+  });
+});
+
+describe('riga della spiaggia sulla card', () => {
+  it('con un verdetto dice semplicemente dove', () => {
+    expect(cardSpotLine('ionio', 'bath', 'Punta Pizzo')).toBe('Dove: Punta Pizzo');
+    expect(cardSpotLine('adriatico', 'calm', 'Otranto', 'en')).toBe('Where: Otranto');
+  });
+  it('quando nessun mare va bene dice a cosa serve la spiaggia', () => {
+    expect(cardSpotLine('nessuno', 'bath', 'Punta Pizzo')).toBe('Il mare più calmo, per una passeggiata: Punta Pizzo');
+    expect(cardSpotLine('nessuno', 'bath', 'Punta Pizzo', 'en')).toBe('The calmest sea, for a walk: Punta Pizzo');
   });
 });
