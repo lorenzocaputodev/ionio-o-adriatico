@@ -7,7 +7,7 @@ import { drawCard, type CardBox, type CardData } from './card.ts';
 import { cap, SEA_NAME, type Sea } from './i18n.ts';
 import { inAppBrowser, installMode, isIos, type InstallPromptEvent } from './install.ts';
 import { placeFigures } from './figures.ts';
-import { countSeas, dropPins, onMotionChange, playAfterRender, snapshot } from './motion.ts';
+import { closePanel, countSeas, dropPins, fadeSeas, onMotionChange, openPanel, playAfterRender, snapshot } from './motion.ts';
 import { geoErrorText, nearestPlace, readBottom } from './start.ts';
 import { activityIcon } from './icons.ts';
 import { activityHint, choiceQuery, chipMonth, dayChip, dayLabel, explain, tempsLine, verdictSentence } from './view-model.ts';
@@ -27,7 +27,7 @@ function dayRow(): void {
     const month = chipMonth(i, state.lang, now);
     const hidden = month ? `<span class="solo-lettori"> ${esc(month)}</span>` : '';
     return `<button type="button" id="giorno-${i}" data-day="${i}" aria-pressed="false">${esc(dayChip(i, state.lang, now))}${hidden}</button>`;
-  }).join('');
+  }).join('') + '<span class="giorni-segno" aria-hidden="true"></span>';
 }
 
 function activityRow(): void {
@@ -46,6 +46,16 @@ function reveal(rowSel: string, btnId: string): void {
   if (b.right > r.right) row.scrollLeft += b.right - r.right + 32;
   else if (b.left < r.left) row.scrollLeft -= r.left - b.left + 32;
   fadeRows();
+}
+
+function moveDayMark(): void {
+  const row = document.querySelector<HTMLElement>('.giorni');
+  const mark = row?.querySelector<HTMLElement>('.giorni-segno');
+  const btn = row?.querySelector<HTMLElement>('[aria-pressed="true"]');
+  if (!row || !mark || !btn) return;
+  mark.style.setProperty('--x', `${btn.offsetLeft}px`);
+  mark.style.setProperty('--w', `${btn.offsetWidth}px`);
+  if (!row.classList.contains('pronto')) requestAnimationFrame(() => row.classList.add('pronto'));
 }
 
 function fadeRows(): void {
@@ -74,6 +84,7 @@ function header(): void {
   set('#attivita-spiega', activityHint(state.activity, state.lang));
   document.getElementById('mappa-area')?.setAttribute('aria-label', u.map);
   for (const b of document.querySelectorAll<HTMLButtonElement>('[data-day]')) b.setAttribute('aria-pressed', String(Number(b.dataset.day) === state.day));
+  moveDayMark();
   for (const b of document.querySelectorAll<HTMLButtonElement>('[data-activity]')) b.setAttribute('aria-pressed', String(b.dataset.activity === state.activity));
   set('#data', dayLabel(romeDate(new Date(), state.day), state.lang));
   document.getElementById('data')?.toggleAttribute('hidden', state.day > 1);
@@ -138,6 +149,7 @@ ${spotsList(v)}`;
     placeFigures(mapArea.querySelector('.mappa-box'));
     if (pins || mapIdle || shownKey === '') dropPins(mapArea);
     countSeas(mapArea, prev);
+    fadeSeas(mapArea, prev);
     shownKey = map;
     mapIdle = false;
   }
@@ -223,9 +235,17 @@ document.addEventListener('click', (e) => {
   const el = (e.target as HTMLElement).closest<HTMLElement>('[data-start-toggle],[data-start-gps],[data-start-max]');
   if (!el) return;
   if (el.hasAttribute('data-start-toggle')) {
-    state.startOpen = !state.startOpen;
     state.startMsg = '';
-    render();
+    if (state.startOpen) {
+      closePanel(document.getElementById('partenza'), () => {
+        state.startOpen = false;
+        render();
+      });
+    } else {
+      state.startOpen = true;
+      render();
+      openPanel(document.getElementById('partenza'));
+    }
   } else if (el.hasAttribute('data-start-gps')) locate();
   else setStart(state.start.place, el.dataset.startMax ? Number(el.dataset.startMax) : null);
 });
@@ -247,7 +267,11 @@ document.addEventListener('change', (e) => {
 });
 
 for (const row of document.querySelectorAll('.giorni, .attivita')) row.addEventListener('scroll', fadeRows, { passive: true });
-addEventListener('resize', fadeRows);
+addEventListener('resize', () => {
+  fadeRows();
+  moveDayMark();
+});
+void document.fonts?.ready.then(moveDayMark);
 
 // --- Card da condividere ---
 

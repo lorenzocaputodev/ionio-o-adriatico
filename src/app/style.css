@@ -213,7 +213,25 @@ a {
 .giorni button[aria-pressed='true'] {
   color: var(--ink);
   font-weight: 700;
-  box-shadow: inset 0 -3px var(--ink);
+}
+.giorni {
+  position: relative;
+}
+.giorni-segno {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: var(--w, 0);
+  height: 3px;
+  border-radius: 3px 3px 0 0;
+  background: var(--ink);
+  transform: translateX(var(--x, 0));
+  pointer-events: none;
+}
+.giorni.pronto .giorni-segno {
+  transition:
+    transform var(--medio) var(--ease),
+    width var(--medio) var(--ease);
 }
 
 .attivita-titolo {
@@ -391,6 +409,7 @@ main:focus {
   border-right: 1.5px solid currentColor;
   border-bottom: 1.5px solid currentColor;
   transform: translateY(-0.15em) rotate(45deg);
+  transition: transform var(--medio) var(--ease);
 }
 .fiducia[open] summary::after {
   transform: translateY(0.1em) rotate(-135deg);
@@ -707,7 +726,7 @@ i.ora-nessuno {
 }
 .pin .numero,
 .pin .numero-testo {
-  transition: fill 0.2s;
+  transition: fill var(--veloce);
 }
 .pin.acceso .numero {
   fill: var(--ink);
@@ -738,13 +757,47 @@ i.ora-nessuno {
   color: inherit;
 }
 
+/* --- Risposta al tocco --- */
+
+.giorni button,
+.attivita button,
+.partenza-tempo button,
+.lingua,
+.azione,
+.partenza-btn,
+.spiaggia-link {
+  transition:
+    background-color var(--veloce),
+    border-color var(--veloce),
+    color var(--veloce),
+    transform var(--veloce) var(--ease);
+}
+.giorni button:active,
+.attivita button:active,
+.partenza-tempo button:active,
+.lingua:active,
+.azione:active,
+.partenza-btn:active,
+.spiaggia-link:active {
+  transform: scale(0.96);
+}
+
 /* --- Movimento ridotto --- */
 
 @media (prefers-reduced-motion: reduce) {
-  .pin .numero,
-  .pin .numero-testo,
-  .partenza-btn::after {
-    transition: none;
+  *,
+  *::before,
+  *::after {
+    transition: none !important;
+  }
+  .giorni button:active,
+  .attivita button:active,
+  .partenza-tempo button:active,
+  .lingua:active,
+  .azione:active,
+  .partenza-btn:active,
+  .spiaggia-link:active {
+    transform: none;
   }
 }
 
@@ -856,12 +909,13 @@ i.ora-nessuno {
   border-right: 2px solid currentColor;
   border-bottom: 2px solid currentColor;
   transform: translateY(-0.2em) rotate(45deg);
-  transition: transform 0.2s;
+  transition: transform var(--medio) var(--ease);
 }
 .partenza-btn[aria-expanded='true']::after {
   transform: translateY(0.05em) rotate(-135deg);
 }
 .partenza {
+  overflow: hidden;
   margin: 0.25rem 0 0.75rem;
   padding: 0.875rem;
   border-radius: var(--r-box);

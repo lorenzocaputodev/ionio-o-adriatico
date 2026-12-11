@@ -11,6 +11,7 @@ const EASE = 'cubic-bezier(.2,.8,.2,1)';
 export interface Snapshot {
   waiting: boolean;
   values: Map<string, string>;
+  fills: Map<string, string>;
   texts: string;
   hours: string;
   spots: string;
@@ -21,9 +22,15 @@ const text = (root: ParentNode, sel: string) => [...root.querySelectorAll(sel)].
 export function snapshot(main: HTMLElement, map: ParentNode = main): Snapshot {
   const values = new Map<string, string>();
   for (const el of map.querySelectorAll<HTMLElement>('.mare-dato[data-sea]')) values.set(el.dataset.sea ?? '', el.querySelector('.valore')?.textContent ?? '');
+  const fills = new Map<string, string>();
+  for (const sea of ['ionio', 'adriatico']) {
+    const el = map.querySelector(`.mare-${sea}`);
+    if (el) fills.set(sea, getComputedStyle(el).fill);
+  }
   return {
     waiting: !main.querySelector('.verdetto[data-kind]'),
     values,
+    fills,
     texts: text(main, '.verdetto, .motivo'),
     hours: [...main.querySelectorAll('.ora')].map((e) => e.className).join('|'),
     spots: text(main, '.spiaggia-nome'),
@@ -90,6 +97,34 @@ export function countSeas(map: HTMLElement, prev: Snapshot): void {
     const old = prev.values.get(el.dataset.sea ?? '');
     if (value && old) countTo(value, old, value.textContent ?? '', 480);
   }
+}
+
+export function fadeSeas(map: HTMLElement, prev: Snapshot): void {
+  if (reducedMotion()) return;
+  for (const [sea, from] of prev.fills) {
+    const el = map.querySelector(`.mare-${sea}`);
+    const to = el ? getComputedStyle(el).fill : '';
+    if (el && to && to !== from) el.animate([{ fill: from }, { fill: to }], { duration: 420, easing: EASE });
+  }
+}
+
+// --- Pannello che si apre e si chiude ---
+
+export function openPanel(el: HTMLElement | null): void {
+  if (!el || reducedMotion()) return;
+  el.animate([{ height: '0px', opacity: 0 }, { height: `${el.offsetHeight}px`, opacity: 1 }], { duration: 240, easing: EASE });
+}
+
+export function closePanel(el: HTMLElement | null, done: () => void): void {
+  if (!el || reducedMotion()) return done();
+  let called = false;
+  const once = () => {
+    if (called) return;
+    called = true;
+    done();
+  };
+  el.animate([{ height: `${el.offsetHeight}px`, opacity: 1, marginTop: '0.25rem', marginBottom: '0.75rem' }, { height: '0px', opacity: 0, marginTop: '0px', marginBottom: '0px' }], { duration: 200, easing: EASE, fill: 'forwards' }).finished.then(once, once);
+  setTimeout(once, 320);
 }
 
 export function playAfterRender(main: HTMLElement, prev: Snapshot): { pins: boolean } {
