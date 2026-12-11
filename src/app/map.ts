@@ -41,7 +41,7 @@ const WAVES = [
 
 export type SeaRole = 'vince' | 'perde' | 'pari' | 'attesa';
 
-interface MapPin {
+export interface MapPin {
   lat: number;
   lon: number;
   facingDeg: number;
@@ -82,6 +82,28 @@ function placePins(pins: MapPin[]): { pin: MapPin; q: { x: number; y: number } }
 function pin(d: MapPin, q: { x: number; y: number }): string {
   const p = xy(d.lat, d.lon);
   return `<g class="pin" data-rank="${d.rank}"><line class="filo" x1="${f(p.x)}" y1="${f(p.y)}" x2="${f(q.x)}" y2="${f(q.y)}"/><circle class="punto" cx="${f(p.x)}" cy="${f(p.y)}" r="0.7"/><circle class="numero" cx="${f(q.x)}" cy="${f(q.y)}" r="2.6"/><text class="numero-testo" x="${f(q.x)}" y="${f(q.y)}">${d.rank}</text></g>`;
+}
+
+// --- Forme della mappa per la card (stesse coordinate dell'SVG) ---
+
+export interface MapShapes {
+  viewBox: [number, number, number, number];
+  rect: string;
+  ionio: string;
+  land: string;
+  lecce: { x: number; y: number };
+  pins: { rank: number; p: { x: number; y: number }; q: { x: number; y: number } }[];
+}
+
+export function mapShapes(pins: MapPin[]): MapShapes {
+  return {
+    viewBox: [vx - PAD, vy - PAD, vw + 2 * PAD, vh + 2 * PAD],
+    rect: RECT,
+    ionio: IONIO_AREA,
+    land: COAST_LAND,
+    lecce: LECCE,
+    pins: placePins(pins).map(({ pin: d, q }) => ({ rank: d.rank, p: xy(d.lat, d.lon), q })),
+  };
 }
 
 export function mapSvg(input: MapInput): string {

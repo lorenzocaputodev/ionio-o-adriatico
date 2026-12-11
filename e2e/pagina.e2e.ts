@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
 import { openPage } from './setup.ts';
 
@@ -37,4 +38,16 @@ test('la lineetta sotto il giorno segue il giorno scelto', async ({ page }) => {
     expect(Math.abs((mark?.x ?? 0) - (day?.x ?? 99))).toBeLessThan(1);
     expect(Math.abs((mark?.width ?? 0) - (day?.width ?? 99))).toBeLessThan(1);
   }).toPass();
+});
+
+// --- Card da condividere: immagine per le storie ---
+
+test('«Condividi» senza condivisione del telefono scarica la card 1080×1920', async ({ page }) => {
+  await page.addInitScript(() => Object.defineProperty(navigator, 'share', { value: undefined }));
+  await openPage(page, '?giorno=domani&attivita=mare-calmo');
+  const [download] = await Promise.all([page.waitForEvent('download'), page.locator('.mappa-azioni .condividi').click()]);
+  const path = await download.path();
+  const png = readFileSync(path);
+  expect(png.subarray(1, 4).toString()).toBe('PNG');
+  expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([1080, 1920]);
 });

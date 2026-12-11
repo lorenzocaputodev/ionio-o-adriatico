@@ -3,15 +3,15 @@ import './style.css';
 import { isPayload, romeDate } from '../data/forecast-payload.ts';
 import { PARAMS } from '../engine/params.ts';
 import { ACTIVITIES, type Verdict } from '../engine/verdict.ts';
-import { drawCard, type CardBox, type CardData } from './card.ts';
+import { drawCard, type CardData, type CardSea } from './card.ts';
 import { cap, SEA_NAME, type Sea } from './i18n.ts';
 import { inAppBrowser, installMode, isIos, type InstallPromptEvent } from './install.ts';
 import { placeFigures } from './figures.ts';
 import { closePanel, countSeas, dropPins, fadeSeas, onMotionChange, openPanel, playAfterRender, snapshot } from './motion.ts';
 import { geoErrorText, nearestPlace, readBottom } from './start.ts';
 import { activityIcon } from './icons.ts';
-import { activityHint, choiceQuery, chipMonth, dayChip, dayLabel, explain, tempsLine, verdictSentence } from './view-model.ts';
-import { places, placesReady, STORE_KEY, START_KEY, LANG_KEY, BOTTOM_KEY, SEAS, state, t, reach, esc, safeSet, currentVerdict, type State } from './state.ts';
+import { activityHint, choiceQuery, chipMonth, dayChip, dayLabel, explain, tempsLine, verdictSentence, waveTexture } from './view-model.ts';
+import { places, placesReady, STORE_KEY, START_KEY, LANG_KEY, BOTTOM_KEY, state, t, reach, esc, safeSet, currentVerdict, type State } from './state.ts';
 import { roleOf, duelBox, shownSpots, hours, warningsBlock, spotsList, mapWaiting, mapCard, footer, fiducia } from './sections.ts';
 
 // --- Testata ---
@@ -275,24 +275,27 @@ void document.fonts?.ready.then(moveDayMark);
 
 // --- Card da condividere ---
 
-const CARD_COLOR: Record<Sea | 'grigio', string> = { ionio: '#0b847b', adriatico: '#2f6fdb', grigio: '#5f7180' };
+const CARD_TEXT: Record<Sea, string> = { ionio: '#0b847b', adriatico: '#2f6fdb' };
+const CARD_FILL: Record<Sea | 'grigio', string> = { ionio: '#16a99f', adriatico: '#3b7be0', grigio: '#8ea0ae' };
 
 function cardData(v: Verdict): CardData {
   const l = state.lang;
   const u = t();
-  const color = (sea: Sea) => (roleOf(sea, v.kind) === 'perde' ? CARD_COLOR.grigio : CARD_COLOR[sea]);
-  const boxes = SEAS.map((sea): CardBox => {
-    const b = duelBox(v, sea);
-    return { name: SEA_NAME[l][sea], value: b.value, unit: b.unit, word: b.word, color: color(sea), win: roleOf(sea, v.kind) === 'vince' };
-  }) as [CardBox, CardBox];
+  const top = shownSpots(v, reach()).spots;
+  const sea = (s: Sea): CardSea => {
+    const b = duelBox(v, s);
+    const role = roleOf(s, v.kind);
+    return { name: SEA_NAME[l][s], value: b.value, unit: b.unit, word: b.tag, fill: role === 'perde' ? CARD_FILL.grigio : CARD_FILL[s], big: role === 'vince', past: !!b.past, texture: v.activity === 'sun' ? 0 : waveTexture(v.sides[s].typicalWaveM) };
+  };
   const winner = v.kind === 'ionio' || v.kind === 'adriatico' ? v.kind : null;
-  const first = shownSpots(v, reach()).spots[0];
+  const first = top[0];
   return {
     title: 'Ionio o Adriatico?',
     dateLine: `${cap(dayLabel(romeDate(new Date(), state.day), l))} · ${u[v.activity]}`,
-    boxes,
+    seas: { ionio: sea('ionio'), adriatico: sea('adriatico') },
+    pins: top.map((d, i) => ({ lat: d.spot.lat, lon: d.spot.lon, facingDeg: d.spot.facingDeg, rank: i + 1 })),
     sentence: verdictSentence(v.kind, v.activity, state.day, l, new Date(), v.sun),
-    highlight: winner ? { word: SEA_NAME[l][winner], color: color(winner) } : null,
+    highlight: winner ? { word: SEA_NAME[l][winner], color: CARD_TEXT[winner] } : null,
     spot: first ? `${u.cardWhere} ${first.spot.name}` : null,
     site: location.host || 'ionioadriatico.pages.dev',
     credit: u.cardCredit,
