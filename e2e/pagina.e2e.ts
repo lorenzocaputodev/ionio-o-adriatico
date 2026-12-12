@@ -132,3 +132,12 @@ test('col bagno la pagina dice il cielo e, se serve, l’UV alto', async ({ page
   await expect(page.locator('.verdetto[data-kind]')).toBeVisible();
   await expect(page.locator('.uv')).toHaveCount(0);
 });
+
+// --- Pagina privacy sul PC ---
+
+test('sul PC la privacy si legge in una colonna larga', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/privacy.html');
+  const box = await page.locator('article[data-l="it"]').boundingBox();
+  expect(box?.width ?? 0).toBeGreaterThan(500);
+});

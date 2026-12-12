@@ -1096,6 +1096,7 @@ p.partenza-campo {
 /* --- Pagina di testo (privacy) --- */
 
 .testo-pagina {
+  display: block;
   max-width: 38rem;
   line-height: 1.55;
 }
