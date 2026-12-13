@@ -197,9 +197,19 @@ const WIND_SIDE: Record<Lang, Record<WindRelation, string>> = {
   en: { 'dal mare': 'onshore', 'da terra': 'offshore', 'di lato': 'cross-shore' },
 };
 
+function inWindow(d: SpotDay): SpotDay['hours'] {
+  const w = d.window;
+  if (!w) return d.hours;
+  return d.hours.filter((h) => Number(h.time.slice(11, 13)) >= w.from && Number(h.time.slice(11, 13)) < w.to);
+}
+
+export function spanText(w: { from: number; to: number }, lang: Lang): string {
+  return lang === 'it' ? `dalle ${w.from} alle ${w.to}` : `${w.from}:00–${w.to}:00`;
+}
+
 function mainRelation(d: SpotDay): WindRelation | null {
   const counts = new Map<WindRelation, number>();
-  for (const h of d.hours) counts.set(h.wind, (counts.get(h.wind) ?? 0) + 1);
+  for (const h of inWindow(d)) counts.set(h.wind, (counts.get(h.wind) ?? 0) + 1);
   return [...counts].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null;
 }
 
@@ -208,7 +218,8 @@ export function spotLine(d: SpotDay, lang: Lang = 'it', activity: Activity = 'ca
   if (activity === 'walk') return wind;
   if (activity === 'kite') {
     const rel = mainRelation(d);
-    return rel ? `${wind}, ${WIND_SIDE[lang][rel]}` : wind;
+    const span = d.window ? `, ${spanText(d.window, lang)}` : '';
+    return `${rel ? `${wind}, ${WIND_SIDE[lang][rel]}` : wind}${span}`;
   }
   if (activity === 'sun' && d.sun) {
     const what = d.side === 'adriatico' ? (lang === 'it' ? 'alba' : 'sunrise') : lang === 'it' ? 'tramonto' : 'sunset';
@@ -436,17 +447,20 @@ export function explain(v: Verdict, lang: Lang = 'it'): string {
   const period = v.activity === 'surf' && (v.kind === 'ionio' || v.kind === 'adriatico') ? v.sides[v.kind].typicalPeriodS : null;
   const every = period ? (it ? ` Un’onda ogni ${period}\u00a0secondi.` : ` One wave every ${period}\u00a0seconds.`) : '';
   const flat = v.activity === 'surf' && v.kind === 'nessuno' ? surfNote(v, lang) : '';
+  const bestSea: Sea | null = v.kind === 'entrambi' ? (v.sides.adriatico.score >= v.sides.ionio.score ? 'adriatico' : 'ionio') : v.kind === 'nessuno' ? null : v.kind;
+  const top = v.activity === 'kite' && bestSea ? v.sides[bestSea] : undefined;
+  const span = top?.window ? (it ? ` Vento giusto ${spanText(top.window, lang)}.` : ` Good wind from ${top.window.from}:00 to ${top.window.to}:00.`) : '';
   const skipper = v.activity === 'caves' ? (it ? ' Il percorso lo decide lo skipper in base al mare.' : ' The skipper picks the route to suit the sea.') : '';
-  if ((v.kind !== 'ionio' && v.kind !== 'adriatico') || v.wind.kmh < PARAMS.lightWindKmh) return `${note}${wind}.${later}${skipper}${every}${flat}`;
+  if ((v.kind !== 'ionio' && v.kind !== 'adriatico') || v.wind.kmh < PARAMS.lightWindKmh) return `${note}${wind}.${later}${skipper}${every}${flat}${span}`;
   const counts = new Map<string, number>();
-  for (const d of v.sides[v.kind].best) for (const h of d.hours) counts.set(h.wind, (counts.get(h.wind) ?? 0) + 1);
+  for (const d of v.sides[v.kind].best) for (const h of inWindow(d)) counts.set(h.wind, (counts.get(h.wind) ?? 0) + 1);
   const rel = [...counts.entries()].sort((a, b) => b[1] - a[1])[0]?.[0];
   if (it) {
     const how = rel === 'da terra' ? 'arriva da terra' : rel === 'di lato' ? 'soffia di lato' : 'arriva dal mare';
-    return `${note}${wind}: ${SEA_IN[v.kind]} ${how}.${later}${skipper}${every}`;
+    return `${note}${wind}: ${SEA_IN[v.kind]} ${how}.${later}${skipper}${every}${span}`;
   }
   const how = rel === 'da terra' ? 'it blows from the land' : rel === 'di lato' ? 'it blows along the coast' : 'it blows from the sea';
-  return `${note}${wind}: on the ${SEA_NAME.en[v.kind]} ${how}.${later}${skipper}${every}`;
+  return `${note}${wind}: on the ${SEA_NAME.en[v.kind]} ${how}.${later}${skipper}${every}${span}`;
 }
 
 function surfNote(v: Verdict, lang: Lang): string {

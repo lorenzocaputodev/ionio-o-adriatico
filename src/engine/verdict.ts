@@ -23,7 +23,13 @@ export interface SpotDay {
   windKmh: number;
   periodS: number | null;
   hours: HourScore[];
+  window?: HourSpan;
   sun?: SunMoment;
+}
+
+export interface HourSpan {
+  from: number;
+  to: number;
 }
 
 export interface SunMoment {
@@ -38,6 +44,7 @@ interface SideSummary {
   typicalWindKmh: number;
   typicalPeriodS: number | null;
   best: SpotDay[];
+  window?: HourSpan;
 }
 
 export interface WindSummary {
@@ -167,6 +174,37 @@ function tieBreak(a: SpotDay, b: SpotDay, activity: Activity): number {
   return 0;
 }
 
+// --- Kite: voto delle ore di fila migliori, ore buone intorno ---
+
+interface BestRun {
+  score: number;
+  first: number;
+  last: number;
+  window?: HourSpan;
+}
+
+function bestRun(vals: number[], hours: number[]): BestRun {
+  const n = Math.min(PARAMS.kiteBestHours, vals.length);
+  let start = 0;
+  let best = -1;
+  for (let i = 0; i + n <= vals.length; i++) {
+    const m = mean(vals.slice(i, i + n));
+    if (m > best) [best, start] = [m, i];
+  }
+  if (best < PARAMS.minGoodScore) return { score: best, first: 0, last: vals.length - 1 };
+  let a = start;
+  let b = start + n - 1;
+  while (a > 0 && (vals[a - 1] ?? 0) >= PARAMS.minGoodScore) a--;
+  while (b < vals.length - 1 && (vals[b + 1] ?? 0) >= PARAMS.minGoodScore) b++;
+  const whole = a === 0 && b === vals.length - 1;
+  return { score: best, first: a, last: b, ...(whole ? {} : { window: { from: hours[a] ?? 0, to: (hours[b] ?? 0) + 1 } }) };
+}
+
+function spotBest(scored: HourScore[], activity: Activity): { score: number; windKmh: number; window?: HourSpan } {
+  const run = bestRun(scored.map((h) => hourValue(h, activity)), scored.map((h) => Number(h.time.slice(11, 13))));
+  return { score: run.score, windKmh: mean(scored.slice(run.first, run.last + 1).map((h) => h.windKmh)), ...(run.window ? { window: run.window } : {}) };
+}
+
 const SIDE_WARNINGS: Record<Activity, Warning['kind'][]> = {
   bath: ['temporale', 'mareggiata', 'risacca', 'vento-da-terra'],
   calm: ['temporale', 'mareggiata', 'risacca', 'vento-da-terra'],
@@ -201,14 +239,16 @@ export function dayVerdict(
     const hours = (forecasts.get(spot.id) ?? []).filter((h) => inWindow(h.time, date, fromHour, toHour));
     if (!hours.length) continue;
     const scored = hours.map((h) => scoreHour(spot, h));
+    const kite = activity === 'kite' ? spotBest(scored, activity) : null;
     days.push({
       spot,
       side: activitySide(spot, activity),
-      score: Math.round(mean(scored.map((s) => hourValue(s, activity)))),
+      score: Math.round(kite ? kite.score : mean(scored.map((s) => hourValue(s, activity)))),
       localWaveM: mean(scored.map((s) => s.localWaveM)),
-      windKmh: mean(scored.map((s) => s.windKmh)),
+      windKmh: kite ? kite.windKmh : mean(scored.map((s) => s.windKmh)),
       periodS: periodOf(hours),
       hours: scored,
+      ...(kite?.window ? { window: kite.window } : {}),
     });
     for (const h of hours) {
       const hour = Number(h.time.slice(11, 13));
@@ -236,19 +276,30 @@ export function dayVerdict(
     best: pickSpots(own(s)),
   });
   const sides = { adriatico: side('adriatico'), ionio: side('ionio') };
-  const storms = stormHours(days);
-  const stormDay = storms.length >= PARAMS.stormBathHours;
-  const kind = activity === 'bath' && stormDay ? 'nessuno' : decideKind(sides.adriatico.score, sides.ionio.score);
 
   const hourly: HourVerdict[] = [];
+  const bySide: { hour: number; adriatico: number; ionio: number }[] = [];
   for (let hour = fromHour; hour <= toHour && !sunDays; hour++) {
     const at = (d: SpotDay) => {
       const h = d.hours.find((x) => Number(x.time.slice(11, 13)) === hour);
       return h ? hourValue(h, activity) : undefined;
     };
     if (!days.some((d) => at(d) !== undefined)) continue;
-    hourly.push({ hour, kind: decideKind(sideScore(own('adriatico'), at), sideScore(own('ionio'), at)) });
+    const both = { hour, adriatico: sideScore(own('adriatico'), at), ionio: sideScore(own('ionio'), at) };
+    bySide.push(both);
+    hourly.push({ hour, kind: decideKind(both.adriatico, both.ionio) });
   }
+  if (activity === 'kite' && bySide.length) {
+    for (const s of ['adriatico', 'ionio'] as const) {
+      const run = bestRun(bySide.map((x) => x[s]), bySide.map((x) => x.hour));
+      sides[s].score = Math.round(run.score);
+      if (run.window) sides[s].window = run.window;
+    }
+  }
+
+  const storms = stormHours(days);
+  const stormDay = storms.length >= PARAMS.stormBathHours;
+  const kind = activity === 'bath' && stormDay ? 'nessuno' : decideKind(sides.adriatico.score, sides.ionio.score);
 
   const wind = dominantWind(windNow);
   const early = dominantWind(windEarly);

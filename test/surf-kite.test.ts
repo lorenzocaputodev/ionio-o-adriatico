@@ -152,3 +152,54 @@ describe('riga della spiaggia per il kite', () => {
     expect(spotLine(a, 'en', 'kite')).toBe('wind 35 km/h, offshore');
   });
 });
+
+// --- Kite sulle 3 ore di fila migliori (ADR 0036) ---
+
+describe('kite: le ore buone contano, non la media', () => {
+  const afternoon = () =>
+    new Map<string, HourForecast[]>(
+      file.spots.map((s) => [
+        s.id,
+        Array.from({ length: 8 }, (_, i) => {
+          const h = 10 + i;
+          const windy = h >= 13 && h <= 15;
+          return hour({ time: `${DATE}T${String(h).padStart(2, '0')}:00`, windKmh: windy ? 37 : 10, gustKmh: windy ? 44 : 14, windFromDeg: 178 });
+        }),
+      ]),
+    );
+  it('calmo la mattina, 20 nodi di lato dalle 13 alle 16: si può, con voto pieno su Alimini', () => {
+    const v = dayVerdict(file.spots, afternoon(), DATE, 'kite');
+    const a = v.ranking.find((d) => d.spot.id === 'alimini')!;
+    expect(v.kind).not.toBe('nessuno');
+    expect(a.score).toBe(100);
+    expect(a.window).toEqual({ from: 13, to: 16 });
+    expect(a.windKmh).toBe(37);
+  });
+  it('la riga della spiaggia dice le ore buone', () => {
+    const v = dayVerdict(file.spots, afternoon(), DATE, 'kite');
+    const a = v.ranking.find((d) => d.spot.id === 'alimini')!;
+    expect(spotLine(a, 'it', 'kite')).toBe('vento 37\u00a0km/h, di lato, dalle 13 alle 16');
+    expect(spotLine(a, 'en', 'kite')).toBe('wind 37\u00a0km/h, cross-shore, 13:00–16:00');
+  });
+  it('il motivo dice da che ora a che ora', () => {
+    const v = dayVerdict(file.spots, afternoon(), DATE, 'kite');
+    expect(explain(v, 'it')).toMatch(/ Vento giusto dalle 13 alle 16\.$/);
+    expect(explain(v, 'en')).toMatch(/ Good wind from 13:00 to 16:00\.$/);
+  });
+  it('vento solo ad Alimini: la spiaggia ha le sue ore, ma il mare intero no', () => {
+    const v = dayVerdict(
+      file.spots,
+      new Map([...afternoon()].map(([id, hs]) => [id, id === 'alimini' ? hs : hs.map((h) => ({ ...h, windKmh: 10, gustKmh: 14 }))])),
+      DATE,
+      'kite',
+    );
+    expect(v.kind).toBe('nessuno');
+    expect(v.ranking.find((d) => d.spot.id === 'alimini')!.window).toEqual({ from: 13, to: 16 });
+    expect(explain(v, 'it')).not.toMatch(/Vento giusto dalle/);
+  });
+  it('vento buono tutto il giorno: niente orario', () => {
+    const v = dayVerdict(file.spots, day(() => ({ windKmh: 35, gustKmh: 42, windFromDeg: 180 })), DATE, 'kite');
+    expect(v.ranking.find((d) => d.spot.id === 'alimini')!.window).toBeUndefined();
+    expect(explain(v, 'it')).not.toMatch(/Vento giusto dalle/);
+  });
+});
