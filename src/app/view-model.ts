@@ -177,13 +177,23 @@ export function waveTexture(m: number): 0 | 1 | 2 {
   return 2;
 }
 
+// --- Metri al decimo senza superare il limite della classe mostrata accanto (0,48 m → 0,4, non 0,5) ---
+
+const LIMITS = [PARAMS.seaStateM.slight, PARAMS.seaStateM.rough, PARAMS.seaStateM.veryRough];
+
+export function waveNum(m: number, lang: Lang = 'it'): string {
+  const r = Math.round(m * 10) / 10;
+  const crosses = LIMITS.some((t) => m < t && r >= t);
+  return num1(crosses ? Math.floor(m * 10) / 10 : r, lang);
+}
+
 export function duelWave(m: number, lang: Lang = 'it'): string {
-  return m < 0.05 ? `<${num1(0.1, lang)}` : num1(m, lang);
+  return m < 0.05 ? `<${num1(0.1, lang)}` : waveNum(m, lang);
 }
 
 export function waveText(m: number, lang: Lang = 'it'): string {
   if (m < 0.05) return lang === 'it' ? `sotto ${num1(0.1, lang)}\u00a0m` : `under ${num1(0.1, lang)}\u00a0m`;
-  return `${num1(m, lang)}\u00a0m`;
+  return `${waveNum(m, lang)}\u00a0m`;
 }
 
 export function resortsText(n: number | undefined, lang: Lang = 'it'): string | null {
@@ -232,8 +242,8 @@ export function spotLine(d: SpotDay, lang: Lang = 'it', activity: Activity = 'ca
     return `${what}, ${SKY[lang][d.sun.sky]}`;
   }
   const word = seaWord(d.localWaveM, lang);
-  if (lang === 'en') return d.localWaveM < 0.1 ? `${word} sea` : `${word} sea, ${num1(d.localWaveM, lang)}\u00a0m waves`;
-  return d.localWaveM < 0.1 ? `mare ${word}` : `mare ${word}, onda ${num1(d.localWaveM, lang)}\u00a0m`;
+  if (lang === 'en') return d.localWaveM < 0.1 ? `${word} sea` : `${word} sea, ${waveNum(d.localWaveM, lang)}\u00a0m waves`;
+  return d.localWaveM < 0.1 ? `mare ${word}` : `mare ${word}, onda ${waveNum(d.localWaveM, lang)}\u00a0m`;
 }
 
 // --- Cielo e vento in parole ---
@@ -260,7 +270,7 @@ const SKY_WORD: Record<Lang, string[]> = {
 export function tempsLine(v: Verdict, lang: Lang = 'it'): string {
   const air = `${lang === 'it' ? 'Aria' : 'Air'} ${Math.round(v.temps.airC)}°`;
   const water = v.temps.seaC === null ? '' : `, ${lang === 'it' ? 'acqua' : 'water'} ${Math.round(v.temps.seaC)}°`;
-  return `${air}${water}, ${SKY_WORD[lang][v.temps.sky]}.`;
+  return `${air}${water}${v.temps.sky === null ? '' : `, ${SKY_WORD[lang][v.temps.sky]}`}.`;
 }
 
 export function uvLine(p: UvPeak | null, lang: Lang = 'it'): string {
@@ -357,20 +367,20 @@ export function cardSpotLine(kind: VerdictKind, activity: Activity, name: string
 
 const HINT: Record<Lang, Record<Activity, string>> = {
   it: {
-    bath: 'Mare calmo, niente pioggia, aria e acqua non troppo fredde.',
+    bath: 'Mare calmo, aria e acqua non troppo fredde, niente temporali.',
     calm: 'Il mare più piatto: per SUP, canoa, snorkeling e bambini.',
     waves: 'Le onde più grandi, da guardare da lontano.',
-    walk: 'La costa con meno vento e niente pioggia.',
+    walk: 'La costa con meno vento, senza temporali.',
     caves: 'Il mare più calmo vicino ai porti delle gite in barca.',
     sun: 'Alba sull’Adriatico e tramonto sullo Ionio, dove il cielo è più libero.',
     surf: 'Dove sono le onde più grandi, ogni quanto arrivano e da dove soffia il vento.',
     kite: 'Spiagge di sabbia con vento forte e regolare, mai da terra.',
   },
   en: {
-    bath: 'Calm sea, no rain, and air and water that are not too cold.',
+    bath: 'Calm sea, air and water that are not too cold, and no thunderstorms.',
     calm: 'The flattest sea, for SUP, canoeing, snorkeling and children.',
     waves: 'The biggest waves, to watch from a safe distance.',
-    walk: 'The coast with the least wind and no rain.',
+    walk: 'The coast with the least wind and no thunderstorms.',
     caves: 'The calmest sea near the ports where boat trips leave.',
     sun: 'Sunrise over the Adriatic and sunset over the Ionian, where the sky is clearest.',
     surf: 'Where the biggest waves are, how often they come and where the wind blows from.',
@@ -472,7 +482,7 @@ export function explain(v: Verdict, lang: Lang = 'it'): string {
   const flat = surf && v.kind === 'nessuno' ? surfNote(v, lang) : '';
   const top = v.activity === 'kite' && bestSea ? v.sides[bestSea] : undefined;
   const span = top?.window ? (it ? ` Vento giusto ${spanText(top.window, lang)}.` : ` Good wind from ${top.window.from}:00 to ${top.window.to}:00.`) : '';
-  const windy = v.activity === 'calm' && Math.max(v.sides.adriatico.typicalWindKmh, v.sides.ionio.typicalWindKmh) >= PARAMS.paddleMaxWindKmh;
+  const windy = v.activity === 'calm' && v.kind === 'nessuno' && Math.max(v.sides.adriatico.typicalWindKmh, v.sides.ionio.typicalWindKmh) >= PARAMS.paddleMaxWindKmh;
   const calmSeas = (['adriatico', 'ionio'] as const).filter((s) => v.sides[s].typicalWaveM < PARAMS.seaStateM.slight);
   const calmWhere = calmSeas.length === 2 ? (it ? 'il mare è calmo' : 'the sea is calm') : calmSeas[0] ? (it ? `mare calmo ${SEA_IN[calmSeas[0]]}` : `calm sea on the ${SEA_NAME.en[calmSeas[0]]}`) : '';
   const paddle = windy

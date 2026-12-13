@@ -64,7 +64,7 @@ export interface Verdict {
   confidence: Confidence;
   note: NoteKind | null;
   warnings: Warning[];
-  temps: { airC: number; seaC: number | null; sky: SkyClass };
+  temps: { airC: number; seaC: number | null; sky: SkyClass | null };
   hourly: HourVerdict[];
   sun: { rise: SunMoment | null; set: SunMoment | null } | null;
 }
@@ -267,14 +267,17 @@ export function dayVerdict(
   const windLate: { kmh: number; fromDeg: number }[] = [];
   const windEarly: { kmh: number; fromDeg: number }[] = [];
   const temps: { air: number[]; sea: number[]; rain: number[]; sky: number[] } = { air: [], sea: [], rain: [], sky: [] };
+  const needsWave = CALM[activity] && activity !== 'walk' ? true : !!BY_SEA[activity];
   const used = activity === 'caves' ? spots.filter((s) => s.caves) : activity === 'kite' ? spots.filter((s) => s.bottom === 'sabbia') : spots;
 
   for (const spot of used) {
     const hours = (forecasts.get(spot.id) ?? []).filter((h) => inWindow(h.time, date, fromHour, toHour));
     if (!hours.length) continue;
     const scored = hours.map((h) => scoreHour(spot, h));
+    const known = scored.filter((s) => s.waveKnown);
+    if (needsWave && !known.length) continue;
     const kite = activity === 'kite' ? spotBest(scored) : null;
-    const waveM = mean(scored.map((s) => s.localWaveM));
+    const waveM = mean(known.map((s) => s.localWaveM));
     const windKmh = mean(scored.map((s) => s.windKmh));
     const cold = activity === 'bath' && isCold(mean(hours.map((h) => h.tempC)), hours.some((h) => h.seaTempC !== null) ? mean(hours.flatMap((h) => (h.seaTempC === null ? [] : [h.seaTempC]))) : null);
     days.push({
@@ -295,11 +298,12 @@ export function dayVerdict(
       if (h.altWindKmh !== null && h.altWindFromDeg !== null) windAlt.push({ kmh: h.altWindKmh, fromDeg: h.altWindFromDeg });
       temps.air.push(h.tempC);
       temps.rain.push(h.precipMm);
-      temps.sky.push(skyClass(h.weatherCode));
+      if (h.weatherCode !== null) temps.sky.push(skyClass(h.weatherCode));
       if (h.seaTempC !== null) temps.sea.push(h.seaTempC);
     }
   }
   if (!days.length) throw new Error(`Nessuna previsione per ${date}`);
+  if (needsWave && !(['adriatico', 'ionio'] as const).every((s) => days.some((d) => activitySide(d.spot, activity) === s))) throw new Error(`Onde mancanti per ${date}`);
 
   const sunDays = activity === 'sun' ? sunSpots(days, date, sky, nowMs) : null;
   const pool = sunDays ?? days;
@@ -318,21 +322,25 @@ export function dayVerdict(
   const bySide: { hour: number; adriatico: number; ionio: number }[] = [];
   for (let hour = fromHour; hour <= toHour && !sunDays && CALM[activity]; hour++) {
     const of = (d: SpotDay) => d.hours.find((x) => Number(x.time.slice(11, 13)) === hour);
+    const wave = (d: SpotDay) => (of(d)?.waveKnown ? of(d)?.localWaveM : undefined);
     if (!days.some((d) => of(d))) continue;
+    if (needsWave && !(['adriatico', 'ionio'] as const).every((s) => own(s).some((d) => wave(d) !== undefined))) continue;
     const rank = (s: MainSide) => {
       const hs = own(s).map(of).filter((h): h is HourScore => h !== undefined);
       const share = (f: (h: HourScore) => boolean) => (hs.length ? hs.filter(f).length / hs.length : 0);
       const blocked = (activity !== 'calm' && share((h) => h.storm) >= PARAMS.stormSpotShare) || (activity === 'bath' && share((h) => h.cold) > 0.5);
-      return calmRank(activity, sideScore(own(s), (d) => of(d)?.localWaveM), sideScore(own(s), (d) => of(d)?.windKmh), blocked);
+      return calmRank(activity, sideScore(own(s), wave), sideScore(own(s), (d) => of(d)?.windKmh), blocked);
     };
     hourly.push({ hour, kind: calmKind(activity, rank('adriatico'), rank('ionio')) });
   }
   for (let hour = fromHour; hour <= toHour && !sunDays && !CALM[activity]; hour++) {
     const at = (d: SpotDay) => {
       const h = d.hours.find((x) => Number(x.time.slice(11, 13)) === hour);
-      return h ? (BY_SEA[activity] ? h.localWaveM : h.kite) : undefined;
+      if (!h) return undefined;
+      if (!BY_SEA[activity]) return h.kite;
+      return h.waveKnown ? h.localWaveM : undefined;
     };
-    if (!days.some((d) => at(d) !== undefined)) continue;
+    if (!(['adriatico', 'ionio'] as const).every((s) => own(s).some((d) => at(d) !== undefined))) continue;
     const value = (s: MainSide) => (BY_SEA[activity] ? sideScore(own(s), at) : Math.round(sideScore(own(s), at)));
     const both = { hour, adriatico: value('adriatico'), ionio: value('ionio') };
     bySide.push(both);
@@ -368,7 +376,7 @@ export function dayVerdict(
   const note = dayNote(activity, kind, { rain: Math.max(0, ...temps.rain), storm: stormDay, cold });
   const sun = sunDays ? { rise: sides.adriatico.best[0]?.sun ?? null, set: sides.ionio.best[0]?.sun ?? null } : null;
 
-  return { date, activity, kind, sides, ranking, wind, windLater, confidence, note, warnings, temps: { airC, seaC, sky: Math.round(median(temps.sky)) as SkyClass }, hourly, sun };
+  return { date, activity, kind, sides, ranking, wind, windLater, confidence, note, warnings, temps: { airC, seaC, sky: temps.sky.length ? (Math.round(median(temps.sky)) as SkyClass) : null }, hourly, sun };
 }
 
 // --- Alba sull'Adriatico, tramonto sullo Ionio: classe del cielo nella spiaggia migliore di ogni mare; il sole si vede fino a «molto nuvoloso» ---

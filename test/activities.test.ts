@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { choiceQuery, explain, headline, readChoice, spotLine, verdictSentence } from '../src/app/view-model.ts';
+import { choiceQuery, explain, headline, readChoice, tempsLine, spotLine, verdictSentence } from '../src/app/view-model.ts';
 import { beaufort, scoreHour } from '../src/engine/score.ts';
 import { oktas, romeHour, seesSun, skyHours, skyWord, sunEvents } from '../src/engine/sun.ts';
 import { activitySide, dayVerdict, seaState } from '../src/engine/verdict.ts';
@@ -100,6 +100,7 @@ const hours = (patch: (id: string) => Partial<HourForecast> = () => ({})) =>
     ]),
   );
 const side = (id: string) => spot(id).side;
+const firstIonian = file.spots.find((s) => s.side === 'ionio')!.id;
 
 describe('alba e tramonto: verdetto', () => {
   const allDay = (low: (id: string) => number) =>
@@ -303,6 +304,22 @@ describe('mare calmo: classi Douglas e vento', () => {
     expect([seaState(mixed.sides.adriatico.typicalWaveM) !== 'piatto', mixed.sides.ionio.typicalWindKmh >= 20]).toEqual([true, true]);
     expect(headline(mixed, 0, 'it', now)).toBe('Oggi vento forte sullo Ionio e mare mosso sull’Adriatico.');
     expect(headline(mixed, 0, 'en', now)).toBe('Today strong wind on the Ionian and rough sea on the Adriatic.');
+  });
+  it('vento forte solo da una parte: il mare piatto sceglie l’altra e non scrive «niente SUP»', () => {
+    const v = day('calm', (id) => ({ waveM: 0, windKmh: side(id) === 'adriatico' ? 25 : 8, gustKmh: 25 }));
+    expect(v.kind).toBe('ionio');
+    expect(explain(v, 'it')).not.toContain('SUP');
+  });
+  it('codice meteo mancante: niente cielo inventato nella riga delle temperature', () => {
+    const v = day('bath', () => ({ weatherCode: null, tempC: 28, seaTempC: 26 }));
+    expect(v.temps.sky).toBeNull();
+    expect(tempsLine(v, 'it')).toBe('Aria 28°, acqua 26°.');
+  });
+  it('onde mancanti su un mare: niente verdetto sul mare invece di «mare calmo» inventato', () => {
+    expect(() => day('calm', (id) => ({ waveM: side(id) === 'ionio' ? null : 0.3 }))).toThrow('Onde mancanti');
+    const v = day('calm', (id) => ({ waveM: id === firstIonian ? null : 0.3 }));
+    expect(v.ranking.some((d) => d.spot.id === firstIonian)).toBe(false);
+    expect(dayVerdict(file.spots, hours((id) => ({ waveM: side(id) === 'ionio' ? null : 0.3 })), DATE, 'walk').kind).toBeDefined();
   });
   it('classe diversa: vince il mare più calmo', () => {
     const v = day('bath', (id) => ({ waveM: side(id) === 'adriatico' ? 2 : 0, waveFromDeg: 90 }));

@@ -131,7 +131,7 @@ describe('previsioni fatte giorni prima', () => {
     const runs = await fetchPastRuns([spot], { startDate: '2026-07-15', endDate: '2026-07-15' }, [1]);
     const truth = runs.get(0)!.get(spot.id)![0]!;
     const before = runs.get(1)!.get(spot.id)![0]!;
-    expect([truth.windKmh, truth.windFromDeg, truth.waveM, truth.weatherCode, truth.cloudPct]).toEqual([12, 0, 0.4, 0, undefined]);
+    expect([truth.windKmh, truth.windFromDeg, truth.waveM, truth.weatherCode, truth.cloudPct]).toEqual([12, 0, 0.4, null, undefined]);
     expect([before.windKmh, before.windFromDeg, before.altWindKmh, before.waveM, before.seaTempC, before.gustKmh]).toEqual([30, 180, 25, 1.5, 26, 30]);
     expect(urls[0]).toContain('previous-runs-api.open-meteo.com');
     expect(decodeURIComponent(urls[1]!)).toContain('wave_height,wave_height_previous_day1');

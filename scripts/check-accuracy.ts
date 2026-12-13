@@ -9,7 +9,7 @@ import type { HourForecast } from '../src/types.ts';
 
 // --- Verdetti fatti 1-6 giorni prima contro il verdetto del giorno stesso ---
 
-const ACTIVITIES: Activity[] = ['bath', 'calm', 'waves', 'walk', 'caves'];
+const ACTIVITIES: Activity[] = ['bath', 'calm', 'waves', 'walk', 'caves', 'surf'];
 const LEADS = [1, 2, 3, 4, 5, 6];
 const CHUNK_DAYS = 14;
 const METHOD = 'soglie-con-fonte';

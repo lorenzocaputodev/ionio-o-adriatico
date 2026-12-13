@@ -132,7 +132,7 @@ function mergeHours(spots: Spot[], weather: (Located | undefined)[], marine: (Lo
         gustKmh: pick('wind_gusts_10m', k) ?? windKmh,
         windFromDeg,
         precipMm: pick('precipitation', k) ?? 0,
-        weatherCode: pick('weather_code', k) ?? 0,
+        weatherCode: pick('weather_code', k),
         tempC,
         waveM: mv('wave_height'),
         waveFromDeg: mv('wave_direction'),
@@ -190,7 +190,7 @@ export async function fetchPastRuns(spots: Spot[], range: Range, leads: number[]
     const same = new Map<string, HourForecast[]>();
     for (const [id, list] of hours) {
       const sea = new Map((truth.get(id) ?? []).map((h) => [h.time, h.seaTempC]));
-      same.set(id, list.map(({ cloudPct: _clouds, ...h }) => ({ ...h, gustKmh: h.windKmh, weatherCode: 0, seaTempC: sea.get(h.time) ?? null })));
+      same.set(id, list.map(({ cloudPct: _clouds, ...h }) => ({ ...h, gustKmh: h.windKmh, weatherCode: null, seaTempC: sea.get(h.time) ?? null })));
     }
     out.set(lead, same);
   }

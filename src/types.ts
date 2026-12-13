@@ -45,7 +45,7 @@ export interface HourForecast {
   gustKmh: number;
   windFromDeg: number;
   precipMm: number;
-  weatherCode: number;
+  weatherCode: number | null;
   tempC: number;
   waveM: number | null;
   waveFromDeg: number | null;

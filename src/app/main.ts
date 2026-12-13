@@ -134,7 +134,8 @@ function render(): void {
     return;
   }
 
-  const sentence = esc(headline(v, state.day, l)).replace(/(Ionio|Adriatico|Ionian|Adriatic)/, '<b>$1</b>');
+  const plain = esc(headline(v, state.day, l));
+  const sentence = v.kind === 'nessuno' ? plain : plain.replace(/(Ionio|Adriatico|Ionian|Adriatic)/, '<b>$1</b>');
   const uv = v.activity === 'bath' || v.activity === 'calm' ? uvLine(uvPeak(state.payload?.uv ?? [], v.date, state.day === 0 ? romeHour(new Date()) : 0), l) : '';
   const temps = (v.activity === 'bath' ? `<p class="temperature">${esc(tempsLine(v, l))}</p>` : '') + (uv ? `<p class="uv">${esc(uv)}</p>` : '');
   const prev = snapshot(content, mapArea);

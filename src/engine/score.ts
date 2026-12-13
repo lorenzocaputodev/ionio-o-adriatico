@@ -74,12 +74,13 @@ export interface HourScore {
   waveFromDeg: number | null;
   storm: boolean;
   cold: boolean;
+  waveKnown: boolean;
 }
 
 export function scoreHour(spot: WaveSpot, h: HourForecast): HourScore {
   const wave = localWaveM(spot, h);
   const cold = h.tempC < PARAMS.airColdC || (h.seaTempC !== null && h.seaTempC < PARAMS.seaColdC);
-  const storm = (PARAMS.thunderstormCodes as readonly number[]).includes(h.weatherCode);
+  const storm = h.weatherCode !== null && (PARAMS.thunderstormCodes as readonly number[]).includes(h.weatherCode);
   const wind = windRelation(h.windFromDeg, spot.facingDeg);
   const kite = kiteClass(h, wind, storm);
   return {
@@ -94,5 +95,6 @@ export function scoreHour(spot: WaveSpot, h: HourForecast): HourScore {
     waveFromDeg: h.waveFromDeg,
     storm,
     cold,
+    waveKnown: h.waveM !== null && h.waveFromDeg !== null,
   };
 }

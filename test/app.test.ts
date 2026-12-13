@@ -21,6 +21,12 @@ describe('spiagge da consigliare', () => {
     expect(picked.map((d) => d.spot.id)).toEqual(['b1', 'c1', 'a1']);
   });
 
+  it('metri al decimo senza superare il limite della classe: 0,48 m resta «calmo, 0,4 m»', () => {
+    expect(spotLine(day('x', 'A', 90, 0.48))).toBe('mare calmo, onda 0,4\u00a0m');
+    expect(spotLine(day('x', 'A', 90, 0.52))).toBe('mare mosso, onda 0,5\u00a0m');
+    expect(spotLine(day('x', 'A', 90, 0.44))).toBe('mare calmo, onda 0,4\u00a0m');
+    expect(spotLine(day('x', 'A', 90, 1.24))).toBe('mare mosso, onda 1,2\u00a0m');
+  });
   it('onda sotto 10 cm: solo «mare calmo» (sotto 0,5 m, ADR 0046), senza «0,0 m»', () => {
     expect(spotLine(day('x', 'A', 90, 0.04))).toBe('mare calmo');
     expect(spotLine(day('x', 'A', 90, 0.32))).toBe('mare calmo, onda 0,3\u00a0m');
