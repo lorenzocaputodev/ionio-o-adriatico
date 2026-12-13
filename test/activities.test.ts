@@ -208,6 +208,12 @@ describe('grotte in barca', () => {
     expect(v.ranking.find((d) => d.spot.id === 'felloniche')?.side).toBe('ionio');
     expect(explain(v)).toMatch(/Il percorso lo decide lo skipper in base al mare\.$/);
   });
+  it('mare calmo ma temporale tutto il giorno (codice WMO 95): niente gita e nota sui temporali', () => {
+    const v = dayVerdict(file.spots, hours(() => ({ weatherCode: 95 })), DATE, 'caves');
+    expect(v.kind).toBe('nessuno');
+    expect(v.note).toBe('temporali');
+    expect(v.warnings.map((w) => w.kind)).toContain('temporale');
+  });
 });
 
 // --- Indirizzo ---

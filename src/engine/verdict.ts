@@ -157,6 +157,7 @@ function hourValue(h: HourScore, activity: Activity): number {
   if (activity === 'walk') return h.walk;
   if (activity === 'surf') return h.surf;
   if (activity === 'kite') return h.kite;
+  if (activity === 'caves' && h.storm) return Math.min(h.calm, PARAMS.thunderstormCap);
   return h.calm;
 }
 
@@ -294,7 +295,7 @@ function sunSpots(days: SpotDay[], date: string, sky: Map<string, SkyHour[]> | n
 // --- Nota del giorno: temporali, pioggia o freddo ---
 
 function dayNote(activity: Activity, kind: VerdictKind, t: { rain: number; bestCalm: number; storm: boolean }): NoteKind | null {
-  if (t.storm && activity !== 'calm' && activity !== 'caves') return 'temporali';
+  if (t.storm && activity !== 'calm') return 'temporali';
   const rainy = curve(PARAMS.rainPenalty, t.rain) >= PARAMS.rainNotePenalty;
   if ((activity === 'walk' || activity === 'waves') && kind === 'nessuno' && rainy) return 'pioggia';
   if (activity === 'bath' && kind === 'nessuno' && t.bestCalm >= PARAMS.veryGoodScore) return rainy ? 'pioggia' : 'freddo';
