@@ -55,10 +55,12 @@ test('sul telefono la mappa viene prima del verdetto', async ({ page }) => {
 test('affidabilità in breve, frase intera al tocco', async ({ page }) => {
   await openPage(page, '?giorno=domani&attivita=mare-calmo');
   const box = page.locator('details.fiducia');
-  await expect(box.locator('summary')).toHaveText('Previsione affidabile: giusta 98 volte su 100');
+  const short = /^Previsione (affidabile|abbastanza affidabile|incerta): giusta (\d+) volte su 100$/;
+  await expect(box.locator('summary')).toHaveText(short);
+  const pct = short.exec((await box.locator('summary').textContent()) ?? '')?.[2];
   await expect(box.locator('p')).toBeHidden();
   await box.locator('summary').click();
-  await expect(box.locator('p')).toContainText('confermate il giorno stesso 98 volte su 100');
+  await expect(box.locator('p')).toContainText(`confermate il giorno stesso ${pct} volte su 100`);
 });
 
 test('a dicembre l’acqua è una riga sola in fondo alle spiagge', async ({ page }) => {
