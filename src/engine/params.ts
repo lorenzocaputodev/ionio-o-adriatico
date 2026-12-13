@@ -136,18 +136,17 @@ export const PARAMS = {
     [45, 40],
   ] as Curve,
   kiteWind: [
-    [15, 0],
+    [18.5, 0],
     [22, 40],
-    [28, 80],
-    [32, 100],
-    [45, 100],
-    [55, 50],
-    [65, 0],
+    [28, 100],
+    [46, 100],
+    [56, 40],
+    [74, 0],
   ] as Curve,
-  kiteGustPenalty: [
-    [10, 0],
-    [20, 30],
-    [35, 70],
+  kiteGustLimit: [
+    [46, 100],
+    [56, 40],
+    [74, 0],
   ] as Curve,
   kiteOnshorePenalty: 10,
 

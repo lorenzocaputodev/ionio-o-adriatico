@@ -80,6 +80,23 @@ describe('kite', () => {
   });
 });
 
+// --- Soglie delle scuole (Northern Kites 2025, KiteWorldWide 2024; nodi × 1,852) ---
+
+describe('kite: soglie delle scuole', () => {
+  const kite = (windKmh: number, gustKmh = windKmh) => scoreHour(alimini, hour({ windKmh, gustKmh, windFromDeg: 178 })).kite;
+  it('sotto 10 nodi (18,5 km/h) non si va', () => expect(kite(18)).toBe(0));
+  it('12 nodi (22 km/h), il minimo per partire: proprio al limite del «si può» (40)', () => expect(kite(22)).toBe(40));
+  it('15-25 nodi (28-46 km/h), il vento ideale: pieno', () => {
+    expect(kite(28)).toBe(100);
+    expect(kite(37)).toBe(100);
+    expect(kite(46)).toBe(100);
+  });
+  it('30 nodi (56 km/h), oltre il limite dei principianti: al limite (40)', () => expect(kite(56)).toBe(40));
+  it('40 nodi (74 km/h), quasi tutti escono dall’acqua: 0', () => expect(kite(74)).toBe(0));
+  it('20 nodi con raffiche a 40 nodi: le raffiche contano come il vento forte', () => expect(kite(37, 74)).toBe(0));
+  it('20 nodi con raffiche a 30 nodi: al limite (40)', () => expect(kite(37, 56)).toBe(40));
+});
+
 // --- Verdetto del giorno ---
 
 const DATE = '2026-12-14';
