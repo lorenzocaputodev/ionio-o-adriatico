@@ -46,44 +46,32 @@ describe('surf: ritmo dell’onda', () => {
   });
 });
 
-describe('kite', () => {
-  it('35 km/h di lato, raffiche regolari: ottimo', () => {
-    expect(scoreHour(alimini, hour({ windKmh: 35, gustKmh: 42, windFromDeg: 178 })).kite).toBeGreaterThanOrEqual(80);
-  });
-  it('vento da terra: mai, ti porta al largo', () => {
-    expect(scoreHour(alimini, hour({ windKmh: 35, gustKmh: 42, windFromDeg: 268 })).kite).toBe(0);
-  });
-  it('sotto i 15 km/h il kite non vola', () => {
-    expect(scoreHour(alimini, hour({ windKmh: 12, gustKmh: 15, windFromDeg: 178 })).kite).toBe(0);
-  });
-  it('raffiche molto più forti del vento: peggio', () => {
-    const steady = scoreHour(alimini, hour({ windKmh: 35, gustKmh: 42, windFromDeg: 178 })).kite;
-    const gusty = scoreHour(alimini, hour({ windKmh: 35, gustKmh: 70, windFromDeg: 178 })).kite;
-    expect(steady - gusty).toBeGreaterThanOrEqual(30);
-  });
-  it('col temporale al massimo 5', () => {
-    expect(scoreHour(alimini, hour({ windKmh: 35, gustKmh: 42, windFromDeg: 178, weatherCode: 95 })).kite).toBeLessThanOrEqual(5);
-  });
-});
+// --- Fasce delle scuole (Northern Kites 2025, KiteWorldWide 2024; nodi × 1,852): 0 niente, 1 si parte o forte, 2 ideale ---
 
-// --- Soglie delle scuole (Northern Kites 2025, KiteWorldWide 2024; nodi × 1,852) ---
-
-describe('kite: soglie delle scuole', () => {
-  const kite = (windKmh: number, gustKmh = windKmh) => scoreHour(alimini, hour({ windKmh, gustKmh, windFromDeg: 178 })).kite;
-  it('sotto 10 nodi (18,5 km/h) non si va', () => expect(kite(18)).toBe(0));
-  it('12 nodi (22 km/h), il minimo per partire: proprio al limite del «si può» (40)', () => expect(kite(22)).toBe(40));
-  it('15-25 nodi (28-46 km/h), il vento ideale: pieno', () => {
-    expect(kite(28)).toBe(100);
-    expect(kite(37)).toBe(100);
-    expect(kite(46)).toBe(100);
+describe('kite: fasce delle scuole', () => {
+  const kite = (windKmh: number, gustKmh = windKmh, windFromDeg = 178, weatherCode = 0) => scoreHour(alimini, hour({ windKmh, gustKmh, windFromDeg, weatherCode })).kite;
+  it('sotto 12 nodi (22 km/h) niente; da 22 si parte', () => {
+    expect(kite(21.9)).toBe(0);
+    expect(kite(22)).toBe(1);
   });
-  it('30 nodi (56 km/h), oltre il limite dei principianti: al limite (40)', () => expect(kite(56)).toBe(40));
-  it('40 nodi (74 km/h), quasi tutti escono dall’acqua: 0', () => expect(kite(74)).toBe(0));
-  it('20 nodi con raffiche a 40 nodi: le raffiche contano come il vento forte', () => expect(kite(37, 74)).toBe(0));
-  it('20 nodi con raffiche a 30 nodi: al limite (40)', () => expect(kite(37, 56)).toBe(40));
-  it('vento dal mare: le fonti non danno un numero, nessuna penalità (la riga lo dice)', () => {
-    expect(scoreHour(alimini, hour({ windKmh: 37, gustKmh: 37, windFromDeg: 88 })).kite).toBe(100);
+  it('15-25 nodi (28-46 km/h): ideale', () => {
+    expect(kite(28)).toBe(2);
+    expect(kite(45.9)).toBe(2);
   });
+  it('25-30 nodi (46-56 km/h): forte, si esce ma non è ideale; da 30 nodi niente', () => {
+    expect(kite(46)).toBe(1);
+    expect(kite(55.9)).toBe(1);
+    expect(kite(56)).toBe(0);
+  });
+  it('raffiche da 25 nodi abbassano a «forte», da 30 a niente', () => {
+    expect(kite(37, 46)).toBe(1);
+    expect(kite(37, 56)).toBe(0);
+  });
+  it('vento da terra: mai, ti porta al largo; vento dal mare: nessuna penalità', () => {
+    expect(kite(35, 42, 268)).toBe(0);
+    expect(kite(37, 37, 88)).toBe(2);
+  });
+  it('col temporale niente', () => expect(kite(35, 42, 178, 95)).toBe(0));
 });
 
 // --- Verdetto del giorno ---

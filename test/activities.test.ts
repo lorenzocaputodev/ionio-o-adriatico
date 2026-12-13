@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { choiceQuery, explain, readChoice, spotLine, verdictSentence } from '../src/app/view-model.ts';
-import { scoreHour } from '../src/engine/score.ts';
+import { beaufort, scoreHour } from '../src/engine/score.ts';
 import { oktas, romeHour, seesSun, skyHours, skyWord, sunEvents } from '../src/engine/sun.ts';
 import { activitySide, dayVerdict, seaState } from '../src/engine/verdict.ts';
 import type { HourForecast, SkyHour, SpotsFile } from '../src/types.ts';
@@ -212,25 +212,30 @@ describe('passeggiata', () => {
     expect(v.kind).not.toBe('nessuno');
     expect(v.note).toBeNull();
   });
-  it('pioggia ovunque: brutta giornata, e lo dice', () => {
+  it('pioggia ovunque: si passeggia, con la nota', () => {
     const v = dayVerdict(file.spots, hours(() => ({ precipMm: 3 })), DATE, 'walk');
-    expect(v.kind).toBe('nessuno');
+    expect(v.kind).toBe('entrambi');
     expect(explain(v)).toMatch(/^Pioggia prevista\./);
   });
 });
 
 // --- Passeggiata: scala Beaufort a terra (Royal Meteorological Society) e pioggia (AMS) ---
 
-describe('passeggiata: soglie delle fonti', () => {
-  const walk = (windKmh: number, precipMm = 0) => scoreHour(spot('castro'), { ...hours().get('castro')![0]!, windKmh, gustKmh: windKmh, precipMm }).walk;
-  it('fino a forza 5 (38 km/h) il vento non disturba chi cammina', () => expect(walk(38)).toBe(100));
-  it('forza 7 (50 km/h), «inconvenience felt when walking against the wind»: al limite (40)', () => expect(walk(50)).toBe(40));
-  it('forza 8 (62 km/h), «generally impedes progress»: 0', () => expect(walk(62)).toBe(0));
-  it('pioggia debole fino a 2,5 mm/h: al limite (40) solo al massimo', () => {
-    expect(walk(10, 0)).toBe(100);
-    expect(walk(10, 2.5)).toBe(40);
+describe('passeggiata: forza Beaufort', () => {
+  it('limiti delle forze in km/h', () => {
+    expect([0.9, 1, 19.9, 20, 38.9, 39, 49.9, 50, 62, 118].map(beaufort)).toEqual([0, 1, 3, 4, 5, 6, 6, 7, 8, 12]);
   });
-  it('pioggia forte da 7,6 mm/h: 0', () => expect(walk(10, 7.6)).toBe(0));
+  const walk = (windKmh: number) => dayVerdict(file.spots, hours(() => ({ windKmh, gustKmh: windKmh })), DATE, 'walk').kind;
+  it('forza 6 (ombrelli difficili) su tutti e due: si passeggia', () => expect(walk(49)).toBe('entrambi'));
+  it('forza 7, «inconvenience felt when walking against the wind»: brutta giornata', () => expect(walk(50)).toBe('nessuno'));
+  it('fino a forza 5 il vento non ha effetti sulle persone: 15 e 30 km/h valgono uguale', () => {
+    const v = dayVerdict(file.spots, hours((id) => ({ windKmh: side(id) === 'ionio' ? 30 : 15, gustKmh: 30 })), DATE, 'walk');
+    expect(v.kind).toBe('entrambi');
+  });
+  it('forza 6 contro forza 3: vince il mare con meno vento', () => {
+    const v = dayVerdict(file.spots, hours((id) => ({ windKmh: side(id) === 'ionio' ? 42 : 15, gustKmh: 42 })), DATE, 'walk');
+    expect(v.kind).toBe('adriatico');
+  });
 });
 
 // --- Pioggia comune: classi AMS (debole fino a 2,5 mm/h, forte da 7,6) ---
@@ -245,7 +250,7 @@ describe('pioggia: classi di intensità', () => {
     expect(day(3).note).toBe('pioggia');
   });
   it('kite: le fonti non dicono nulla sulla pioggia, conta solo il vento', () => {
-    expect(scoreHour(spot('alimini'), { ...summer(3, 37), windFromDeg: 178 }).kite).toBe(100);
+    expect(scoreHour(spot('alimini'), { ...summer(3, 37), windFromDeg: 178 }).kite).toBe(2);
   });
   it('«Pioggia prevista.» solo da pioggia moderata (2,5 mm/h) in su', () => {
     const windy = (precipMm: number) => dayVerdict(file.spots, hours(() => ({ windKmh: 55, gustKmh: 55, precipMm })), DATE, 'walk');

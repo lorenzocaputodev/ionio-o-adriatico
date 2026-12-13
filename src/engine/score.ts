@@ -1,7 +1,7 @@
 import { fetchAt } from '../geo/coast.ts';
 import { angleDiff } from '../geo/projection.ts';
 import type { HourForecast, Spot } from '../types.ts';
-import { curve, PARAMS } from './params.ts';
+import { PARAMS } from './params.ts';
 import { windRelation, type WindRelation } from './wind.ts';
 
 // --- Onda che arriva a riva ---
@@ -40,20 +40,31 @@ export function surfPeriodS(h: HourForecast): number | null {
   return Math.max(swell, h.wavePeriodS ?? 0);
 }
 
-// --- Kite: vento giusto e regolare, mai da terra ---
+// --- Kite: fasce delle scuole (0 niente, 1 si parte o forte, 2 ideale); raffiche forti come il vento; mai da terra ---
 
-function kiteScore(h: HourForecast, wind: WindRelation): number {
-  if (wind === 'da terra') return 0;
-  const power = curve(PARAMS.kiteWind, h.windKmh);
-  if (!power) return 0;
-  return Math.min(power, curve(PARAMS.kiteGustLimit, h.gustKmh));
+function kiteBand(kmh: number): number {
+  const k = PARAMS.kiteKmh;
+  if (kmh < k.start || kmh >= k.tooStrong) return 0;
+  return kmh >= k.ideal && kmh < k.strong ? 2 : 1;
 }
 
-// --- Voti orari (0-100) ---
+function kiteClass(h: HourForecast, wind: WindRelation, storm: boolean): number {
+  if (wind === 'da terra' || storm) return 0;
+  const gust = h.gustKmh >= PARAMS.kiteKmh.tooStrong ? 0 : h.gustKmh >= PARAMS.kiteKmh.strong ? 1 : 2;
+  return Math.min(kiteBand(h.windKmh), gust);
+}
+
+// --- Passeggiata: forza Beaufort del vento medio ---
+
+export function beaufort(kmh: number): number {
+  return PARAMS.beaufortKmh.filter((t) => kmh >= t).length;
+}
+
+// --- Dati orari ---
 
 export interface HourScore {
   time: string;
-  walk: number;
+  beaufort: number;
   kite: number;
   localWaveM: number;
   wind: WindRelation;
@@ -69,18 +80,12 @@ export function scoreHour(spot: WaveSpot, h: HourForecast): HourScore {
   const wave = localWaveM(spot, h);
   const cold = h.tempC < PARAMS.airColdC || (h.seaTempC !== null && h.seaTempC < PARAMS.seaColdC);
   const storm = (PARAMS.thunderstormCodes as readonly number[]).includes(h.weatherCode);
-  const rain = curve(PARAMS.rainPenalty, h.precipMm);
-  let walk = Math.max(0, 100 - curve(PARAMS.walkWindPenalty, h.windKmh) - rain);
   const wind = windRelation(h.windFromDeg, spot.facingDeg);
-  let kite = Math.max(0, kiteScore(h, wind));
-  if (storm) {
-    walk = Math.min(walk, PARAMS.thunderstormCap);
-    kite = Math.min(kite, PARAMS.thunderstormCap);
-  }
+  const kite = kiteClass(h, wind, storm);
   return {
     time: h.time,
-    walk: Math.round(walk),
-    kite: Math.round(kite),
+    beaufort: beaufort(h.windKmh),
+    kite,
     localWaveM: Math.round(wave * 100) / 100,
     wind,
     windKmh: h.windKmh,

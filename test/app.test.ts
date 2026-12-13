@@ -11,8 +11,8 @@ const day = (id: string, zone: string, score: number, localWaveM = 0.2): SpotDay
   ({ spot: { id, zone, name: id } as Spot, side: 'ionio', score, localWaveM, windKmh: 10, periodS: null, hours: [] }) as SpotDay;
 
 describe('spiagge da consigliare', () => {
-  it('prima la migliore di ogni zona, poi le altre buone; le zone sotto 40 restano fuori', () => {
-    const picked = pickSpots([day('a1', 'A', 90), day('a2', 'A', 85), day('b1', 'B', 70), day('c1', 'C', 30)]);
+  it('prima la migliore di ogni zona, poi le altre buone; le spiagge con voto 0 (niente da fare) restano fuori', () => {
+    const picked = pickSpots([day('a1', 'A', 90), day('a2', 'A', 85), day('b1', 'B', 70), day('c1', 'C', 0)]);
     expect(picked.map((d) => d.spot.id)).toEqual(['a1', 'b1', 'a2']);
   });
 
