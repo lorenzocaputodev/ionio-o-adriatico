@@ -315,11 +315,11 @@ describe('surf: mare piatto', () => {
 });
 
 describe('grotte in barca', () => {
-  it('solo i porti delle gite; Leuca va col levante, Felloniche col ponente', () => {
+  it('solo i porti da cui partono le gite (offerte verificate il 2026-12-13); Leuca va col levante, Torre Vado col ponente', () => {
     const v = dayVerdict(file.spots, hours(), DATE, 'caves');
-    expect(v.ranking.map((d) => d.spot.id).sort()).toEqual(['castro', 'felloniche', 'leuca', 'porto-badisco', 'santa-cesarea', 'torre-vado']);
+    expect(v.ranking.map((d) => d.spot.id).sort()).toEqual(['castro', 'leuca', 'marina-di-andrano', 'otranto', 'torre-vado']);
     expect(v.ranking.find((d) => d.spot.id === 'leuca')?.side).toBe('adriatico');
-    expect(v.ranking.find((d) => d.spot.id === 'felloniche')?.side).toBe('ionio');
+    expect(v.ranking.find((d) => d.spot.id === 'torre-vado')?.side).toBe('ionio');
     expect(explain(v)).toMatch(/Il percorso lo decide lo skipper in base al mare\.$/);
   });
   it('mare calmo ma temporale tutto il giorno (codice WMO 95): niente gita e nota sui temporali', () => {
