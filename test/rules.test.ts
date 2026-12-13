@@ -116,4 +116,12 @@ describe('motivo', () => {
     expect(v.note).toBe('freddo');
     expect([Math.round(v.temps.airC), Math.round(v.temps.seaC ?? 0)]).toEqual([12, 14]);
   });
+
+  it('giornata calma a 38 °C: il caldo non ferma il bagno (l’acqua è il sollievo, Morgan et al. 2000)', () => {
+    const m = uniformSea(0);
+    for (const hours of m.values()) {
+      for (const h of hours) Object.assign(h, { windKmh: 5, gustKmh: 8, waveM: 0.1, tempC: 38, seaTempC: 27 });
+    }
+    expect(dayVerdict(file.spots, m, DATE, 'bath').kind).not.toBe('nessuno');
+  });
 });

@@ -99,10 +99,10 @@ describe('voti orari', () => {
     expect(s.calm).toBe(99);
   });
 
-  it('inverno: mare calmo ma aria 13° e acqua 16° → bagno 98 − 40 − 40 = 18', () => {
+  it('inverno: mare calmo ma aria 13° (sotto 22, Rutty 2009) e acqua 16° (sotto 18, Leatherman 1997) → bagno 0', () => {
     const s = scoreHour(south, hour({ tempC: 13, seaTempC: 16 }));
     expect(s.calm).toBe(98);
-    expect(s.bath).toBe(18);
+    expect(s.bath).toBe(0);
   });
 
   it('temporale: bagno al massimo 5', () => {

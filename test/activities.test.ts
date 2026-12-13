@@ -237,6 +237,23 @@ describe('pioggia: classi di intensità', () => {
   });
 });
 
+// --- Bagno: aria (Rutty 2009, spiaggia in Mediterraneo) e acqua (Morgan et al. 2000; Leatherman 1997) ---
+
+describe('bagno: aria e acqua', () => {
+  const bath = (tempC: number, seaTempC: number) => scoreHour(spot('castro'), { ...hours().get('castro')![0]!, windKmh: 8, gustKmh: 8, precipMm: 0, tempC, seaTempC }).bath;
+  it('aria ideale 27-32 °C e acqua preferita 22-26 °C: voto pieno', () => {
+    expect(bath(27, 22)).toBe(100);
+    expect(bath(32, 26)).toBe(100);
+  });
+  it('aria sotto 22 °C, «unacceptably cool» per la maggioranza: 0', () => expect(bath(22, 24)).toBe(0));
+  it('aria calda: nessuna penalità, il bagno è il sollievo dal caldo', () => expect(bath(38, 26)).toBe(100));
+  it('acqua sotto 18 °C, «too cold» (Leatherman): 0', () => expect(bath(29, 18)).toBe(0));
+  it('a metà strada tra inaccettabile e ideale: metà voto', () => {
+    expect(bath(24.5, 24)).toBe(50);
+    expect(bath(29, 20)).toBe(50);
+  });
+});
+
 describe('surf: mare piatto', () => {
   it('onde ovunque: il motivo dice ogni quanto arrivano e di che classe sono', () => {
     const v = dayVerdict(file.spots, hours(() => ({ waveM: 1, wavePeriodS: 3 })), DATE, 'surf');
