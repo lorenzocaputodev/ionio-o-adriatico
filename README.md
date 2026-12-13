@@ -32,6 +32,7 @@
 - 📍 Le 3 spiagge migliori, filtrabili per sabbia o scogli e per tempo in auto dalla località di partenza (calcolato in anticipo: la posizione non lascia mai il telefono)
 - 🧪 Acqua ARPA Puglia fuori norma o alga tossica vicina, solo quando conta
 - ⚠️ Avvisi di sicurezza: temporali, mareggiata, risacca, vento da terra
+- 📏 Niente voti inventati: ogni regola usa una scala pubblicata (Douglas per il mare, Beaufort per il vento, classi NWS per il cielo) e la pagina «Come decidiamo» le spiega con le fonti
 - 📊 Affidabilità misurata: quante volte previsioni come quella di oggi sono state confermate il giorno stesso
 - 🖼️ «Condividi» apre un foglio con l'anteprima della card verticale per le storie: condividila, salvala o copia il link
 - 🔗 Anteprima con immagine e titolo quando il link finisce in un messaggio
@@ -43,7 +44,7 @@
 
 - **TypeScript** senza framework, eseguito direttamente da **Node 24+** per gli script
 - **Vite** per la build, **Cloudflare Pages** con una **Function** per `/api/forecast` (cache di 3 ore)
-- **Open-Meteo**: ICON-2I (2 km) per i primi giorni, ECMWF per il confronto e i giorni dopo; onde lette in mare aperto davanti a ogni spiaggia
+- **Open-Meteo**: ICON-2I (2 km) per i primi giorni, ECMWF per il confronto e i giorni dopo; onde lette in mare aperto davanti a ogni spiaggia, quelle dell'Adriatico corrette con le boe ISPRA
 - Esposizione delle spiagge e costa da **OpenStreetMap**, tempi in auto da **OSRM**
 - **Vitest** per il motore e i testi, **Playwright** con **axe** per le prove nel browser, **oxlint**
 - **Archivo Variable** ospitato in locale tramite Fontsource
@@ -83,23 +84,24 @@ Per pubblicare su Cloudflare Pages: `npm run deploy` (serve l'accesso con `npx w
 
 ## 📂 Struttura essenziale
 
-- `src/engine/` → il motore, puro: voti per ora, verdetto del giorno, sicurezza, sole, acqua; soglie e pesi in `params.ts`
+- `src/engine/` → il motore, puro: classi orarie, verdetto del giorno, sicurezza, sole, acqua; soglie con la loro fonte in `params.ts`
 - `src/geo/` → costa, esposizione delle spiagge, distanze sul mare
 - `src/data/` → client di Open-Meteo, ARPA, OpenStreetMap, OSRM; risposta e cache del server
 - `src/app/` → interfaccia: stato, sezioni della pagina, mappa, card, testi in italiano e inglese
 - `functions/api/forecast.ts` → la Function di Cloudflare
 - `data/` → spiagge, località di partenza, lidi e precisione, generati dagli script in `scripts/`
 - `public/` → service worker, manifest, icone, intestazioni di sicurezza
+- `privacy.html`, `metodo.html` → pagine «Privacy» e «Come decidiamo», in italiano e inglese
 - `test/`, `e2e/` → test del motore e prove nel browser con dati fissi
 
 ---
 
 ## 🔐 Privacy
 
-- Nessun account, nessun cookie, nessuna statistica
+- Nessun account, nessun cookie; solo conteggi anonimi delle visite (Cloudflare Web Analytics)
 - La posizione serve solo sul momento per trovare la località più vicina, e non viene inviata
 - Le scelte restano nel telefono; le previsioni arrivano dal server dell'app, mai direttamente da Open-Meteo
-- Informativa completa su [/privacy](https://ionioadriatico.pages.dev/privacy)
+- Informativa completa su [/privacy](https://ionioadriatico.pages.dev/privacy); regole e fonti del verdetto su [/metodo](https://ionioadriatico.pages.dev/metodo)
 
 ---
 
@@ -109,7 +111,7 @@ Per pubblicare su Cloudflare Pages: `npm run deploy` (serve l'accesso con `npx w
 - Costa, spiagge e lidi: © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors (ODbL)
 - Tempi in auto: [OSRM](https://project-osrm.org/) su dati OpenStreetMap
 - Analisi delle acque di balneazione e alga tossica: [ARPA Puglia](https://www.arpa.puglia.it/) (CC BY 4.0)
-- Controllo delle onde con le boe: ISPRA, Rete Ondametrica Nazionale (CC BY 4.0)
+- Correzione e controllo delle onde con le boe di Monopoli e Crotone: [ISPRA](https://www.isprambiente.gov.it/), Rete Ondametrica Nazionale (CC BY 4.0)
 
 È una previsione: guarda sempre il mare prima di entrare in acqua e segui la bandiera del bagnino.
 
