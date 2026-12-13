@@ -4,7 +4,7 @@ import { PARAMS } from './params.ts';
 
 // --- Alba e tramonto: equazione dell'alba (precisione di un paio di minuti) ---
 
-export interface SunEvent {
+interface SunEvent {
   ms: number;
   azDeg: number;
 }

@@ -48,7 +48,7 @@ export interface MapPin {
   rank: number;
 }
 
-export interface MapInput {
+interface MapInput {
   label: string;
   ionio: { role: SeaRole; texture: 0 | 1 | 2 };
   adriatico: { role: SeaRole; texture: 0 | 1 | 2 };

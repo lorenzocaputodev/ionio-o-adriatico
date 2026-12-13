@@ -107,7 +107,7 @@ export interface Agreement {
   oppositePct: number;
 }
 
-export interface AgreementTable {
+interface AgreementTable {
   byActivity: Partial<Record<Activity, Record<string, Agreement>>>;
   byConfidence: Partial<Record<Confidence, Record<string, Agreement>>>;
   byActivityConfidence: Partial<Record<Activity, Partial<Record<Confidence, Record<string, Agreement>>>>>;
@@ -155,7 +155,7 @@ export function agreementTable(pairs: VerdictPair[]): AgreementTable {
 
 // --- Affidabilità dai numeri: quante volte previsioni come questa sono state confermate ---
 
-export interface MeasuredConfidence {
+interface MeasuredConfidence {
   level: Confidence;
   pct: number;
   n: number;

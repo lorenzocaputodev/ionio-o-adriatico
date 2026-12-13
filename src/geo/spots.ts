@@ -13,7 +13,7 @@ import { bearingVector, type Point, type Projection } from './projection.ts';
 
 // --- Esposizione di una spiaggia ---
 
-export interface ExposureOptions {
+interface ExposureOptions {
   stepDeg: number;
   maxFetchKm: number;
   seaOffsetKm: number;

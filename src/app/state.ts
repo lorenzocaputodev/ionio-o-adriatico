@@ -25,7 +25,7 @@ export const LANG_KEY = 'lingua-v1';
 export const BOTTOM_KEY = 'fondo-v1';
 export const SEAS: Sea[] = ['ionio', 'adriatico'];
 
-export interface State {
+interface State {
   payload: ForecastPayload | null;
   status: 'loading' | 'ready' | 'stale' | 'error';
   day: number;

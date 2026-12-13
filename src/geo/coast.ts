@@ -31,7 +31,7 @@ export function segmentsNear(segs: Segment[], p: Point, radiusKm: number): Segme
 
 // --- Punto più vicino e punto in mare ---
 
-export interface Nearest {
+interface Nearest {
   point: Point;
   segment: Segment;
   distKm: number;

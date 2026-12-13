@@ -3,7 +3,7 @@
 const OSRM_URL = 'https://router.project-osrm.org/table/v1/driving';
 const USER_AGENT = 'ionio-o-adriatico/0.0 (sviluppo)';
 
-export interface LatLon {
+interface LatLon {
   lat: number;
   lon: number;
 }

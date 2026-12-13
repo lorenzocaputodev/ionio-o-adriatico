@@ -13,7 +13,7 @@ export const ALT_MODEL = 'ecmwf_ifs025';
 const WEATHER_VARS = ['wind_speed_10m', 'wind_direction_10m', 'wind_gusts_10m', 'precipitation', 'weather_code', 'temperature_2m', 'cloud_cover_low', 'cloud_cover_mid', 'cloud_cover_high'];
 const MARINE_VARS = ['wave_height', 'wave_direction', 'wave_period', 'swell_wave_height', 'swell_wave_period', 'sea_surface_temperature'];
 
-export interface Range {
+interface Range {
   startDate: string;
   endDate: string;
 }

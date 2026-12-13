@@ -129,7 +129,7 @@ function sideScore(days: SpotDay[], value: (d: SpotDay) => number | undefined): 
   return mean(medians);
 }
 
-export const SEA_STATES = ['piatto', 'poco mosso', 'mosso', 'molto mosso', 'agitato'];
+const SEA_STATES = ['piatto', 'poco mosso', 'mosso', 'molto mosso', 'agitato'];
 
 export function seaState(m: number): string {
   const t = PARAMS.seaStateM;

@@ -9,7 +9,7 @@ export interface CacheLike {
   put(key: Request, res: Response): Promise<void>;
 }
 
-export interface ForecastDeps {
+interface ForecastDeps {
   cache: CacheLike;
   now: Date;
   load: (now: Date) => Promise<ForecastPayload>;

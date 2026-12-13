@@ -3,7 +3,7 @@ import { esc, t } from './state.ts';
 
 // --- Foglio «Condividi»: anteprima della card e tre modi di mandarla ---
 
-export interface SharePayload {
+interface SharePayload {
   card: Promise<Blob>;
   text: string;
   url: string;
@@ -23,7 +23,7 @@ let closing = false;
 
 const wide = () => matchMedia('(min-width: 600px)').matches;
 
-export function canShareFiles(): boolean {
+function canShareFiles(): boolean {
   try {
     return !!navigator.canShare?.({ files: [new File([''], 'card.png', { type: 'image/png' })] });
   } catch {
@@ -142,7 +142,7 @@ ${native && !files ? `<p class="foglio-nota">${u.shareLinkOnly}</p>` : ''}<p cla
   }
 }
 
-export function closeShare(fromHistory = false): void {
+function closeShare(fromHistory = false): void {
   const d = sheet;
   if (!d?.open || closing) return;
   closing = true;

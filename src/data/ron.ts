@@ -7,7 +7,7 @@ interface BuoyMonth {
   url: string;
 }
 
-export interface Buoy {
+interface Buoy {
   name: string;
   lat: number;
   lon: number;

@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { chromium } from 'playwright';
+import { chromium } from '@playwright/test';
 
 // --- Immagine di anteprima dei link (Open Graph, 1200×630): logo, titolo e frase ---
 

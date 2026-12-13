@@ -203,7 +203,7 @@ function inWindow(d: SpotDay): SpotDay['hours'] {
   return d.hours.filter((h) => Number(h.time.slice(11, 13)) >= w.from && Number(h.time.slice(11, 13)) < w.to);
 }
 
-export function spanText(w: { from: number; to: number }, lang: Lang): string {
+function spanText(w: { from: number; to: number }, lang: Lang): string {
   return lang === 'it' ? `dalle ${w.from} alle ${w.to}` : `${w.from}:00–${w.to}:00`;
 }
 

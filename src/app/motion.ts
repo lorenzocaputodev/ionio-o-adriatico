@@ -8,7 +8,7 @@ const EASE = 'cubic-bezier(.2,.8,.2,1)';
 
 // --- Foto dello stato prima di ridisegnare ---
 
-export interface Snapshot {
+interface Snapshot {
   waiting: boolean;
   values: Map<string, string>;
   fills: Map<string, string>;
