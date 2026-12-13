@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest';
-import { curve } from '../src/engine/params.ts';
 import { scoreHour, shelterFactor } from '../src/engine/score.ts';
 import { compareModels, dominantWind, seaState } from '../src/engine/verdict.ts';
 import { cardinalName, windName, windRelation } from '../src/engine/wind.ts';
@@ -25,20 +24,6 @@ const hour = (o: Partial<HourForecast>): HourForecast => ({
   altWindKmh: null,
   altWindFromDeg: null,
   ...o,
-});
-
-// --- Curve ---
-
-describe('curve', () => {
-  it('interpola tra i punti e resta agli estremi', () => {
-    const c: [number, number][] = [
-      [0, 0],
-      [10, 100],
-    ];
-    expect(curve(c, 2.5)).toBe(25);
-    expect(curve(c, -5)).toBe(0);
-    expect(curve(c, 50)).toBe(100);
-  });
 });
 
 // --- Venti ---

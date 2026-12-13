@@ -1,7 +1,5 @@
 // --- Parametri del modello (unico posto dove si tarano) ---
 
-export type Curve = [number, number][];
-
 export const PARAMS = {
   shelterFullKm: 8,
   shelterMinFactor: 0.2,
@@ -60,19 +58,3 @@ export const PARAMS = {
 
   confidence: { lowDirDeg: 45, midDirDeg: 25, lowSpeedRatio: 1.6, midSpeedRatio: 1.3, minKmh: 15 },
 } as const;
-
-// --- Curve: coppie [valore, penalità], interpolate tra i punti, costanti fuori ---
-
-export function curve(points: Curve, x: number): number {
-  const first = points[0];
-  const last = points[points.length - 1];
-  if (!first || !last) return 0;
-  if (x <= first[0]) return first[1];
-  if (x >= last[0]) return last[1];
-  for (let i = 1; i < points.length; i++) {
-    const a = points[i - 1];
-    const b = points[i];
-    if (a && b && x <= b[0]) return a[1] + ((x - a[0]) / (b[0] - a[0])) * (b[1] - a[1]);
-  }
-  return last[1];
-}
