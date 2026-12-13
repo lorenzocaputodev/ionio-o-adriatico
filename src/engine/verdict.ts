@@ -78,6 +78,16 @@ export interface HourVerdict {
 
 const mean = (xs: number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : 0);
 
+// --- Surf: confronto di fatti, classe Douglas dell'onda a riva ---
+
+function surfKind(adriaticoM: number, ionioM: number): VerdictKind {
+  const a = SEA_STATES.indexOf(seaState(adriaticoM));
+  const i = SEA_STATES.indexOf(seaState(ionioM));
+  if (a === 0 && i === 0) return 'nessuno';
+  if (a === i) return 'entrambi';
+  return a > i ? 'adriatico' : 'ionio';
+}
+
 function decideKind(adriatico: number, ionio: number): VerdictKind {
   if (Math.max(adriatico, ionio) < PARAMS.minGoodScore) return 'nessuno';
   if (Math.abs(adriatico - ionio) < PARAMS.tieMargin) return 'entrambi';
@@ -89,6 +99,8 @@ function sideScore(days: SpotDay[], value: (d: SpotDay) => number | undefined): 
   const medians = zones.map((z) => z.map(value).filter((x): x is number => x !== undefined)).filter((xs) => xs.length).map(median);
   return mean(medians);
 }
+
+export const SEA_STATES = ['piatto', 'poco mosso', 'mosso', 'molto mosso', 'agitato'];
 
 export function seaState(m: number): string {
   const t = PARAMS.seaStateM;
@@ -162,7 +174,6 @@ function hourValue(h: HourScore, activity: Activity): number {
   if (activity === 'bath') return h.bath;
   if (activity === 'waves') return h.show;
   if (activity === 'walk') return h.walk;
-  if (activity === 'surf') return h.surf;
   if (activity === 'kite') return h.kite;
   if (activity === 'caves' && h.storm) return Math.min(h.calm, PARAMS.thunderstormCap);
   return h.calm;
@@ -243,7 +254,7 @@ export function dayVerdict(
     days.push({
       spot,
       side: activitySide(spot, activity),
-      score: Math.round(kite ? kite.score : mean(scored.map((s) => hourValue(s, activity)))),
+      score: Math.round(kite ? kite.score : activity === 'surf' ? (seaState(mean(scored.map((s) => s.localWaveM))) === 'piatto' ? 0 : 100) : mean(scored.map((s) => hourValue(s, activity)))),
       localWaveM: mean(scored.map((s) => s.localWaveM)),
       windKmh: kite ? kite.windKmh : mean(scored.map((s) => s.windKmh)),
       periodS: periodOf(hours),
@@ -282,12 +293,12 @@ export function dayVerdict(
   for (let hour = fromHour; hour <= toHour && !sunDays; hour++) {
     const at = (d: SpotDay) => {
       const h = d.hours.find((x) => Number(x.time.slice(11, 13)) === hour);
-      return h ? hourValue(h, activity) : undefined;
+      return h ? (activity === 'surf' ? h.localWaveM : hourValue(h, activity)) : undefined;
     };
     if (!days.some((d) => at(d) !== undefined)) continue;
     const both = { hour, adriatico: sideScore(own('adriatico'), at), ionio: sideScore(own('ionio'), at) };
     bySide.push(both);
-    hourly.push({ hour, kind: decideKind(both.adriatico, both.ionio) });
+    hourly.push({ hour, kind: activity === 'surf' ? surfKind(both.adriatico, both.ionio) : decideKind(both.adriatico, both.ionio) });
   }
   if (activity === 'kite' && bySide.length) {
     for (const s of ['adriatico', 'ionio'] as const) {
@@ -299,7 +310,7 @@ export function dayVerdict(
 
   const storms = stormHours(days);
   const stormDay = storms.length >= PARAMS.stormBathHours;
-  const kind = activity === 'bath' && stormDay ? 'nessuno' : decideKind(sides.adriatico.score, sides.ionio.score);
+  const kind = activity === 'bath' && stormDay ? 'nessuno' : activity === 'surf' ? surfKind(sides.adriatico.typicalWaveM, sides.ionio.typicalWaveM) : decideKind(sides.adriatico.score, sides.ionio.score);
 
   const wind = dominantWind(windNow);
   const early = dominantWind(windEarly);

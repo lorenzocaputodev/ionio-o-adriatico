@@ -32,21 +32,12 @@ export function localWaveM(spot: WaveSpot, h: HourForecast): number {
   return sea * shelterFactor(spot, h.waveFromDeg);
 }
 
-// --- Surf: onda grande e lunga, vento che non la rovina ---
+// --- Surf: ritmo dell'onda lunga se il mare non è piatto (scala Douglas), altrimenti del mare intero ---
 
 export function surfPeriodS(h: HourForecast): number | null {
-  const swell = h.swellM != null && h.swellM >= PARAMS.surfSwellMinM && h.swellPeriodS != null ? h.swellPeriodS : null;
+  const swell = h.swellM != null && h.swellM >= PARAMS.seaStateM.flat && h.swellPeriodS != null ? h.swellPeriodS : null;
   if (swell === null) return h.wavePeriodS;
   return Math.max(swell, h.wavePeriodS ?? 0);
-}
-
-function surfScore(wave: number, h: HourForecast, wind: WindRelation): number {
-  const size = curve(PARAMS.surfWave, wave);
-  if (!size) return 0;
-  const period = curve(PARAMS.surfPeriodPenalty, surfPeriodS(h) ?? PARAMS.surfUnknownPeriodS);
-  const onshore = curve(PARAMS.surfOnshorePenalty, h.windKmh);
-  const windCost = wind === 'dal mare' ? onshore : wind === 'di lato' ? onshore / 2 : curve(PARAMS.surfOffshorePenalty, h.windKmh);
-  return size - period - windCost;
 }
 
 // --- Kite: vento giusto e regolare, mai da terra ---
@@ -66,7 +57,6 @@ export interface HourScore {
   bath: number;
   show: number;
   walk: number;
-  surf: number;
   kite: number;
   localWaveM: number;
   wind: WindRelation;
@@ -88,13 +78,11 @@ export function scoreHour(spot: WaveSpot, h: HourForecast): HourScore {
   let show = Math.max(0, curve(PARAMS.showWave, wave) - rain);
   let walk = Math.max(0, 100 - curve(PARAMS.walkWindPenalty, h.windKmh) - rain);
   const wind = windRelation(h.windFromDeg, spot.facingDeg);
-  let surf = Math.max(0, surfScore(wave, h, wind));
   let kite = Math.max(0, kiteScore(h, wind));
   if (storm) {
     bath = Math.min(bath, PARAMS.thunderstormCap);
     show = Math.min(show, PARAMS.thunderstormCap);
     walk = Math.min(walk, PARAMS.thunderstormCap);
-    surf = Math.min(surf, PARAMS.thunderstormCap);
     kite = Math.min(kite, PARAMS.thunderstormCap);
   }
   return {
@@ -103,7 +91,6 @@ export function scoreHour(spot: WaveSpot, h: HourForecast): HourScore {
     bath: Math.round(bath),
     show: Math.round(show),
     walk: Math.round(walk),
-    surf: Math.round(surf),
     kite: Math.round(kite),
     localWaveM: Math.round(wave * 100) / 100,
     wind,

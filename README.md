@@ -28,7 +28,7 @@
 - 💬 Il motivo in una riga: da dove soffia il vento (coi nomi salentini, come lo scirocco) e se sulla costa scelta arriva dal mare o da terra
 - ⏱️ Ora per ora nelle ore di luce, dalle 9 al tramonto (al massimo le 19), con il cambio di mare quando il vento gira
 - ☀️ Per il bagno: aria, acqua e cielo, più l'avviso quando l'indice UV è alto
-- 🏄 Per il surf conta anche il ritmo dell'onda lunga (swell)
+- 🏄 Per il surf: dove le onde sono più grandi, ogni quanto arrivano (anche l'onda lunga) e da dove soffia il vento
 - 📍 Le 3 spiagge migliori, filtrabili per sabbia o scogli e per tempo in auto dalla località di partenza (calcolato in anticipo: la posizione non lascia mai il telefono)
 - 🧪 Acqua ARPA Puglia fuori norma o alga tossica vicina, solo quando conta
 - ⚠️ Avvisi di sicurezza: temporali, mareggiata, risacca, vento da terra

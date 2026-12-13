@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { choiceQuery, explain, readChoice, spotLine, spotsHeading, verdictSentence } from '../src/app/view-model.ts';
-import { scoreHour } from '../src/engine/score.ts';
+import { choiceQuery, explain, periodWord, readChoice, spotLine, spotsHeading, verdictSentence } from '../src/app/view-model.ts';
+import { scoreHour, surfPeriodS } from '../src/engine/score.ts';
 import { ACTIVITIES, dayVerdict } from '../src/engine/verdict.ts';
 import type { HourForecast, SpotsFile } from '../src/types.ts';
 
@@ -28,35 +28,21 @@ const hour = (p: Partial<HourForecast> = {}): HourForecast => ({
   ...p,
 });
 
-describe('surf', () => {
-  it('onda di 1,5 m dritta a riva, lunga (9 s), poco vento: ottimo', () => {
-    expect(scoreHour(alimini, hour({ waveM: 1.5, wavePeriodS: 9 })).surf).toBeGreaterThanOrEqual(80);
-  });
-  it('mare piatto: niente surf', () => {
-    expect(scoreHour(alimini, hour({ waveM: 0.3, wavePeriodS: 9 })).surf).toBe(0);
-  });
-  it('onda corta (4 s) vale meno di onda lunga (9 s)', () => {
-    const short = scoreHour(alimini, hour({ waveM: 1.5, wavePeriodS: 4 })).surf;
-    const long = scoreHour(alimini, hour({ waveM: 1.5, wavePeriodS: 9 })).surf;
-    expect(long - short).toBeGreaterThanOrEqual(25);
-  });
-  it('vento forte dal mare la rovina, da terra no', () => {
-    const onshore = scoreHour(alimini, hour({ waveM: 1.5, wavePeriodS: 9, windKmh: 35, windFromDeg: 88 })).surf;
-    const offshore = scoreHour(alimini, hour({ waveM: 1.5, wavePeriodS: 9, windKmh: 25, windFromDeg: 268 })).surf;
-    expect(offshore).toBeGreaterThanOrEqual(80);
-    expect(offshore - onshore).toBeGreaterThanOrEqual(30);
-  });
-  it('col temporale al massimo 5', () => {
-    expect(scoreHour(alimini, hour({ waveM: 1.5, wavePeriodS: 9, weatherCode: 95 })).surf).toBeLessThanOrEqual(5);
-  });
+// --- Surf: solo fatti (ADR 0039). Ritmo: Rapture Surfcamps e Surf-Forecast.com; mare: scala Douglas ---
+
+describe('surf: ritmo dell’onda', () => {
   it('onda lunga (swell) di 0,8 m ogni 10 s sotto il mare di vento: conta il suo ritmo', () => {
-    const chop = scoreHour(alimini, hour({ waveM: 1.5, wavePeriodS: 4 })).surf;
-    const swell = scoreHour(alimini, hour({ waveM: 1.5, wavePeriodS: 4, swellM: 0.8, swellPeriodS: 10 })).surf;
-    expect(swell - chop).toBeGreaterThanOrEqual(25);
+    expect(surfPeriodS(hour({ waveM: 1.5, wavePeriodS: 4, swellM: 0.8, swellPeriodS: 10 }))).toBe(10);
   });
-  it('swell troppo piccolo (0,2 m) non cambia niente', () => {
-    const chop = scoreHour(alimini, hour({ waveM: 1.5, wavePeriodS: 4 })).surf;
-    expect(scoreHour(alimini, hour({ waveM: 1.5, wavePeriodS: 4, swellM: 0.2, swellPeriodS: 10 })).surf).toBe(chop);
+  it('swell da mare piatto (sotto 0,1 m, Douglas «quasi calmo»): non conta', () => {
+    expect(surfPeriodS(hour({ waveM: 1.5, wavePeriodS: 4, swellM: 0.05, swellPeriodS: 10 }))).toBe(4);
+  });
+  it('classi del ritmo: sotto 9 s corta, 9-12 media, da 13 lunga', () => {
+    expect(periodWord(8, 'it')).toBe('onda corta, da vento vicino');
+    expect(periodWord(9, 'it')).toBe('onda media');
+    expect(periodWord(12, 'it')).toBe('onda media');
+    expect(periodWord(13, 'it')).toBe('onda lunga');
+    expect(periodWord(13, 'en')).toBe('groundswell');
   });
 });
 
@@ -113,10 +99,20 @@ describe('verdetto di surf e kite', () => {
     expect(readChoice('?attivita=kite', NOW).activity).toBe('kite');
     expect(choiceQuery(1, 'kite')).toBe('?giorno=domani&attivita=kite');
   });
-  it('mareggiata di scirocco sull’Adriatico, onda lunga: surf sull’Adriatico', () => {
+  it('mareggiata di scirocco sull’Adriatico: onde più grandi lì, detto come fatto', () => {
     const v = dayVerdict(file.spots, day((s) => (s.side === 'adriatico' ? { waveM: 1.8, waveFromDeg: 120, wavePeriodS: 9 } : { waveM: 0.3, waveFromDeg: 120, wavePeriodS: 5 })), DATE, 'surf');
     expect(v.kind).toBe('adriatico');
-    expect(verdictSentence(v.kind, 'surf', 0, 'it', NOW)).toBe('Oggi per il surf vai sull’Adriatico.');
+    expect(verdictSentence(v.kind, 'surf', 0, 'it', NOW)).toBe('Oggi onde più grandi sull’Adriatico.');
+    expect(verdictSentence(v.kind, 'surf', 0, 'en', NOW)).toBe('Today, the biggest waves are on the Adriatic.');
+    expect(explain(v)).toMatch(/ Un’onda ogni 9\u00a0secondi: onda media\.$/);
+    expect(spotLine(v.sides.adriatico.best[0]!, 'it', 'surf')).toMatch(/^mare (mosso|molto mosso), onda \d,\d\u00a0m, vento (da terra|dal mare|di lato)$/);
+  });
+  it('stessa classe Douglas sui due mari: onde simili; tutto piatto: mare piatto', () => {
+    expect(verdictSentence('entrambi', 'surf', 0, 'it', NOW)).toBe('Oggi onde simili sui due mari.');
+    const v = dayVerdict(file.spots, day(() => ({ waveM: 0 })), DATE, 'surf');
+    expect(v.kind).toBe('nessuno');
+    expect(verdictSentence(v.kind, 'surf', 0, 'it', NOW)).toBe('Oggi mare piatto su tutti e due i mari.');
+    expect(spotsHeading('nessuno', 'surf')).toBe('Le onde più grandi');
   });
   it('kite: solo spiagge di sabbia', () => {
     const v = dayVerdict(file.spots, day(() => ({ windKmh: 35, gustKmh: 42, windFromDeg: 180 })), DATE, 'kite');
@@ -136,8 +132,8 @@ describe('surf e kite nella pagina', () => {
   it('il motivo del surf dice ogni quanti secondi arriva un’onda', () => {
     const v = dayVerdict(file.spots, day((s) => (s.side === 'adriatico' ? { waveM: 1.8, waveFromDeg: 120, wavePeriodS: 9 } : { waveM: 0.3, waveFromDeg: 120, wavePeriodS: 5 })), DATE, 'surf');
     expect(v.sides.adriatico.typicalPeriodS).toBe(9);
-    expect(explain(v, 'it')).toMatch(/ Un’onda ogni 9\u00a0secondi\.$/);
-    expect(explain(v, 'en')).toMatch(/ One wave every 9\u00a0seconds\.$/);
+    expect(explain(v, 'it')).toMatch(/ Un’onda ogni 9\u00a0secondi: onda media\.$/);
+    expect(explain(v, 'en')).toMatch(/ One wave every 9\u00a0seconds: medium-period swell\.$/);
   });
 });
 

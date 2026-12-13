@@ -114,7 +114,8 @@ describe('voti orari', () => {
 
 describe('stato del mare e affidabilità', () => {
   it('usa le parole della scala Douglas', () => {
-    expect(seaState(0.1)).toBe('piatto');
+    expect(seaState(0.05)).toBe('piatto');
+    expect(seaState(0.1)).toBe('poco mosso');
     expect(seaState(0.3)).toBe('poco mosso');
     expect(seaState(0.9)).toBe('mosso');
     expect(seaState(1.5)).toBe('molto mosso');

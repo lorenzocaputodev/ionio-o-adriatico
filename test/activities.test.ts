@@ -223,12 +223,12 @@ describe('pioggia: classi di intensità', () => {
   });
 });
 
-describe('surf: niente onde da surf', () => {
-  it('il motivo dice quanto sono alte le onde e ogni quanto arrivano', () => {
+describe('surf: mare piatto', () => {
+  it('onde ovunque: il motivo dice ogni quanto arrivano e di che classe sono', () => {
     const v = dayVerdict(file.spots, hours(() => ({ waveM: 1, wavePeriodS: 3 })), DATE, 'surf');
-    expect(v.kind).toBe('nessuno');
-    expect(explain(v)).toMatch(/ Onde di \d,\d\u00a0m (sullo Ionio|sull’Adriatico), una ogni 3\u00a0secondi\.$/);
-    expect(explain(v, 'en')).toMatch(/ Waves of \d\.\d\u00a0m on the (Ionian|Adriatic), one every 3\u00a0seconds\.$/);
+    expect(v.kind).not.toBe('nessuno');
+    expect(explain(v)).toMatch(/ Un’onda ogni 3\u00a0secondi: onda corta, da vento vicino\.$/);
+    expect(explain(v, 'en')).toMatch(/ One wave every 3\u00a0seconds: short wind swell\.$/);
   });
   it('mare piatto: niente misura dell’onda', () => {
     const v = dayVerdict(file.spots, hours(() => ({ waveM: 0 })), DATE, 'surf');
