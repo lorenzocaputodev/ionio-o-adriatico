@@ -202,6 +202,27 @@ describe('passeggiata: soglie delle fonti', () => {
   it('pioggia forte da 7,6 mm/h: 0', () => expect(walk(10, 7.6)).toBe(0));
 });
 
+// --- Pioggia comune: classi AMS (debole fino a 2,5 mm/h, forte da 7,6) ---
+
+describe('pioggia: classi di intensità', () => {
+  const summer = (precipMm: number, windKmh = 8) => ({ ...hours().get('castro')![0]!, tempC: 28, seaTempC: 26, windKmh, gustKmh: windKmh, precipMm });
+  it('bagno: pioggia debole al massimo (2,5 mm/h) toglie 60 punti, forte (7,6) li toglie tutti', () => {
+    const dry = scoreHour(spot('castro'), summer(0)).bath;
+    expect(dry).toBe(100);
+    expect(scoreHour(spot('castro'), summer(2.5)).bath).toBe(40);
+    expect(scoreHour(spot('castro'), summer(7.6)).bath).toBe(0);
+  });
+  it('kite: le fonti non dicono nulla sulla pioggia, conta solo il vento', () => {
+    expect(scoreHour(spot('alimini'), { ...summer(3, 37), windFromDeg: 178 }).kite).toBe(100);
+  });
+  it('«Pioggia prevista.» solo da pioggia moderata (2,5 mm/h) in su', () => {
+    const windy = (precipMm: number) => dayVerdict(file.spots, hours(() => ({ windKmh: 55, gustKmh: 55, precipMm })), DATE, 'walk');
+    expect(windy(1).kind).toBe('nessuno');
+    expect(windy(1).note).toBeNull();
+    expect(windy(3).note).toBe('pioggia');
+  });
+});
+
 describe('surf: niente onde da surf', () => {
   it('il motivo dice quanto sono alte le onde e ogni quanto arrivano', () => {
     const v = dayVerdict(file.spots, hours(() => ({ waveM: 1, wavePeriodS: 3 })), DATE, 'surf');

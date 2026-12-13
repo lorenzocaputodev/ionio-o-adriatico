@@ -27,9 +27,8 @@ export const PARAMS = {
 
   rainPenalty: [
     [0, 0],
-    [0.1, 10],
-    [0.5, 35],
-    [2, 60],
+    [2.5, 60],
+    [7.6, 100],
   ] as Curve,
   airTempPenalty: [
     [16, 40],
@@ -65,7 +64,7 @@ export const PARAMS = {
   sideWindCos: 0.38,
   seaStateM: { flat: 0.15, slight: 0.5, rough: 1.25, veryRough: 2.5 },
   windShift: { minKmh: 12, minDeg: 60 },
-  rainNotePenalty: 35,
+  rainNoteMm: 2.5,
   nearestPlaceMaxKm: 8,
 
   ripWaveM: 0.5,
@@ -85,11 +84,6 @@ export const PARAMS = {
     [38, 0],
     [50, 60],
     [62, 100],
-  ] as Curve,
-  walkRainPenalty: [
-    [0, 0],
-    [2.5, 60],
-    [7.6, 100],
   ] as Curve,
   lowCloudPenalty: [
     [20, 0],

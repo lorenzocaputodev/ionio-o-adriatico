@@ -86,10 +86,10 @@ export function scoreHour(spot: WaveSpot, h: HourForecast): HourScore {
   const storm = (PARAMS.thunderstormCodes as readonly number[]).includes(h.weatherCode);
   const rain = curve(PARAMS.rainPenalty, h.precipMm);
   let show = Math.max(0, curve(PARAMS.showWave, wave) - rain);
-  let walk = Math.max(0, 100 - curve(PARAMS.walkWindPenalty, h.windKmh) - curve(PARAMS.walkRainPenalty, h.precipMm));
+  let walk = Math.max(0, 100 - curve(PARAMS.walkWindPenalty, h.windKmh) - rain);
   const wind = windRelation(h.windFromDeg, spot.facingDeg);
   let surf = Math.max(0, surfScore(wave, h, wind));
-  let kite = Math.max(0, kiteScore(h, wind) - rain);
+  let kite = Math.max(0, kiteScore(h, wind));
   if (storm) {
     bath = Math.min(bath, PARAMS.thunderstormCap);
     show = Math.min(show, PARAMS.thunderstormCap);

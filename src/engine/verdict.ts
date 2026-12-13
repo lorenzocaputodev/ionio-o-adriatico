@@ -1,6 +1,6 @@
 import { angleDiff, bearingVector, vectorBearing } from '../geo/projection.ts';
 import type { HourForecast, Side, SkyHour, Spot } from '../types.ts';
-import { curve, PARAMS } from './params.ts';
+import { PARAMS } from './params.ts';
 import { median, safetyWarnings, stormHours, type Warning } from './safety.ts';
 import { scoreHour, surfPeriodS, type HourScore } from './score.ts';
 import { dayWindow, romeHour, seesSun, skyScore, skyWord, sunEvents, type SkyWord } from './sun.ts';
@@ -347,7 +347,7 @@ function sunSpots(days: SpotDay[], date: string, sky: Map<string, SkyHour[]> | n
 
 function dayNote(activity: Activity, kind: VerdictKind, t: { rain: number; bestCalm: number; storm: boolean }): NoteKind | null {
   if (t.storm && activity !== 'calm') return 'temporali';
-  const rainy = curve(PARAMS.rainPenalty, t.rain) >= PARAMS.rainNotePenalty;
+  const rainy = t.rain >= PARAMS.rainNoteMm;
   if ((activity === 'walk' || activity === 'waves') && kind === 'nessuno' && rainy) return 'pioggia';
   if (activity === 'bath' && kind === 'nessuno' && t.bestCalm >= PARAMS.veryGoodScore) return rainy ? 'pioggia' : 'freddo';
   return null;
