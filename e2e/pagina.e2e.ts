@@ -141,3 +141,12 @@ test('sul PC la privacy si legge in una colonna larga', async ({ page }) => {
   const box = await page.locator('article[data-l="it"]').boundingBox();
   expect(box?.width ?? 0).toBeGreaterThan(500);
 });
+
+// --- Pagina «Come decidiamo» ---
+
+test('dal fondo pagina si apre «Come decidiamo» nella lingua scelta', async ({ page }) => {
+  await openPage(page, '?giorno=oggi&attivita=bagno&lingua=en');
+  await page.getByRole('link', { name: 'How we decide' }).click();
+  await expect(page.locator('article[data-l="en"] h1')).toHaveText('How we decide');
+  await expect(page.locator('article[data-l="it"]')).toBeHidden();
+});

@@ -49,7 +49,7 @@ function appFiles(): Plugin {
     },
     generateBundle(_opts, bundle) {
       files = Object.keys(bundle)
-        .filter((f) => f.startsWith('assets/') && !f.startsWith('assets/privacy-') && (!f.endsWith('.woff2') || MAIN_FONT.test(f)))
+        .filter((f) => f.startsWith('assets/') && !f.startsWith('assets/privacy-') && !f.startsWith('assets/metodo-') && (!f.endsWith('.woff2') || MAIN_FONT.test(f)))
         .sort()
         .map((f) => `/${f}`);
     },
@@ -76,5 +76,5 @@ function appFiles(): Plugin {
 export default defineConfig({
   plugins: [devForecast(), appFiles()],
   server: { host: true },
-  build: { target: 'es2022', rolldownOptions: { input: { main: 'index.html', privacy: 'privacy.html', nonTrovata: '404.html' } } },
+  build: { target: 'es2022', rolldownOptions: { input: { main: 'index.html', privacy: 'privacy.html', metodo: 'metodo.html', nonTrovata: '404.html' } } },
 });

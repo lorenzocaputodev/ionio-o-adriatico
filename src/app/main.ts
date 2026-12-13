@@ -11,7 +11,7 @@ import { placeFigures } from './figures.ts';
 import { closePanel, countSeas, dropPins, fadeSeas, onMotionChange, openPanel, playAfterRender, snapshot } from './motion.ts';
 import { geoErrorText, nearestPlace, readBottom } from './start.ts';
 import { activityIcon } from './icons.ts';
-import { activityHint, cardSpotLine, choiceQuery, chipMonth, dayChip, dayLabel, explain, romeHour, tempsLine, uvLine, verdictSentence, waveTexture } from './view-model.ts';
+import { activityHint, cardSpotLine, choiceQuery, chipMonth, dayChip, dayLabel, explain, romeHour, tempsLine, headline, uvLine, waveTexture } from './view-model.ts';
 import { places, placesReady, STORE_KEY, START_KEY, LANG_KEY, BOTTOM_KEY, state, t, reach, esc, safeSet, currentVerdict } from './state.ts';
 import { openShare } from './share.ts';
 import { roleOf, duelBox, shownSpots, hours, warningsBlock, spotsList, mapWaiting, mapCard, footer, fiducia } from './sections.ts';
@@ -115,7 +115,7 @@ function render(): void {
 
   const v = currentVerdict();
   const announce = document.getElementById('annuncio');
-  if (announce) announce.textContent = v ? `${verdictSentence(v.kind, v.activity, state.day, l, new Date(), v.sun)} ${explain(v, l)}` : state.status === 'loading' ? '' : u.notDownloaded;
+  if (announce) announce.textContent = v ? `${headline(v, state.day, l)} ${explain(v, l)}` : state.status === 'loading' ? '' : u.notDownloaded;
 
   if (!v) {
     const noSky = state.activity === 'sun' && !!state.payload && !state.payload.sky && state.payload.days.includes(romeDate(new Date(), state.day));
@@ -134,7 +134,7 @@ function render(): void {
     return;
   }
 
-  const sentence = esc(verdictSentence(v.kind, v.activity, state.day, l, new Date(), v.sun)).replace(/(Ionio|Adriatico|Ionian|Adriatic)/, '<b>$1</b>');
+  const sentence = esc(headline(v, state.day, l)).replace(/(Ionio|Adriatico|Ionian|Adriatic)/, '<b>$1</b>');
   const uv = v.activity === 'bath' || v.activity === 'calm' ? uvLine(uvPeak(state.payload?.uv ?? [], v.date, state.day === 0 ? romeHour(new Date()) : 0), l) : '';
   const temps = (v.activity === 'bath' ? `<p class="temperature">${esc(tempsLine(v, l))}</p>` : '') + (uv ? `<p class="uv">${esc(uv)}</p>` : '');
   const prev = snapshot(content, mapArea);
@@ -297,7 +297,7 @@ function cardData(v: Verdict): CardData {
     dateLine: `${cap(dayLabel(romeDate(new Date(), state.day), l))} · ${u[v.activity]}`,
     seas: { ionio: sea('ionio'), adriatico: sea('adriatico') },
     pins: top.map((d, i) => ({ lat: d.spot.lat, lon: d.spot.lon, facingDeg: d.spot.facingDeg, rank: i + 1 })),
-    sentence: verdictSentence(v.kind, v.activity, state.day, l, new Date(), v.sun),
+    sentence: headline(v, state.day, l),
     highlight: winner ? { word: SEA_NAME[l][winner], color: CARD_TEXT[winner] } : null,
     spot: first ? cardSpotLine(v.kind, v.activity, first.spot.name, l) : null,
     site: location.host || 'ionioadriatico.pages.dev',
@@ -328,7 +328,7 @@ function share(): void {
   const v = currentVerdict();
   if (!v) return;
   const url = `${location.origin}/${choiceQuery(state.day, state.activity, state.langExplicit ? state.lang : null)}`;
-  const sentence = verdictSentence(v.kind, v.activity, state.day, state.lang, new Date(), v.sun);
+  const sentence = headline(v, state.day, state.lang);
   const data = cardData(v);
   const key = JSON.stringify(data);
   const card = cardReady?.key === key ? Promise.resolve(cardReady.blob) : drawCard(data);

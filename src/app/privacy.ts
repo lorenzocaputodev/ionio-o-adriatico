@@ -2,7 +2,7 @@ import '@fontsource-variable/archivo/wdth.css';
 import './style.css';
 import { readLang } from './lang.ts';
 
-// --- Pagina privacy: mostra la lingua scelta nell'app ---
+// --- Pagine di testo (privacy, come decidiamo): mostra la lingua scelta nell'app ---
 
 function stored(): string | null {
   try {

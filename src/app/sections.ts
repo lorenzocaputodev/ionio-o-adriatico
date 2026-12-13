@@ -208,5 +208,5 @@ export function footer(mode: InstallMode): string {
     : '';
   return `${install}<p class="sicurezza">${u.safety} ${u.emergency} <a href="tel:1530">1530</a> (${u.coastGuard}) ${u.or} <a href="tel:112">112</a>.</p>
 <p>${state.activity === 'sun' ? u.windowSun : windowText()} ${updated}${stale}</p>
-<p>${u.sources} <a href="https://open-meteo.com/" ${ext}>Open-Meteo</a> (CC BY 4.0), © <a href="https://www.openstreetmap.org/copyright" ${ext}>OpenStreetMap</a>, <a href="https://project-osrm.org/" ${ext}>OSRM</a>, <a href="https://www.arpa.puglia.it/" ${ext}>ARPA Puglia</a> (CC BY 4.0). <a href="/privacy.html?lingua=${state.lang}">${u.privacy}</a></p>`;
+<p>${u.sources} <a href="https://open-meteo.com/" ${ext}>Open-Meteo</a> (CC BY 4.0), © <a href="https://www.openstreetmap.org/copyright" ${ext}>OpenStreetMap</a>, <a href="https://project-osrm.org/" ${ext}>OSRM</a>, <a href="https://www.arpa.puglia.it/" ${ext}>ARPA Puglia</a> (CC BY 4.0), <a href="https://www.isprambiente.gov.it/" ${ext}>ISPRA</a> - Rete Ondametrica Nazionale (CC BY 4.0). <a href="/metodo.html?lingua=${state.lang}">${u.method}</a> · <a href="/privacy.html?lingua=${state.lang}">${u.privacy}</a></p>`;
 }

@@ -21,9 +21,9 @@ describe('spiagge da consigliare', () => {
     expect(picked.map((d) => d.spot.id)).toEqual(['b1', 'c1', 'a1']);
   });
 
-  it('onda sotto 10 cm: solo «mare piatto», senza «0,0 m»', () => {
-    expect(spotLine(day('x', 'A', 90, 0.04))).toBe('mare piatto');
-    expect(spotLine(day('x', 'A', 90, 0.32))).toBe('mare poco mosso, onda 0,3\u00a0m');
+  it('onda sotto 10 cm: solo «mare calmo» (sotto 0,5 m, ADR 0046), senza «0,0 m»', () => {
+    expect(spotLine(day('x', 'A', 90, 0.04))).toBe('mare calmo');
+    expect(spotLine(day('x', 'A', 90, 0.32))).toBe('mare calmo, onda 0,3\u00a0m');
   });
 });
 

@@ -436,6 +436,22 @@ export function verdictSentence(kind: VerdictKind, activity: Activity, day: numb
   return SENTENCE[lang][activity][kind](d, sea, time);
 }
 
+// --- Titolo: per il mare piatto senza mare buono dice la causa su ogni mare ---
+
+export function headline(v: Verdict, day: number, lang: Lang = 'it', now: Date = new Date()): string {
+  const plain = verdictSentence(v.kind, v.activity, day, lang, now, v.sun);
+  if (v.activity !== 'calm' || v.kind !== 'nessuno' || v.note) return plain;
+  const it = lang === 'it';
+  const cause = (s: Sea) => (v.sides[s].typicalWaveM >= PARAMS.seaStateM.slight ? 'sea' : v.sides[s].typicalWindKmh >= PARAMS.paddleMaxWindKmh ? 'wind' : null);
+  const a = cause('adriatico');
+  const i = cause('ionio');
+  if (!a || !i) return plain;
+  const what = (c: 'sea' | 'wind') => (c === 'sea' ? (it ? 'mare mosso' : 'rough sea') : it ? 'vento forte' : 'strong wind');
+  const d = dayWord(day, lang, now);
+  if (a === i) return it ? `${d} ${what(a)} su tutti e due i mari.` : `${d} ${what(a)} on both seas.`;
+  return it ? `${d} ${what(i)} ${SEA_IN.ionio} e ${what(a)} ${SEA_IN.adriatico}.` : `${d} ${what(i)} on the Ionian and ${what(a)} on the Adriatic.`;
+}
+
 const NOTE: Record<Lang, Record<NoteKind, string>> = {
   it: { pioggia: 'Pioggia prevista.', freddo: 'Troppo freddo per il bagno.', temporali: 'Temporali previsti.' },
   en: { pioggia: 'Rain expected.', freddo: 'Too cold for a swim.', temporali: 'Thunderstorms expected.' },

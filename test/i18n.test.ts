@@ -88,7 +88,7 @@ describe('frasi in inglese', () => {
   });
   it('spiaggia', () => {
     const d = { ...v.ranking[0]!, localWaveM: 0.3 };
-    expect(spotLine(d, 'en')).toBe('slightly choppy sea, 0.3\u00a0m waves');
+    expect(spotLine(d, 'en')).toBe('calm sea, 0.3\u00a0m waves');
   });
   it('aggiornamento', () => {
     expect(updatedLabel('2026-07-15T08:05:00Z', new Date('2026-07-15T12:00:00Z'), 'en')).toBe('Updated at 10:05.');

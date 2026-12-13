@@ -19,16 +19,18 @@ export const SEA_NAME: Record<Lang, Record<Sea, string>> = {
   en: { ionio: 'Ionian', adriatico: 'Adriatic' },
 };
 
+// --- Classe del mare in parole: sotto 0,5 m «calmo», piatto e poco mosso insieme (ADR 0046) ---
+
 const SEA_WORD_EN: Record<string, string> = {
-  piatto: 'flat',
-  'poco mosso': 'slightly choppy',
+  calmo: 'calm',
   mosso: 'choppy',
   'molto mosso': 'rough',
   agitato: 'very rough',
 };
 
 export function seaWord(m: number, lang: Lang): string {
-  const it = seaState(m);
+  const st = seaState(m);
+  const it = st === 'piatto' || st === 'poco mosso' ? 'calmo' : st;
   return lang === 'it' ? it : (SEA_WORD_EN[it] ?? it);
 }
 
@@ -127,6 +129,7 @@ export const UI = {
     staleNote: 'Aggiornamento non riuscito: questi sono gli ultimi dati scaricati.',
     sources: 'Dati:',
     privacy: 'Privacy',
+    method: 'Come decidiamo',
     bottomGroup: 'Tipo di spiaggia',
     allBeaches: 'Tutte',
     sand: 'Sabbia',
@@ -204,6 +207,7 @@ export const UI = {
     staleNote: 'Could not update. This is the last forecast downloaded.',
     sources: 'Data:',
     privacy: 'Privacy',
+    method: 'How we decide',
     bottomGroup: 'Type of beach',
     allBeaches: 'All',
     sand: 'Sand',

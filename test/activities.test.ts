@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { choiceQuery, explain, readChoice, spotLine, verdictSentence } from '../src/app/view-model.ts';
+import { choiceQuery, explain, headline, readChoice, spotLine, verdictSentence } from '../src/app/view-model.ts';
 import { beaufort, scoreHour } from '../src/engine/score.ts';
 import { oktas, romeHour, seesSun, skyHours, skyWord, sunEvents } from '../src/engine/sun.ts';
 import { activitySide, dayVerdict, seaState } from '../src/engine/verdict.ts';
@@ -294,6 +294,15 @@ describe('mare calmo: classi Douglas e vento', () => {
     expect(v.kind).toBe('nessuno');
     expect(explain(v, 'it')).toMatch(/ Vento da 20\u00a0km\/h in su: niente SUP e canoa; per snorkeling e bambini il mare è calmo\.$/);
     expect(explain(v, 'en')).toMatch(/ no SUP or canoeing; for snorkelling and children, the sea is calm\.$/);
+  });
+  it('mare piatto senza mare buono: il titolo dice la causa su ogni mare', () => {
+    const now = new Date(`${DATE}T08:00:00Z`);
+    const wind = day('calm', () => ({ waveM: 0, windKmh: 25, gustKmh: 25 }));
+    expect(headline(wind, 0, 'it', now)).toBe('Oggi vento forte su tutti e due i mari.');
+    const mixed = day('calm', (id) => ({ waveM: side(id) === 'adriatico' ? 3 : 0, windKmh: side(id) === 'ionio' ? 25 : 5, gustKmh: 25, windFromDeg: 270 }));
+    expect([seaState(mixed.sides.adriatico.typicalWaveM) !== 'piatto', mixed.sides.ionio.typicalWindKmh >= 20]).toEqual([true, true]);
+    expect(headline(mixed, 0, 'it', now)).toBe('Oggi vento forte sullo Ionio e mare mosso sull’Adriatico.');
+    expect(headline(mixed, 0, 'en', now)).toBe('Today strong wind on the Ionian and rough sea on the Adriatic.');
   });
   it('classe diversa: vince il mare più calmo', () => {
     const v = day('bath', (id) => ({ waveM: side(id) === 'adriatico' ? 2 : 0, waveFromDeg: 90 }));
