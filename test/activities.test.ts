@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { choiceQuery, explain, readChoice, spotLine, verdictSentence } from '../src/app/view-model.ts';
 import { scoreHour } from '../src/engine/score.ts';
-import { romeHour, seesSun, skyHours, skyScore, skyWord, sunEvents } from '../src/engine/sun.ts';
+import { oktas, romeHour, seesSun, skyHours, skyWord, sunEvents } from '../src/engine/sun.ts';
 import { activitySide, dayVerdict, seaState } from '../src/engine/verdict.ts';
 import type { HourForecast, SkyHour, SpotsFile } from '../src/types.ts';
 
@@ -57,14 +57,20 @@ describe('sole sul mare', () => {
 
 const sky = (low: number, mid: number, high = 0, precipMm = 0): SkyHour => ({ time: 'x', cloudPct: [low, mid, high], precipMm });
 
-describe('cielo', () => {
-  it('le nuvole alte non tolgono il sole, quelle basse sì', () => {
-    expect(skyScore(sky(0, 0, 100))).toBe(100);
+describe('cielo: classi NWS in ottavi', () => {
+  it('ottavi come nel codice WMO 2700: 0 solo senza nuvole, 8 solo a cielo pieno', () => {
+    expect([0, 1, 12.5, 50, 99, 100].map(oktas)).toEqual([0, 1, 1, 4, 7, 8]);
+  });
+  it('0/8 sereno, 1-2/8 quasi sereno, 3-5/8 parzialmente, 6-7/8 molto nuvoloso, 8/8 coperto', () => {
     expect(skyWord(sky(0, 0, 100))).toBe('sereno');
-    expect(skyScore(sky(100, 0))).toBe(15);
+    expect(skyWord(sky(25, 10))).toBe('quasi-sereno');
+    expect(skyWord(sky(35, 10))).toBe('parz-nuvoloso');
+    expect(skyWord(sky(10, 70))).toBe('molto-nuvoloso');
     expect(skyWord(sky(100, 0))).toBe('coperto');
-    expect(skyWord(sky(35, 10))).toBe('poche-nuvole');
-    expect(skyWord(sky(0, 0, 0, 1))).toBe('pioggia');
+  });
+  it('pioggia da 0,25 mm (0,01 pollici, pioggia misurabile NWS)', () => {
+    expect(skyWord(sky(0, 0, 0, 0.2))).toBe('sereno');
+    expect(skyWord(sky(0, 0, 0, 0.3))).toBe('pioggia');
   });
 });
 
@@ -119,6 +125,17 @@ describe('alba e tramonto: verdetto', () => {
     expect(explain(v, 'en')).toBe('Sunrise over the Adriatic: clear sky. Sunset over the Ionian: overcast.');
     expect(v.ranking.every((d) => d.side === 'adriatico' || d.side === 'ionio')).toBe(true);
     expect(spotLine(v.sides.adriatico.best[0]!, 'it', 'sun')).toBe('alba, cielo sereno');
+  });
+
+  it('stessa classe: tutti e due; tutti e due coperti: il sole non si vede; molto nuvoloso batte coperto', () => {
+    const at = (adr: number, ion: number) =>
+      dayVerdict(file.spots, hours(), DATE, 'sun', new Map(Object.entries(skyHours(file.spots, allDay((id) => (activitySide(spot(id), 'sun') === 'ionio' ? ion : adr)), [DATE]))));
+    const same = at(40, 60);
+    expect(same.kind).toBe('entrambi');
+    expect(verdictSentence(same.kind, same.activity, 0, 'it', new Date(`${DATE}T05:00:00Z`), same.sun)).toBe('Oggi stesso cielo all’alba e al tramonto.');
+    expect(explain(same, 'it')).toBe('Alba sull’Adriatico: parzialmente nuvoloso. Tramonto sullo Ionio: parzialmente nuvoloso.');
+    expect(at(100, 100).kind).toBe('nessuno');
+    expect(at(100, 90).kind).toBe('ionio');
   });
 
   it('oggi alle 10 l’alba è passata: conta solo il tramonto', () => {

@@ -1,6 +1,6 @@
 import { fetchAt } from '../geo/coast.ts';
 import type { HourForecast, SkyHour, Spot } from '../types.ts';
-import { curve, PARAMS } from './params.ts';
+import { PARAMS } from './params.ts';
 
 // --- Alba e tramonto: equazione dell'alba (precisione di un paio di minuti) ---
 
@@ -59,25 +59,29 @@ export function seesSun(spot: Pick<Spot, 'fetchKm'>, azDeg: number, stepDeg = 10
   return fetchAt(spot.fetchKm, stepDeg, azDeg) >= PARAMS.sunSeaKm;
 }
 
-// --- Cielo: nuvole basse e medie coprono il sole, quelle alte no ---
+// --- Cielo: classi NWS in ottavi (okta, codice WMO 2700) delle nuvole basse e medie, che coprono il sole ---
 
-export type SkyWord = 'sereno' | 'poche-nuvole' | 'nuvoloso' | 'coperto' | 'pioggia';
+export const SKY_WORDS = ['sereno', 'quasi-sereno', 'parz-nuvoloso', 'molto-nuvoloso', 'coperto', 'pioggia'] as const;
+export type SkyWord = (typeof SKY_WORDS)[number];
 
-export function skyScore(h: SkyHour): number {
-  const [low, mid] = h.cloudPct;
-  const s = 100 - curve(PARAMS.lowCloudPenalty, low) - curve(PARAMS.midCloudPenalty, mid) - curve(PARAMS.rainPenalty, h.precipMm);
-  return Math.max(0, Math.round(s));
+export function oktas(pct: number): number {
+  if (pct <= 0) return 0;
+  if (pct >= 100) return 8;
+  return Math.min(7, Math.max(1, Math.round((pct * 8) / 100)));
 }
 
 export function skyWord(h: SkyHour): SkyWord {
   if (h.precipMm >= PARAMS.skyRainMm) return 'pioggia';
-  const cover = Math.max(h.cloudPct[0], h.cloudPct[1]);
-  const c = PARAMS.skyCoverPct;
-  if (cover < c.clear) return 'sereno';
-  if (cover < c.few) return 'poche-nuvole';
-  if (cover < c.cloudy) return 'nuvoloso';
+  const o = oktas(Math.max(h.cloudPct[0], h.cloudPct[1]));
+  const k = PARAMS.skyOktas;
+  if (o === 0) return 'sereno';
+  if (o <= k.mostlyClear) return 'quasi-sereno';
+  if (o <= k.partly) return 'parz-nuvoloso';
+  if (o <= k.mostlyCloudy) return 'molto-nuvoloso';
   return 'coperto';
 }
+
+export const skyRank = (w: SkyWord) => SKY_WORDS.indexOf(w);
 
 // --- Dalle previsioni orarie solo le ore di alba e tramonto di ogni spiaggia ---
 

@@ -239,8 +239,8 @@ export function spotLine(d: SpotDay, lang: Lang = 'it', activity: Activity = 'ca
 // --- Cielo e vento in parole ---
 
 export const SKY: Record<Lang, Record<SkyWord, string>> = {
-  it: { sereno: 'cielo sereno', 'poche-nuvole': 'poche nuvole', nuvoloso: 'nuvoloso', coperto: 'cielo coperto', pioggia: 'pioggia' },
-  en: { sereno: 'clear sky', 'poche-nuvole': 'a few clouds', nuvoloso: 'cloudy', coperto: 'overcast', pioggia: 'rain' },
+  it: { sereno: 'cielo sereno', 'quasi-sereno': 'quasi sereno', 'parz-nuvoloso': 'parzialmente nuvoloso', 'molto-nuvoloso': 'molto nuvoloso', coperto: 'cielo coperto', pioggia: 'pioggia' },
+  en: { sereno: 'clear sky', 'quasi-sereno': 'mostly clear', 'parz-nuvoloso': 'partly cloudy', 'molto-nuvoloso': 'mostly cloudy', coperto: 'overcast', pioggia: 'rain' },
 };
 
 export function windWord(kmh: number, lang: Lang = 'it'): string {
@@ -396,7 +396,7 @@ const SENTENCE: Record<Lang, Record<Activity, Sentences>> = {
     waves: { ionio: (d, s) => `${d} le onde più grandi sono ${s}.`, adriatico: (d, s) => `${d} le onde più grandi sono ${s}.`, entrambi: (d) => `${d} onde simili su tutti e due i mari.`, nessuno: (d) => `${d} niente mareggiata: il mare è tranquillo.` },
     walk: { ionio: (d, s) => `${d} per passeggiare meglio ${s}.`, adriatico: (d, s) => `${d} per passeggiare meglio ${s}.`, entrambi: (d) => `${d} si passeggia bene su tutte e due le coste.`, nessuno: (d) => `${d} vento o pioggia: brutta giornata per passeggiare.` },
     caves: { ionio: (d, s) => `${d} per le grotte vai ${s}.`, adriatico: (d, s) => `${d} per le grotte vai ${s}.`, entrambi: (d) => `${d} mare buono per le grotte su tutti e due i lati.`, nessuno: (d) => `${d} mare mosso: le gite alle grotte potrebbero non partire.` },
-    sun: { ionio: (d, _s, t) => `${d} meglio il tramonto sullo Ionio, alle ${t}.`, adriatico: (d, _s, t) => `${d} meglio l’alba sull’Adriatico, alle ${t}.`, entrambi: (d) => `${d} cielo libero all’alba e al tramonto.`, nessuno: (d) => `${d} nuvole all’alba e al tramonto.` },
+    sun: { ionio: (d, _s, t) => `${d} meglio il tramonto sullo Ionio, alle ${t}.`, adriatico: (d, _s, t) => `${d} meglio l’alba sull’Adriatico, alle ${t}.`, entrambi: (d) => `${d} stesso cielo all’alba e al tramonto.`, nessuno: (d) => `${d} sole coperto all’alba e al tramonto.` },
     surf: { ionio: (d, s) => `${d} onde più grandi ${s}.`, adriatico: (d, s) => `${d} onde più grandi ${s}.`, entrambi: (d) => `${d} onde simili sui due mari.`, nessuno: (d) => `${d} mare piatto su tutti e due i mari.` },
     kite: { ionio: (d, s) => `${d} per il kite vai ${s}.`, adriatico: (d, s) => `${d} per il kite vai ${s}.`, entrambi: (d) => `${d} vento buono per il kite su tutti e due i mari.`, nessuno: (d) => `${d} niente vento giusto per il kite.` },
   },
@@ -406,7 +406,7 @@ const SENTENCE: Record<Lang, Record<Activity, Sentences>> = {
     waves: { ionio: (d, s) => `${d} the biggest waves are on the ${s}.`, adriatico: (d, s) => `${d} the biggest waves are on the ${s}.`, entrambi: (d) => `${d} the waves are similar on both seas.`, nessuno: (d) => `${d} the sea is quiet, with no big waves.` },
     walk: { ionio: (d, s) => `${d} the ${s} coast is better for a walk.`, adriatico: (d, s) => `${d} the ${s} coast is better for a walk.`, entrambi: (d) => `${d} both coasts are good for a walk.`, nessuno: (d) => `${d}, wind or rain make it a bad day for a walk.` },
     caves: { ionio: (d, s) => `${d}, go to the ${s} side for the caves.`, adriatico: (d, s) => `${d}, go to the ${s} side for the caves.`, entrambi: (d) => `${d} the sea is fine for the caves on both sides.`, nessuno: (d) => `${d} the sea is rough, so cave boat trips may not run.` },
-    sun: { ionio: (d, _s, t) => `${d} the sunset over the Ionian looks better, at ${t}.`, adriatico: (d, _s, t) => `${d} the sunrise over the Adriatic looks better, at ${t}.`, entrambi: (d) => `${d} clear skies at both sunrise and sunset.`, nessuno: (d) => `${d} clouds at both sunrise and sunset.` },
+    sun: { ionio: (d, _s, t) => `${d} the sunset over the Ionian looks better, at ${t}.`, adriatico: (d, _s, t) => `${d} the sunrise over the Adriatic looks better, at ${t}.`, entrambi: (d) => `${d} the same sky at sunrise and sunset.`, nessuno: (d) => `${d} the sun is hidden at both sunrise and sunset.` },
     surf: { ionio: (d, s) => `${d} the biggest waves are on the ${s}.`, adriatico: (d, s) => `${d} the biggest waves are on the ${s}.`, entrambi: (d) => `${d} the waves are similar on both seas.`, nessuno: (d) => `${d} the sea is flat on both sides.` },
     kite: { ionio: (d, s) => `${d}, go to the ${s} for kitesurfing.`, adriatico: (d, s) => `${d}, go to the ${s} for kitesurfing.`, entrambi: (d) => `${d} both seas have good wind for kitesurfing.`, nessuno: (d) => `${d} there is no good wind for kitesurfing.` },
   },

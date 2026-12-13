@@ -3,7 +3,7 @@ import type { HourForecast, Side, SkyHour, Spot } from '../types.ts';
 import { PARAMS } from './params.ts';
 import { median, safetyWarnings, stormHours, type Warning } from './safety.ts';
 import { scoreHour, surfPeriodS, type HourScore } from './score.ts';
-import { dayWindow, romeHour, seesSun, skyScore, skyWord, sunEvents, type SkyWord } from './sun.ts';
+import { dayWindow, romeHour, seesSun, SKY_WORDS, skyRank, skyWord, sunEvents, type SkyWord } from './sun.ts';
 import { windName } from './wind.ts';
 
 // --- Tipi ---
@@ -313,7 +313,7 @@ export function dayVerdict(
 
   const storms = stormHours(days);
   const stormDay = storms.length >= PARAMS.stormBathHours;
-  const kind = activity === 'bath' && stormDay ? 'nessuno' : BY_SEA[activity] ? seaKind(activity, sides.adriatico.typicalWaveM, sides.ionio.typicalWaveM) : decideKind(sides.adriatico.score, sides.ionio.score);
+  const kind = activity === 'bath' && stormDay ? 'nessuno' : sunDays ? sunKind(sides.adriatico.best[0]?.score ?? 0, sides.ionio.best[0]?.score ?? 0) : BY_SEA[activity] ? seaKind(activity, sides.adriatico.typicalWaveM, sides.ionio.typicalWaveM) : decideKind(sides.adriatico.score, sides.ionio.score);
 
   const wind = dominantWind(windNow);
   const early = dominantWind(windEarly);
@@ -338,7 +338,19 @@ export function dayVerdict(
   return { date, activity, kind, sides, ranking, wind, windLater, confidence, note, warnings, temps: { airC, seaC, sky: Math.round(median(temps.sky)) as SkyClass }, hourly, sun };
 }
 
-// --- Alba sull'Adriatico, tramonto sullo Ionio: voto al cielo dell'ora giusta ---
+// --- Alba sull'Adriatico, tramonto sullo Ionio: classe del cielo nella spiaggia migliore di ogni mare; il sole si vede fino a «molto nuvoloso» ---
+
+const SUN_STEP = 20;
+const sunRank = (score: number) => SKY_WORDS.length - 1 - Math.round(score / SUN_STEP);
+
+function sunKind(adriatico: number, ionio: number): VerdictKind {
+  const a = sunRank(adriatico);
+  const i = sunRank(ionio);
+  const hidden = skyRank('coperto');
+  if (a >= hidden && i >= hidden) return 'nessuno';
+  if (a === i) return 'entrambi';
+  return a < i ? 'adriatico' : 'ionio';
+}
 
 function sunSpots(days: SpotDay[], date: string, sky: Map<string, SkyHour[]> | null, nowMs: number | null): SpotDay[] {
   if (!sky) throw new Error(`Nessun dato sul cielo per ${date}`);
@@ -351,7 +363,8 @@ function sunSpots(days: SpotDay[], date: string, sky: Map<string, SkyHour[]> | n
     const h = sky.get(d.spot.id)?.find((x) => x.time === romeHour(moment.ms));
     if (!h) continue;
     const past = nowMs !== null && moment.ms < nowMs;
-    out.push({ ...d, score: past ? 0 : skyScore(h), sun: { ms: moment.ms, sky: skyWord(h), past } });
+    const word = skyWord(h);
+    out.push({ ...d, score: past ? 0 : SUN_STEP * (SKY_WORDS.length - 1 - skyRank(word)), sun: { ms: moment.ms, sky: word, past } });
   }
   if (!out.length) throw new Error(`Nessun dato sul cielo per ${date}`);
   return out;
