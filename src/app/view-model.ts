@@ -393,7 +393,7 @@ const SENTENCE: Record<Lang, Record<Activity, Sentences>> = {
   it: {
     bath: { ionio: (d, s) => `${d} vai ${s}.`, adriatico: (d, s) => `${d} vai ${s}.`, entrambi: (d) => `${d} vanno bene tutti e due i mari.`, nessuno: (d) => `${d} niente bagno.` },
     calm: { ionio: (d, s) => `${d} il mare più calmo è ${s}.`, adriatico: (d, s) => `${d} il mare più calmo è ${s}.`, entrambi: (d) => `${d} vanno bene tutti e due i mari.`, nessuno: (d) => `${d} mare mosso su tutti e due i lati.` },
-    waves: { ionio: (d, s) => `${d} le onde più grandi sono ${s}.`, adriatico: (d, s) => `${d} le onde più grandi sono ${s}.`, entrambi: (d) => `${d} onde grandi su tutti e due i mari.`, nessuno: (d) => `${d} niente mareggiata: il mare è tranquillo.` },
+    waves: { ionio: (d, s) => `${d} le onde più grandi sono ${s}.`, adriatico: (d, s) => `${d} le onde più grandi sono ${s}.`, entrambi: (d) => `${d} onde simili su tutti e due i mari.`, nessuno: (d) => `${d} niente mareggiata: il mare è tranquillo.` },
     walk: { ionio: (d, s) => `${d} per passeggiare meglio ${s}.`, adriatico: (d, s) => `${d} per passeggiare meglio ${s}.`, entrambi: (d) => `${d} si passeggia bene su tutte e due le coste.`, nessuno: (d) => `${d} vento o pioggia: brutta giornata per passeggiare.` },
     caves: { ionio: (d, s) => `${d} per le grotte vai ${s}.`, adriatico: (d, s) => `${d} per le grotte vai ${s}.`, entrambi: (d) => `${d} mare buono per le grotte su tutti e due i lati.`, nessuno: (d) => `${d} mare mosso: le gite alle grotte potrebbero non partire.` },
     sun: { ionio: (d, _s, t) => `${d} meglio il tramonto sullo Ionio, alle ${t}.`, adriatico: (d, _s, t) => `${d} meglio l’alba sull’Adriatico, alle ${t}.`, entrambi: (d) => `${d} cielo libero all’alba e al tramonto.`, nessuno: (d) => `${d} nuvole all’alba e al tramonto.` },
@@ -403,11 +403,11 @@ const SENTENCE: Record<Lang, Record<Activity, Sentences>> = {
   en: {
     bath: { ionio: (d, s) => `${d}, go to the ${s}.`, adriatico: (d, s) => `${d}, go to the ${s}.`, entrambi: (d) => `${d} both seas are fine.`, nessuno: (d) => `${d}, no swimming.` },
     calm: { ionio: (d, s) => `${d} the calmest sea is the ${s}.`, adriatico: (d, s) => `${d} the calmest sea is the ${s}.`, entrambi: (d) => `${d} both seas are fine.`, nessuno: (d) => `${d} the sea is rough on both sides.` },
-    waves: { ionio: (d, s) => `${d} the biggest waves are on the ${s}.`, adriatico: (d, s) => `${d} the biggest waves are on the ${s}.`, entrambi: (d) => `${d} big waves on both seas.`, nessuno: (d) => `${d} the sea is quiet, with no big waves.` },
+    waves: { ionio: (d, s) => `${d} the biggest waves are on the ${s}.`, adriatico: (d, s) => `${d} the biggest waves are on the ${s}.`, entrambi: (d) => `${d} the waves are similar on both seas.`, nessuno: (d) => `${d} the sea is quiet, with no big waves.` },
     walk: { ionio: (d, s) => `${d} the ${s} coast is better for a walk.`, adriatico: (d, s) => `${d} the ${s} coast is better for a walk.`, entrambi: (d) => `${d} both coasts are good for a walk.`, nessuno: (d) => `${d}, wind or rain make it a bad day for a walk.` },
     caves: { ionio: (d, s) => `${d}, go to the ${s} side for the caves.`, adriatico: (d, s) => `${d}, go to the ${s} side for the caves.`, entrambi: (d) => `${d} the sea is fine for the caves on both sides.`, nessuno: (d) => `${d} the sea is rough, so cave boat trips may not run.` },
     sun: { ionio: (d, _s, t) => `${d} the sunset over the Ionian looks better, at ${t}.`, adriatico: (d, _s, t) => `${d} the sunrise over the Adriatic looks better, at ${t}.`, entrambi: (d) => `${d} clear skies at both sunrise and sunset.`, nessuno: (d) => `${d} clouds at both sunrise and sunset.` },
-    surf: { ionio: (d, s) => `${d}, the biggest waves are on the ${s}.`, adriatico: (d, s) => `${d}, the biggest waves are on the ${s}.`, entrambi: (d) => `${d} the waves are similar on both seas.`, nessuno: (d) => `${d} the sea is flat on both sides.` },
+    surf: { ionio: (d, s) => `${d} the biggest waves are on the ${s}.`, adriatico: (d, s) => `${d} the biggest waves are on the ${s}.`, entrambi: (d) => `${d} the waves are similar on both seas.`, nessuno: (d) => `${d} the sea is flat on both sides.` },
     kite: { ionio: (d, s) => `${d}, go to the ${s} for kitesurfing.`, adriatico: (d, s) => `${d}, go to the ${s} for kitesurfing.`, entrambi: (d) => `${d} both seas have good wind for kitesurfing.`, nessuno: (d) => `${d} there is no good wind for kitesurfing.` },
   },
 };
@@ -505,13 +505,13 @@ const HOUR_PHRASE: Record<Lang, Record<VerdictKind, (a: Activity) => string>> = 
   it: {
     ionio: (a) => (a === 'waves' || a === 'surf' ? 'onde più grandi sullo Ionio' : 'meglio lo Ionio'),
     adriatico: (a) => (a === 'waves' || a === 'surf' ? 'onde più grandi sull’Adriatico' : 'meglio l’Adriatico'),
-    entrambi: (a) => (a === 'waves' ? 'onde su tutti e due' : a === 'surf' ? 'onde simili' : 'vanno bene tutti e due'),
+    entrambi: (a) => (a === 'waves' || a === 'surf' ? 'onde simili' : 'vanno bene tutti e due'),
     nessuno: (a) => (a === 'bath' ? 'niente bagno' : a === 'waves' ? 'mare tranquillo' : a === 'walk' ? 'vento o pioggia' : a === 'surf' ? 'mare piatto' : a === 'kite' ? 'niente vento giusto' : 'mosso ovunque'),
   },
   en: {
     ionio: (a) => (a === 'waves' || a === 'surf' ? 'bigger waves on the Ionian' : 'Ionian is better'),
     adriatico: (a) => (a === 'waves' || a === 'surf' ? 'bigger waves on the Adriatic' : 'Adriatic is better'),
-    entrambi: (a) => (a === 'waves' ? 'waves on both' : a === 'surf' ? 'similar waves' : 'both are fine'),
+    entrambi: (a) => (a === 'waves' || a === 'surf' ? 'similar waves' : 'both are fine'),
     nessuno: (a) => (a === 'bath' ? 'no swimming' : a === 'waves' ? 'quiet sea' : a === 'walk' ? 'wind or rain' : a === 'surf' ? 'flat sea' : a === 'kite' ? 'no good wind' : 'rough everywhere'),
   },
 };

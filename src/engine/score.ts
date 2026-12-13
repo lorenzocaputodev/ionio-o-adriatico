@@ -55,7 +55,6 @@ export interface HourScore {
   time: string;
   calm: number;
   bath: number;
-  show: number;
   walk: number;
   kite: number;
   localWaveM: number;
@@ -75,13 +74,11 @@ export function scoreHour(spot: WaveSpot, h: HourForecast): HourScore {
   bath = Math.max(0, bath);
   const storm = (PARAMS.thunderstormCodes as readonly number[]).includes(h.weatherCode);
   const rain = curve(PARAMS.rainPenalty, h.precipMm);
-  let show = Math.max(0, curve(PARAMS.showWave, wave) - rain);
   let walk = Math.max(0, 100 - curve(PARAMS.walkWindPenalty, h.windKmh) - rain);
   const wind = windRelation(h.windFromDeg, spot.facingDeg);
   let kite = Math.max(0, kiteScore(h, wind));
   if (storm) {
     bath = Math.min(bath, PARAMS.thunderstormCap);
-    show = Math.min(show, PARAMS.thunderstormCap);
     walk = Math.min(walk, PARAMS.thunderstormCap);
     kite = Math.min(kite, PARAMS.thunderstormCap);
   }
@@ -89,7 +86,6 @@ export function scoreHour(spot: WaveSpot, h: HourForecast): HourScore {
     time: h.time,
     calm: Math.round(calm),
     bath: Math.round(bath),
-    show: Math.round(show),
     walk: Math.round(walk),
     kite: Math.round(kite),
     localWaveM: Math.round(wave * 100) / 100,

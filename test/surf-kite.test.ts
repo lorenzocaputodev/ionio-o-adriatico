@@ -103,7 +103,7 @@ describe('verdetto di surf e kite', () => {
     const v = dayVerdict(file.spots, day((s) => (s.side === 'adriatico' ? { waveM: 1.8, waveFromDeg: 120, wavePeriodS: 9 } : { waveM: 0.3, waveFromDeg: 120, wavePeriodS: 5 })), DATE, 'surf');
     expect(v.kind).toBe('adriatico');
     expect(verdictSentence(v.kind, 'surf', 0, 'it', NOW)).toBe('Oggi onde più grandi sull’Adriatico.');
-    expect(verdictSentence(v.kind, 'surf', 0, 'en', NOW)).toBe('Today, the biggest waves are on the Adriatic.');
+    expect(verdictSentence(v.kind, 'surf', 0, 'en', NOW)).toBe('Today the biggest waves are on the Adriatic.');
     expect(explain(v)).toMatch(/ Un’onda ogni 9\u00a0secondi: onda media\.$/);
     expect(spotLine(v.sides.adriatico.best[0]!, 'it', 'surf')).toMatch(/^mare (mosso|molto mosso), onda \d,\d\u00a0m, vento (da terra|dal mare|di lato)$/);
   });

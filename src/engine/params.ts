@@ -73,13 +73,6 @@ export const PARAMS = {
   stormSpotShare: 0.2,
   stormBathHours: 3,
 
-  showWave: [
-    [0.5, 0],
-    [1, 35],
-    [1.5, 60],
-    [2.5, 90],
-    [3.5, 100],
-  ] as Curve,
   walkWindPenalty: [
     [38, 0],
     [50, 60],

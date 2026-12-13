@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { choiceQuery, explain, readChoice, spotLine, verdictSentence } from '../src/app/view-model.ts';
 import { scoreHour } from '../src/engine/score.ts';
 import { romeHour, seesSun, skyHours, skyScore, skyWord, sunEvents } from '../src/engine/sun.ts';
-import { activitySide, dayVerdict } from '../src/engine/verdict.ts';
+import { activitySide, dayVerdict, seaState } from '../src/engine/verdict.ts';
 import type { HourForecast, SkyHour, SpotsFile } from '../src/types.ts';
 
 // --- Alba e tramonto: orari attesi da Open-Meteo (API daily sunrise/sunset, stessi punti) ---
@@ -161,6 +161,20 @@ describe('mareggiata da guardare', () => {
     expect(v.warnings.some((w) => w.kind === 'da-lontano')).toBe(false);
     const waves = v.ranking.map((d) => d.localWaveM);
     expect(waves).toEqual([...waves].sort((a, b) => b - a));
+  });
+  it('sotto 0,5 m (WMO 3700 «smooth, wavelets», Douglas poco mosso): niente onde da vedere', () => {
+    const v = dayVerdict(file.spots, hours(() => ({ waveM: 0.35, waveFromDeg: 90 })), DATE, 'waves');
+    expect(Math.max(v.sides.adriatico.typicalWaveM, v.sides.ionio.typicalWaveM)).toBeLessThan(0.5);
+    expect(v.kind).toBe('nessuno');
+  });
+  it('da 0,5 m (WMO «slight», Douglas mosso) le onde ci sono: lato più mosso', () => {
+    const v = dayVerdict(file.spots, hours((id) => (side(id) === 'ionio' ? {} : { waveM: 0.8, waveFromDeg: 60 })), DATE, 'waves');
+    expect(seaState(v.sides.adriatico.typicalWaveM)).toBe('mosso');
+    expect(v.kind).toBe('adriatico');
+  });
+  it('stessa classe sui due mari: onde simili', () => {
+    expect(verdictSentence('entrambi', 'waves', 0, 'it', new Date(`${DATE}T09:00:00Z`))).toBe('Oggi onde simili su tutti e due i mari.');
+    expect(verdictSentence('entrambi', 'waves', 0, 'en', new Date(`${DATE}T09:00:00Z`))).toBe('Today the waves are similar on both seas.');
   });
 });
 

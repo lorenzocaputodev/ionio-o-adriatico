@@ -12,7 +12,7 @@ import type { HourForecast } from '../src/types.ts';
 const ACTIVITIES: Activity[] = ['bath', 'calm', 'waves', 'walk', 'caves'];
 const LEADS = [1, 2, 3, 4, 5, 6];
 const CHUNK_DAYS = 14;
-const METHOD = 'ore-di-luce';
+const METHOD = 'soglie-con-fonte';
 
 const TO = arg('--to') ?? addDays(romeToday(), -1);
 const FROM = arg('--from') ?? addDays(TO, -(Number(arg('--days') ?? 60) - 1));
