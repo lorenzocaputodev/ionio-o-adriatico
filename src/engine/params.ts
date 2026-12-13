@@ -82,16 +82,14 @@ export const PARAMS = {
     [3.5, 100],
   ] as Curve,
   walkWindPenalty: [
-    [15, 0],
-    [25, 15],
-    [35, 35],
-    [50, 65],
+    [38, 0],
+    [50, 60],
+    [62, 100],
   ] as Curve,
   walkRainPenalty: [
     [0, 0],
-    [0.1, 15],
-    [0.5, 45],
-    [2, 80],
+    [2.5, 60],
+    [7.6, 100],
   ] as Curve,
   lowCloudPenalty: [
     [20, 0],

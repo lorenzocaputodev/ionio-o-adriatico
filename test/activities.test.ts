@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { choiceQuery, explain, readChoice, spotLine, verdictSentence } from '../src/app/view-model.ts';
+import { scoreHour } from '../src/engine/score.ts';
 import { romeHour, seesSun, skyHours, skyScore, skyWord, sunEvents } from '../src/engine/sun.ts';
 import { activitySide, dayVerdict } from '../src/engine/verdict.ts';
 import type { HourForecast, SkyHour, SpotsFile } from '../src/types.ts';
@@ -185,6 +186,20 @@ describe('passeggiata', () => {
     expect(v.kind).toBe('nessuno');
     expect(explain(v)).toMatch(/^Pioggia prevista\./);
   });
+});
+
+// --- Passeggiata: scala Beaufort a terra (Royal Meteorological Society) e pioggia (AMS) ---
+
+describe('passeggiata: soglie delle fonti', () => {
+  const walk = (windKmh: number, precipMm = 0) => scoreHour(spot('castro'), { ...hours().get('castro')![0]!, windKmh, gustKmh: windKmh, precipMm }).walk;
+  it('fino a forza 5 (38 km/h) il vento non disturba chi cammina', () => expect(walk(38)).toBe(100));
+  it('forza 7 (50 km/h), «inconvenience felt when walking against the wind»: al limite (40)', () => expect(walk(50)).toBe(40));
+  it('forza 8 (62 km/h), «generally impedes progress»: 0', () => expect(walk(62)).toBe(0));
+  it('pioggia debole fino a 2,5 mm/h: al limite (40) solo al massimo', () => {
+    expect(walk(10, 0)).toBe(100);
+    expect(walk(10, 2.5)).toBe(40);
+  });
+  it('pioggia forte da 7,6 mm/h: 0', () => expect(walk(10, 7.6)).toBe(0));
 });
 
 describe('surf: niente onde da surf', () => {
