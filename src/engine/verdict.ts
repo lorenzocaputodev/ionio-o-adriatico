@@ -92,6 +92,27 @@ function seaKind(activity: Activity, adriaticoM: number, ionioM: number): Verdic
   return a > i ? 'adriatico' : 'ionio';
 }
 
+// --- Mare piatto, bagno e grotte: classe Douglas dell'onda a riva, niente da «mosso» (WMO 3700; risacca, ADR 0012); mare piatto anche niente da Beaufort 4 ---
+
+const CALM: Partial<Record<Activity, true>> = { calm: true, bath: true, caves: true };
+const NO_GO = 5;
+
+function calmRank(activity: Activity, waveM: number, windKmh: number, blocked: boolean): number {
+  if (blocked || (activity === 'calm' && windKmh >= PARAMS.paddleMaxWindKmh)) return NO_GO;
+  return seaClass(waveM);
+}
+
+const calmScore = (rank: number) => (rank < SEA_STATES.indexOf('mosso') ? 100 - 10 * rank : 0);
+
+function calmKind(adriatico: number, ionio: number): VerdictKind {
+  const rough = SEA_STATES.indexOf('mosso');
+  if (adriatico >= rough && ionio >= rough) return 'nessuno';
+  if (adriatico === ionio) return 'entrambi';
+  return adriatico < ionio ? 'adriatico' : 'ionio';
+}
+
+const isCold = (airC: number, seaC: number | null) => airC < PARAMS.airColdC || (seaC !== null && seaC < PARAMS.seaColdC);
+
 function decideKind(adriatico: number, ionio: number): VerdictKind {
   if (Math.max(adriatico, ionio) < PARAMS.minGoodScore) return 'nessuno';
   if (Math.abs(adriatico - ionio) < PARAMS.tieMargin) return 'entrambi';
@@ -175,16 +196,13 @@ export function activitySide(spot: Spot, activity: Activity): Side {
 }
 
 function hourValue(h: HourScore, activity: Activity): number {
-  if (activity === 'bath') return h.bath;
-  if (activity === 'walk') return h.walk;
-  if (activity === 'kite') return h.kite;
-  if (activity === 'caves' && h.storm) return Math.min(h.calm, PARAMS.thunderstormCap);
-  return h.calm;
+  return activity === 'kite' ? h.kite : h.walk;
 }
 
 function tieBreak(a: SpotDay, b: SpotDay, activity: Activity): number {
   if (activity === 'waves' || activity === 'surf') return b.localWaveM - a.localWaveM;
   if (activity === 'walk') return a.windKmh - b.windKmh;
+  if (CALM[activity]) return a.localWaveM - b.localWaveM;
   return 0;
 }
 
@@ -254,12 +272,15 @@ export function dayVerdict(
     if (!hours.length) continue;
     const scored = hours.map((h) => scoreHour(spot, h));
     const kite = activity === 'kite' ? spotBest(scored, activity) : null;
+    const waveM = mean(scored.map((s) => s.localWaveM));
+    const windKmh = mean(scored.map((s) => s.windKmh));
+    const cold = activity === 'bath' && isCold(mean(hours.map((h) => h.tempC)), hours.some((h) => h.seaTempC !== null) ? mean(hours.flatMap((h) => (h.seaTempC === null ? [] : [h.seaTempC]))) : null);
     days.push({
       spot,
       side: activitySide(spot, activity),
-      score: Math.round(kite ? kite.score : BY_SEA[activity] ? (seaClass(mean(scored.map((s) => s.localWaveM))) >= SEA_STATES.indexOf(BY_SEA[activity] ?? '') ? 100 : 0) : mean(scored.map((s) => hourValue(s, activity)))),
-      localWaveM: mean(scored.map((s) => s.localWaveM)),
-      windKmh: kite ? kite.windKmh : mean(scored.map((s) => s.windKmh)),
+      score: Math.round(kite ? kite.score : CALM[activity] ? calmScore(calmRank(activity, waveM, windKmh, cold)) : BY_SEA[activity] ? (seaClass(mean(scored.map((s) => s.localWaveM))) >= SEA_STATES.indexOf(BY_SEA[activity] ?? '') ? 100 : 0) : mean(scored.map((s) => hourValue(s, activity)))),
+      localWaveM: waveM,
+      windKmh: kite ? kite.windKmh : windKmh,
       periodS: periodOf(hours),
       hours: scored,
       ...(kite?.window ? { window: kite.window } : {}),
@@ -293,7 +314,18 @@ export function dayVerdict(
 
   const hourly: HourVerdict[] = [];
   const bySide: { hour: number; adriatico: number; ionio: number }[] = [];
-  for (let hour = fromHour; hour <= toHour && !sunDays; hour++) {
+  for (let hour = fromHour; hour <= toHour && !sunDays && CALM[activity]; hour++) {
+    const of = (d: SpotDay) => d.hours.find((x) => Number(x.time.slice(11, 13)) === hour);
+    if (!days.some((d) => of(d))) continue;
+    const rank = (s: MainSide) => {
+      const hs = own(s).map(of).filter((h): h is HourScore => h !== undefined);
+      const share = (f: (h: HourScore) => boolean) => (hs.length ? hs.filter(f).length / hs.length : 0);
+      const blocked = (activity !== 'calm' && share((h) => h.storm) >= PARAMS.stormSpotShare) || (activity === 'bath' && share((h) => h.cold) > 0.5);
+      return calmRank(activity, sideScore(own(s), (d) => of(d)?.localWaveM), sideScore(own(s), (d) => of(d)?.windKmh), blocked);
+    };
+    hourly.push({ hour, kind: calmKind(rank('adriatico'), rank('ionio')) });
+  }
+  for (let hour = fromHour; hour <= toHour && !sunDays && !CALM[activity]; hour++) {
     const at = (d: SpotDay) => {
       const h = d.hours.find((x) => Number(x.time.slice(11, 13)) === hour);
       return h ? (BY_SEA[activity] ? h.localWaveM : hourValue(h, activity)) : undefined;
@@ -313,7 +345,11 @@ export function dayVerdict(
 
   const storms = stormHours(days);
   const stormDay = storms.length >= PARAMS.stormBathHours;
-  const kind = activity === 'bath' && stormDay ? 'nessuno' : sunDays ? sunKind(sides.adriatico.best[0]?.score ?? 0, sides.ionio.best[0]?.score ?? 0) : BY_SEA[activity] ? seaKind(activity, sides.adriatico.typicalWaveM, sides.ionio.typicalWaveM) : decideKind(sides.adriatico.score, sides.ionio.score);
+  const airC = mean(temps.air);
+  const seaC = temps.sea.length ? mean(temps.sea) : null;
+  const cold = activity === 'bath' && isCold(airC, seaC);
+  const calmSide = (s: MainSide) => calmRank(activity, sides[s].typicalWaveM, sides[s].typicalWindKmh, false);
+  const kind = (activity === 'bath' || activity === 'caves') && stormDay ? 'nessuno' : cold ? 'nessuno' : CALM[activity] ? calmKind(calmSide('adriatico'), calmSide('ionio')) : sunDays ? sunKind(sides.adriatico.best[0]?.score ?? 0, sides.ionio.best[0]?.score ?? 0) : BY_SEA[activity] ? seaKind(activity, sides.adriatico.typicalWaveM, sides.ionio.typicalWaveM) : decideKind(sides.adriatico.score, sides.ionio.score);
 
   const wind = dominantWind(windNow);
   const early = dominantWind(windEarly);
@@ -326,13 +362,7 @@ export function dayVerdict(
   const base = safetyWarnings(days, sunDays ? undefined : top);
   const warnings: Warning[] = [...(allowed.includes('da-lontano') && kind !== 'nessuno' ? [{ kind: 'da-lontano' } as const] : []), ...base].filter((w) => allowed.includes(w.kind));
 
-  const airC = mean(temps.air);
-  const seaC = temps.sea.length ? mean(temps.sea) : null;
-  const note = dayNote(activity, kind, {
-    rain: Math.max(0, ...temps.rain),
-    storm: stormDay,
-    bestCalm: Math.max(...days.map((d) => mean(d.hours.map((h) => h.calm)))),
-  });
+  const note = dayNote(activity, kind, { rain: Math.max(0, ...temps.rain), storm: stormDay, cold });
   const sun = sunDays ? { rise: sides.adriatico.best[0]?.sun ?? null, set: sides.ionio.best[0]?.sun ?? null } : null;
 
   return { date, activity, kind, sides, ranking, wind, windLater, confidence, note, warnings, temps: { airC, seaC, sky: Math.round(median(temps.sky)) as SkyClass }, hourly, sun };
@@ -372,10 +402,11 @@ function sunSpots(days: SpotDay[], date: string, sky: Map<string, SkyHour[]> | n
 
 // --- Nota del giorno: temporali, pioggia o freddo ---
 
-function dayNote(activity: Activity, kind: VerdictKind, t: { rain: number; bestCalm: number; storm: boolean }): NoteKind | null {
+function dayNote(activity: Activity, kind: VerdictKind, t: { rain: number; storm: boolean; cold: boolean }): NoteKind | null {
   if (t.storm && activity !== 'calm') return 'temporali';
   const rainy = t.rain >= PARAMS.rainNoteMm;
   if ((activity === 'walk' || activity === 'waves') && kind === 'nessuno' && rainy) return 'pioggia';
-  if (activity === 'bath' && kind === 'nessuno' && t.bestCalm >= PARAMS.veryGoodScore) return rainy ? 'pioggia' : 'freddo';
+  if (activity === 'bath' && t.cold) return 'freddo';
+  if (activity === 'bath' && rainy) return 'pioggia';
   return null;
 }

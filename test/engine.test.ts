@@ -82,31 +82,15 @@ describe('riparo', () => {
 
 // --- Voti orari ---
 
-describe('voti orari', () => {
-  it('giornata estiva calma: onda 0,1 m → penalità 2 → 98', () => {
-    const s = scoreHour(south, hour({}));
-    expect(s.calm).toBe(98);
-    expect(s.bath).toBe(98);
+describe('onda a riva e freddo per ora', () => {
+  it('la stessa onda da terra quasi non arriva: 1,2 × 0,021 = 0,025 m', () => {
+    expect(scoreHour(south, hour({ waveM: 1.2, waveFromDeg: 0 })).localWaveM).toBeCloseTo(0.03, 9);
   });
 
-  it('onda di 1,2 m dal largo → penalità 80 → 20', () => {
-    expect(scoreHour(south, hour({ waveM: 1.2 })).calm).toBe(20);
-  });
-
-  it('la stessa onda da terra quasi non arriva: 1,2 × 0,021 = 0,025 m → penalità 0,5 → 99', () => {
-    const s = scoreHour(south, hour({ waveM: 1.2, waveFromDeg: 0 }));
-    expect(s.localWaveM).toBeCloseTo(0.03, 9);
-    expect(s.calm).toBe(99);
-  });
-
-  it('inverno: mare calmo ma aria 13° (sotto 22, Rutty 2009) e acqua 16° (sotto 18, Leatherman 1997) → bagno 0', () => {
-    const s = scoreHour(south, hour({ tempC: 13, seaTempC: 16 }));
-    expect(s.calm).toBe(98);
-    expect(s.bath).toBe(0);
-  });
-
-  it('temporale: bagno al massimo 5', () => {
-    expect(scoreHour(south, hour({ weatherCode: 95 })).bath).toBeLessThanOrEqual(5);
+  it('freddo sotto 22 °C d’aria (Rutty 2009) o 18 °C d’acqua (Leatherman 1997)', () => {
+    expect(scoreHour(south, hour({ tempC: 22, seaTempC: 18 })).cold).toBe(false);
+    expect(scoreHour(south, hour({ tempC: 21.9, seaTempC: 25 })).cold).toBe(true);
+    expect(scoreHour(south, hour({ tempC: 28, seaTempC: 17.9 })).cold).toBe(true);
   });
 });
 

@@ -237,11 +237,12 @@ describe('passeggiata: soglie delle fonti', () => {
 
 describe('pioggia: classi di intensità', () => {
   const summer = (precipMm: number, windKmh = 8) => ({ ...hours().get('castro')![0]!, tempC: 28, seaTempC: 26, windKmh, gustKmh: windKmh, precipMm });
-  it('bagno: pioggia debole al massimo (2,5 mm/h) toglie 60 punti, forte (7,6) li toglie tutti', () => {
-    const dry = scoreHour(spot('castro'), summer(0)).bath;
-    expect(dry).toBe(100);
-    expect(scoreHour(spot('castro'), summer(2.5)).bath).toBe(40);
-    expect(scoreHour(spot('castro'), summer(7.6)).bath).toBe(0);
+  it('bagno: la pioggia non cambia il mare consigliato, dà solo la nota da 2,5 mm/h', () => {
+    const day = (precipMm: number) => dayVerdict(file.spots, hours(() => ({ tempC: 28, seaTempC: 26, precipMm })), DATE, 'bath');
+    expect(day(0).kind).not.toBe('nessuno');
+    expect(day(8).kind).toBe(day(0).kind);
+    expect(day(1).note).toBeNull();
+    expect(day(3).note).toBe('pioggia');
   });
   it('kite: le fonti non dicono nulla sulla pioggia, conta solo il vento', () => {
     expect(scoreHour(spot('alimini'), { ...summer(3, 37), windFromDeg: 178 }).kite).toBe(100);
@@ -254,20 +255,44 @@ describe('pioggia: classi di intensità', () => {
   });
 });
 
-// --- Bagno: aria (Rutty 2009, spiaggia in Mediterraneo) e acqua (Morgan et al. 2000; Leatherman 1997) ---
+// --- Bagno: aria (Rutty 2009) e acqua (Morgan et al. 2000; Leatherman 1997) come soglie nette ---
 
 describe('bagno: aria e acqua', () => {
-  const bath = (tempC: number, seaTempC: number) => scoreHour(spot('castro'), { ...hours().get('castro')![0]!, windKmh: 8, gustKmh: 8, precipMm: 0, tempC, seaTempC }).bath;
-  it('aria ideale 27-32 °C e acqua preferita 22-26 °C: voto pieno', () => {
-    expect(bath(27, 22)).toBe(100);
-    expect(bath(32, 26)).toBe(100);
+  const bath = (tempC: number, seaTempC: number) => dayVerdict(file.spots, hours(() => ({ waveM: 0, tempC, seaTempC })), DATE, 'bath');
+  it('aria da 22 °C e acqua da 18 °C: si fa il bagno', () => expect(bath(22, 18).kind).toBe('entrambi'));
+  it('aria sotto 22 °C, «unacceptably cool»: niente bagno, troppo freddo', () => {
+    expect(bath(21.5, 25).kind).toBe('nessuno');
+    expect(bath(21.5, 25).note).toBe('freddo');
   });
-  it('aria sotto 22 °C, «unacceptably cool» per la maggioranza: 0', () => expect(bath(22, 24)).toBe(0));
-  it('aria calda: nessuna penalità, il bagno è il sollievo dal caldo', () => expect(bath(38, 26)).toBe(100));
-  it('acqua sotto 18 °C, «too cold» (Leatherman): 0', () => expect(bath(29, 18)).toBe(0));
-  it('a metà strada tra inaccettabile e ideale: metà voto', () => {
-    expect(bath(24.5, 24)).toBe(50);
-    expect(bath(29, 20)).toBe(50);
+  it('acqua sotto 18 °C, «too cold»: niente bagno', () => expect(bath(28, 17.5).kind).toBe('nessuno'));
+  it('il caldo non ferma il bagno', () => expect(bath(38, 27).kind).toBe('entrambi'));
+});
+
+// --- Mare piatto, bagno e grotte: classi Douglas dell'onda a riva; mare piatto fino a Beaufort 3 ---
+
+describe('mare calmo: classi Douglas e vento', () => {
+  const day = (activity: 'calm' | 'bath' | 'caves', patch: (id: string) => Partial<HourForecast>) =>
+    dayVerdict(file.spots, hours((id) => ({ tempC: 28, seaTempC: 26, ...patch(id) })), DATE, activity);
+  it('stessa classe sui due mari: tutti e due, anche se le onde differiscono di poco', () => {
+    const v = day('calm', (id) => ({ waveM: side(id) === 'adriatico' ? 0.05 : 0 }));
+    expect(v.kind).toBe('entrambi');
+    expect(v.hourly.every((h) => h.kind === 'entrambi')).toBe(true);
+  });
+  it('classe diversa: vince il mare più calmo', () => {
+    const v = day('bath', (id) => ({ waveM: side(id) === 'adriatico' ? 2 : 0, waveFromDeg: 90 }));
+    expect(seaState(v.sides.adriatico.typicalWaveM)).not.toBe('piatto');
+    expect(v.kind).toBe('ionio');
+  });
+  it('da «mosso» (0,5 m) su tutti e due i mari: nessuno', () => {
+    const v = day('caves', () => ({ waveM: 30, waveFromDeg: 90 }));
+    expect(seaState(Math.min(v.sides.adriatico.typicalWaveM, v.sides.ionio.typicalWaveM))).not.toMatch(/piatto|poco mosso/);
+    expect(v.kind).toBe('nessuno');
+  });
+  it('vento da 20 km/h (Beaufort 4): niente SUP e canoa; il bagno non cambia', () => {
+    const wind = (windKmh: number, a: 'calm' | 'bath') => day(a, () => ({ waveM: 0, windKmh, gustKmh: windKmh })).kind;
+    expect(wind(19, 'calm')).toBe('entrambi');
+    expect(wind(20, 'calm')).toBe('nessuno');
+    expect(wind(20, 'bath')).toBe('entrambi');
   });
 });
 

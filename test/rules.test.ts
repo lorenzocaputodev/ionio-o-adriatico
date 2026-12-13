@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { dayVerdict } from '../src/engine/verdict.ts';
+import { dayVerdict, seaState } from '../src/engine/verdict.ts';
 import { explain } from '../src/app/view-model.ts';
 import type { HourForecast, SpotsFile } from '../src/types.ts';
 
@@ -35,7 +35,7 @@ function uniformSea(fromDeg: number): Map<string, HourForecast[]> {
   return m;
 }
 
-const verdict = (fromDeg: number) => dayVerdict(file.spots, uniformSea(fromDeg), DATE, 'calm');
+const verdict = (fromDeg: number) => dayVerdict(file.spots, uniformSea(fromDeg), DATE, 'bath');
 
 describe('regole salentine', () => {
   it.each([
@@ -49,9 +49,15 @@ describe('regole salentine', () => {
   it.each([
     ['libeccio', 225],
     ['ponente', 270],
-    ['maestrale', 315],
   ])('%s → Adriatico', (_, deg) => {
     expect(verdict(deg).kind).toBe('adriatico');
+  });
+
+  it('maestrale con 1,2 m al largo: Adriatico più basso ma tutti e due «poco mosso» → tutti e due', () => {
+    const v = verdict(315);
+    expect(v.sides.adriatico.typicalWaveM).toBeLessThan(v.sides.ionio.typicalWaveM);
+    expect([seaState(v.sides.adriatico.typicalWaveM), seaState(v.sides.ionio.typicalWaveM)]).toEqual(['poco mosso', 'poco mosso']);
+    expect(v.kind).toBe('entrambi');
   });
 
   it('scirocco: Adriatico nord calmo, Ionio sud mosso, Gallipoli (rivolta a ovest) riparata', () => {
@@ -87,8 +93,8 @@ describe('verdetto ora per ora', () => {
     expect(new Set(v.hourly.map((h) => h.kind))).toEqual(new Set(['ionio']));
   });
 
-  it('tramontana fino alle 15, maestrale dalle 16: Ionio poi Adriatico', () => {
-    const v = dayVerdict(file.spots, turningSea(0, 315, 16), DATE, 'calm');
+  it('tramontana fino alle 15, ponente dalle 16: Ionio poi Adriatico', () => {
+    const v = dayVerdict(file.spots, turningSea(0, 270, 16), DATE, 'bath');
     expect(v.hourly.filter((h) => h.hour < 16).every((h) => h.kind === 'ionio')).toBe(true);
     expect(v.hourly.filter((h) => h.hour >= 16).every((h) => h.kind === 'adriatico')).toBe(true);
   });
@@ -102,7 +108,7 @@ describe('motivo', () => {
   });
 
   it('tramontana che dalle 14 gira a scirocco: il motivo lo dice', () => {
-    expect(explain(dayVerdict(file.spots, turningSea(0, 135, 14), DATE, 'calm'))).toMatch(/ Nel pomeriggio gira a scirocco\.$/);
+    expect(explain(dayVerdict(file.spots, turningSea(0, 135, 14), DATE, 'bath'))).toMatch(/ Nel pomeriggio gira a scirocco\.$/);
   });
 
   it('giornata fredda e calma: prima il freddo, poi i due mari, senza numeri ripetuti', () => {

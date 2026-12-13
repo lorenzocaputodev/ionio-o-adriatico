@@ -10,34 +10,15 @@ export const PARAMS = {
   marineMinKm: 0.5,
   marineFetchShare: 0.8,
 
-  wavePenalty: [
-    [0, 0],
-    [0.25, 5],
-    [0.5, 25],
-    [0.8, 50],
-    [1.2, 80],
-    [1.8, 100],
-  ] as Curve,
-  windPenalty: [
-    [15, 0],
-    [25, 10],
-    [35, 25],
-    [50, 45],
-  ] as Curve,
+  paddleMaxWindKmh: 20,
 
   rainPenalty: [
     [0, 0],
     [2.5, 60],
     [7.6, 100],
   ] as Curve,
-  airTempPenalty: [
-    [22, 100],
-    [27, 0],
-  ] as Curve,
-  seaTempPenalty: [
-    [18, 100],
-    [22, 0],
-  ] as Curve,
+  airColdC: 22,
+  seaColdC: 18,
   thunderstormCodes: [95, 96, 99],
   thunderstormCap: 5,
   uvHigh: 6,
@@ -55,7 +36,6 @@ export const PARAMS = {
   minGoodScore: 40,
   tieMargin: 8,
   offshoreWarnKmh: 20,
-  veryGoodScore: 60,
   lightWindKmh: 8,
   sideWindCos: 0.38,
   seaStateM: { flat: 0.1, slight: 0.5, rough: 1.25, veryRough: 2.5 },

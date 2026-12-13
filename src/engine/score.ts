@@ -53,8 +53,6 @@ function kiteScore(h: HourForecast, wind: WindRelation): number {
 
 export interface HourScore {
   time: string;
-  calm: number;
-  bath: number;
   walk: number;
   kite: number;
   localWaveM: number;
@@ -64,28 +62,23 @@ export interface HourScore {
   seaWaveM: number | null;
   waveFromDeg: number | null;
   storm: boolean;
+  cold: boolean;
 }
 
 export function scoreHour(spot: WaveSpot, h: HourForecast): HourScore {
   const wave = localWaveM(spot, h);
-  const calm = Math.max(0, 100 - curve(PARAMS.wavePenalty, wave) - curve(PARAMS.windPenalty, h.windKmh));
-  let bath = calm - curve(PARAMS.rainPenalty, h.precipMm) - curve(PARAMS.airTempPenalty, h.tempC);
-  if (h.seaTempC !== null) bath -= curve(PARAMS.seaTempPenalty, h.seaTempC);
-  bath = Math.max(0, bath);
+  const cold = h.tempC < PARAMS.airColdC || (h.seaTempC !== null && h.seaTempC < PARAMS.seaColdC);
   const storm = (PARAMS.thunderstormCodes as readonly number[]).includes(h.weatherCode);
   const rain = curve(PARAMS.rainPenalty, h.precipMm);
   let walk = Math.max(0, 100 - curve(PARAMS.walkWindPenalty, h.windKmh) - rain);
   const wind = windRelation(h.windFromDeg, spot.facingDeg);
   let kite = Math.max(0, kiteScore(h, wind));
   if (storm) {
-    bath = Math.min(bath, PARAMS.thunderstormCap);
     walk = Math.min(walk, PARAMS.thunderstormCap);
     kite = Math.min(kite, PARAMS.thunderstormCap);
   }
   return {
     time: h.time,
-    calm: Math.round(calm),
-    bath: Math.round(bath),
     walk: Math.round(walk),
     kite: Math.round(kite),
     localWaveM: Math.round(wave * 100) / 100,
@@ -95,5 +88,6 @@ export function scoreHour(spot: WaveSpot, h: HourForecast): HourScore {
     seaWaveM: seaWaveM(spot, h),
     waveFromDeg: h.waveFromDeg,
     storm,
+    cold,
   };
 }
