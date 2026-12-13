@@ -283,6 +283,18 @@ describe('mare calmo: classi Douglas e vento', () => {
     expect(v.kind).toBe('entrambi');
     expect(v.hourly.every((h) => h.kind === 'entrambi')).toBe(true);
   });
+  it('piatto e poco mosso valgono uguale (le boe: il modello non vede 0,1 m) → tutti e due', () => {
+    const v = day('bath', (id) => ({ waveM: side(id) === 'ionio' ? 0.5 : 0, waveFromDeg: 250 }));
+    expect([seaState(v.sides.adriatico.typicalWaveM), seaState(v.sides.ionio.typicalWaveM)]).toEqual(['piatto', 'poco mosso']);
+    expect(v.kind).toBe('entrambi');
+    expect(v.ranking[0]!.localWaveM).toBeLessThanOrEqual(v.ranking[v.ranking.length - 1]!.localWaveM);
+  });
+  it('vento forte e mare calmo: il motivo dice che il vento esclude solo SUP e canoa', () => {
+    const v = day('calm', () => ({ waveM: 0, windKmh: 25, gustKmh: 25 }));
+    expect(v.kind).toBe('nessuno');
+    expect(explain(v, 'it')).toMatch(/ Vento da 20\u00a0km\/h in su: niente SUP e canoa; per snorkeling e bambini il mare è calmo\.$/);
+    expect(explain(v, 'en')).toMatch(/ no SUP or canoeing; for snorkelling and children, the sea is calm\.$/);
+  });
   it('classe diversa: vince il mare più calmo', () => {
     const v = day('bath', (id) => ({ waveM: side(id) === 'adriatico' ? 2 : 0, waveFromDeg: 90 }));
     expect(seaState(v.sides.adriatico.typicalWaveM)).not.toBe('piatto');

@@ -78,21 +78,21 @@ export interface HourVerdict {
 
 const mean = (xs: number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : 0);
 
-// --- Surf e onde da vedere: classe Douglas dell'onda a riva; surf da «poco mosso», onde da «mosso» (WMO 3700) ---
+// --- Surf e onde da vedere: classe Douglas dell'onda a riva, da «mosso» (WMO 3700: sotto 0,5 m solo increspature; il modello non distingue sotto 0,1 m) ---
 
-const BY_SEA: Partial<Record<Activity, string>> = { surf: 'poco mosso', waves: 'mosso' };
+const BY_SEA: Partial<Record<Activity, string>> = { surf: 'mosso', waves: 'mosso' };
 const seaClass = (m: number) => SEA_STATES.indexOf(seaState(m));
 
 function seaKind(activity: Activity, adriaticoM: number, ionioM: number): VerdictKind {
-  const min = SEA_STATES.indexOf(BY_SEA[activity] ?? 'poco mosso');
-  const a = seaClass(adriaticoM);
-  const i = seaClass(ionioM);
+  const min = SEA_STATES.indexOf(BY_SEA[activity] ?? 'mosso');
+  const a = Math.max(min - 1, seaClass(adriaticoM));
+  const i = Math.max(min - 1, seaClass(ionioM));
   if (a < min && i < min) return 'nessuno';
   if (a === i) return 'entrambi';
   return a > i ? 'adriatico' : 'ionio';
 }
 
-// --- Mare piatto, bagno e grotte: classe Douglas dell'onda a riva, niente da «mosso» (WMO 3700; risacca, ADR 0012); mare piatto anche niente da Beaufort 4 ---
+// --- Mare piatto, bagno e grotte: classe Douglas dell'onda a riva, piatto e poco mosso insieme (le boe: il modello non vede 0,1 m), niente da «mosso» (WMO 3700; risacca, ADR 0012); mare piatto anche niente da Beaufort 4 ---
 // --- Passeggiata: forza Beaufort con effetti a terra (RMetS): fino a 5 nessun effetto, niente da forza 7 (fatica a camminare contro vento) ---
 
 const CALM: Partial<Record<Activity, true>> = { calm: true, bath: true, caves: true, walk: true };
@@ -101,7 +101,7 @@ const limitOf = (activity: Activity) => (activity === 'walk' ? PARAMS.walkMaxBea
 
 function calmRank(activity: Activity, waveM: number, windKmh: number, blocked: boolean): number {
   if (blocked || (activity === 'calm' && windKmh >= PARAMS.paddleMaxWindKmh)) return NO_GO;
-  return activity === 'walk' ? Math.max(PARAMS.walkNoEffectBeaufort, beaufort(windKmh)) : seaClass(waveM);
+  return activity === 'walk' ? Math.max(PARAMS.walkNoEffectBeaufort, beaufort(windKmh)) : Math.max(SEA_STATES.indexOf('poco mosso'), seaClass(waveM));
 }
 
 const calmScore = (activity: Activity, rank: number) => (rank < limitOf(activity) ? 100 - 5 * rank : 0);

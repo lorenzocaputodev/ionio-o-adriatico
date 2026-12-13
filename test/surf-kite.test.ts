@@ -95,11 +95,11 @@ describe('verdetto di surf e kite', () => {
     expect(explain(v)).toMatch(/ Un’onda ogni 9\u00a0secondi: onda media\.$/);
     expect(spotLine(v.sides.adriatico.best[0]!, 'it', 'surf')).toMatch(/^mare (mosso|molto mosso), onda \d,\d\u00a0m, vento (da terra|dal mare|di lato)$/);
   });
-  it('stessa classe Douglas sui due mari: onde simili; tutto piatto: mare piatto', () => {
+  it('stessa classe Douglas sui due mari: onde simili; sotto 0,5 m (solo increspature, WMO 3700): onde troppo piccole', () => {
     expect(verdictSentence('entrambi', 'surf', 0, 'it', NOW)).toBe('Oggi onde simili sui due mari.');
-    const v = dayVerdict(file.spots, day(() => ({ waveM: 0 })), DATE, 'surf');
+    const v = dayVerdict(file.spots, day(() => ({ waveM: 0.3 })), DATE, 'surf');
     expect(v.kind).toBe('nessuno');
-    expect(verdictSentence(v.kind, 'surf', 0, 'it', NOW)).toBe('Oggi mare piatto su tutti e due i mari.');
+    expect(verdictSentence(v.kind, 'surf', 0, 'it', NOW)).toBe('Oggi onde troppo piccole su tutti e due i mari.');
     expect(spotsHeading('nessuno', 'surf')).toBe('Le onde più grandi');
   });
   it('kite: solo spiagge di sabbia', () => {

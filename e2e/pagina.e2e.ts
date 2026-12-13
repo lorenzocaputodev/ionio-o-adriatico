@@ -12,8 +12,8 @@ test('la pagina non è più larga dello schermo', async ({ page }) => {
 
 test('il verdetto di oggi arriva dalle previsioni', async ({ page }) => {
   await openPage(page, '?giorno=oggi&attivita=mare-calmo');
-  await expect(page.locator('h2.verdetto')).toHaveClass(/verdetto-adriatico/);
-  await expect(page.locator('h2.verdetto')).toContainText('Oggi');
+  await expect(page.locator('h2.verdetto')).toHaveClass(/verdetto-entrambi/);
+  await expect(page.locator('h2.verdetto')).toContainText('Oggi vanno bene tutti e due i mari.');
 });
 
 // --- Animazioni: il pannello di partenza si apre e si chiude ---
