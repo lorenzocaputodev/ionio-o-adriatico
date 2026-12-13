@@ -95,6 +95,9 @@ describe('kite: soglie delle scuole', () => {
   it('40 nodi (74 km/h), quasi tutti escono dall’acqua: 0', () => expect(kite(74)).toBe(0));
   it('20 nodi con raffiche a 40 nodi: le raffiche contano come il vento forte', () => expect(kite(37, 74)).toBe(0));
   it('20 nodi con raffiche a 30 nodi: al limite (40)', () => expect(kite(37, 56)).toBe(40));
+  it('vento dal mare: le fonti non danno un numero, nessuna penalità (la riga lo dice)', () => {
+    expect(scoreHour(alimini, hour({ windKmh: 37, gustKmh: 37, windFromDeg: 88 })).kite).toBe(100);
+  });
 });
 
 // --- Verdetto del giorno ---

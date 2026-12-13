@@ -55,7 +55,7 @@ function kiteScore(h: HourForecast, wind: WindRelation): number {
   if (wind === 'da terra') return 0;
   const power = curve(PARAMS.kiteWind, h.windKmh);
   if (!power) return 0;
-  return Math.min(power, curve(PARAMS.kiteGustLimit, h.gustKmh)) - (wind === 'dal mare' ? PARAMS.kiteOnshorePenalty : 0);
+  return Math.min(power, curve(PARAMS.kiteGustLimit, h.gustKmh));
 }
 
 // --- Voti orari (0-100) ---

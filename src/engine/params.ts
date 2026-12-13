@@ -148,7 +148,6 @@ export const PARAMS = {
     [56, 40],
     [74, 0],
   ] as Curve,
-  kiteOnshorePenalty: 10,
   kiteBestHours: 3,
 
   waveScale: { adriatico: 1.22, ionio: 1 },
